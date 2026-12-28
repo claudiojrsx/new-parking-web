@@ -108,8 +108,33 @@
         </span>
       </p>
     }
+    <div class="lot-search">
+      <label class="field lot-search-field">
+        <span>Pesquisar nos meus locais</span>
+        <input
+          type="search"
+          placeholder="Nome, endereço, bairro ou especialidade"
+          [ngModel]="searchText()"
+          (ngModelChange)="searchText.set($event)"
+          [ngModelOptions]="{ standalone: true }"
+        />
+      </label>
+      @if (searchText().trim()) {
+        <p class="muted lot-search-count" role="status">
+          {{ filteredLots().length }} de {{ lots().length }}
+          {{ lots().length === 1 ? 'local' : 'locais' }}
+        </p>
+      }
+    </div>
+    @if (filteredLots().length === 0) {
+      <section class="empty">
+        <h2>Nenhum local encontrado</h2>
+        <p class="muted">Nada bate com “{{ searchText().trim() }}”. Tente outro nome, bairro ou especialidade.</p>
+        <button type="button" class="btn btn-primary" (click)="searchText.set('')">Limpar pesquisa</button>
+      </section>
+    }
     <section class="lot-grid">
-      @for (lot of lots(); track lot.id; let i = $index) {
+      @for (lot of filteredLots(); track lot.id; let i = $index) {
         <article
           class="lot-card"
           [class.is-saving]="savingIds().has(lot.id)"

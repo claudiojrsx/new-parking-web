@@ -515,3 +515,21 @@
 
 /* Badge de pedidos de reserva aguardando decisão (atalho Reservas). */
 .pending-reservations-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 .35rem;border-radius:999px;background:var(--accent);color:var(--primary-dark);font-size:.78rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+
+.lot-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: flex-end;
+  margin-bottom: 1.15rem;
+}
+
+.lot-search-field {
+  flex: 1 1 260px;
+  max-width: 480px;
+}
+
+.lot-search-count {
+  margin: 0;
+  padding-bottom: 0.55rem;
+}

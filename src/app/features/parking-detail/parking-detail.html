@@ -134,6 +134,10 @@
           }
         </div>
 
+        @if (lot.type === 'beachKiosk') {
+          <app-weather-section [lotId]="lot.id" />
+        }
+
         @if (lot.reservationsEnabled && lot.isVerified !== false) {
           <app-reservation-section
             [lotId]="lot.id"

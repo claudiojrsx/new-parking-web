@@ -1,0 +1,104 @@
+/* Seção "Clima e mar agora" do quiosque — mesmo tema claro, escala aprovada. */
+
+:host { display: block; }
+
+.weather-section { margin-top: 1.6rem; }
+
+.weather-head {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 0.4rem 0.8rem; margin-bottom: 0.75rem;
+}
+.weather-head h2 {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  margin: 0; font-size: 1.12rem; font-weight: 700;
+}
+.weather-head h2 svg { color: var(--accent-ink); }
+
+.skeleton-weather { height: 168px; }
+
+/* cartão do clima/mar: petróleo bem claro descendo para o branco,
+   borda no tom do primary-soft (mesma família dos chips do detalhe) */
+.weather-card {
+  padding: 1rem 1.05rem 0.85rem;
+  border: 1px solid #d7e3eb; border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--primary-soft), var(--surface) 62%);
+  box-shadow: var(--shadow);
+}
+
+.weather-main {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 0.8rem 2rem;
+}
+
+.weather-now {
+  display: flex; align-items: center; gap: 0.85rem;
+  min-width: 0;
+}
+.weather-icon {
+  flex: none; display: grid; place-items: center;
+  color: var(--primary);
+}
+.weather-now-text { min-width: 0; }
+.weather-temperature {
+  margin: 0; font-size: 2.3rem; font-weight: 700; line-height: 1.05;
+  letter-spacing: -0.02em; color: var(--primary-dark);
+  font-variant-numeric: tabular-nums;
+}
+.weather-unit { font-size: 0.55em; font-weight: 600; color: var(--muted); }
+.weather-condition {
+  margin: 0.15rem 0 0; font-weight: 600; color: var(--text-2);
+}
+
+/* onda em destaque à direita, separada por hairline */
+.weather-sea {
+  margin-left: auto; padding-left: 1.4rem;
+  border-left: 1px solid #d7e3eb;
+  text-align: right;
+}
+.weather-sea-label {
+  margin: 0; font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+}
+.weather-wave {
+  margin: 0.1rem 0 0; font-size: 1.9rem; font-weight: 700; line-height: 1.1;
+  letter-spacing: -0.02em; color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.weather-sea-state {
+  margin: 0.15rem 0 0; font-weight: 700; color: var(--accent-ink);
+}
+
+/* itens pequenos no mesmo desenho da grade de preços do detalhe */
+.weather-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 0.6rem;
+  margin: 0.95rem 0 0;
+}
+.weather-stats div {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.weather-stats dt {
+  font-size: 0.78rem; color: var(--muted); font-weight: 600;
+}
+.weather-stats dd {
+  margin: 0.1rem 0 0; font-weight: 700; color: var(--primary-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+/* rodapé: horário da observação + atribuição obrigatória da fonte */
+.weather-source {
+  margin: 0.85rem 0 0; padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem; color: var(--muted);
+}
+.weather-source a { color: var(--primary); font-weight: 600; }
+
+@media (max-width: 480px) {
+  .weather-sea { padding-left: 1rem; }
+  .weather-temperature { font-size: 2rem; }
+  .weather-wave { font-size: 1.65rem; }
+}

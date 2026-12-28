@@ -60,6 +60,17 @@ export class ParkingLotList implements OnInit {
   readonly ownerMeta = computed(() => OWNER_ACCESS_META[this.ownerStatus()]);
 
   readonly lots = signal<ParkingLotResponse[]>([]);
+  /** Texto da pesquisa em Meus locais (filtra no aparelho, sem chamar a API). */
+  readonly searchText = signal('');
+  readonly filteredLots = computed(() => {
+    const term = normalizeSearch(this.searchText());
+    if (!term) return this.lots();
+    return this.lots().filter((lot) =>
+      normalizeSearch(
+        [lot.name, lot.address, lot.neighborhood ?? '', lot.description ?? '', ...(lot.tags ?? [])].join(' '),
+      ).includes(term),
+    );
+  });
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly feedback = signal<string | null>(null);
@@ -395,4 +406,13 @@ export class ParkingLotList implements OnInit {
       },
     });
   }
+}
+
+/** Minúsculas e sem acento, para a pesquisa achar "sao" em "São". */
+function normalizeSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 }

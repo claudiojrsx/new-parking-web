@@ -1238,3 +1238,39 @@ export interface ReservationSettingsResponse {
   reservationsEnabled: boolean;
   reservationCapacity: number;
 }
+
+/**
+ * Clima agora (GET /public/parking-lots/{id}/weather, só quiosque).
+ * Cada campo pode vir null (fonte sem aquele dado) — a seção omite só
+ * aquele item; weather inteiro null = mostra só o mar.
+ */
+export interface PlaceWeatherNow {
+  temperatureC: number | null;
+  apparentTemperatureC: number | null;
+  relativeHumidityPercent: number | null;
+  /** Código WMO da condição (0 céu limpo, 61 chuva fraca, 95 trovoada…). */
+  weatherCode: number | null;
+  isDay: boolean | null;
+  windSpeedKmh: number | null;
+  /** Direção DE ONDE o vento vem, em graus (0 = norte). */
+  windDirectionDegrees: number | null;
+  windGustsKmh: number | null;
+}
+
+/** Condição do mar agora; marine null = mostra só o clima. */
+export interface PlaceMarineNow {
+  waveHeightMeters: number | null;
+  wavePeriodSeconds: number | null;
+  /** Direção de onde a onda vem, em graus (0 = norte). */
+  waveDirectionDegrees: number | null;
+  seaSurfaceTemperatureC: number | null;
+}
+
+/** Resposta do clima/mar do quiosque; 503 = seção some em silêncio. */
+export interface PlaceWeatherResponse {
+  observedAtUtc: string;
+  weather: PlaceWeatherNow | null;
+  marine: PlaceMarineNow | null;
+  /** Atribuição da fonte ("Open-Meteo", CC BY 4.0) — exibir no rodapé. */
+  source: string;
+}

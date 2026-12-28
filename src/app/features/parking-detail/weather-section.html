@@ -1,0 +1,126 @@
+@if (state() === 'loading') {
+  <section class="weather-section" aria-label="Carregando clima e mar" aria-busy="true">
+    <div class="weather-head">
+      <h2>Clima e mar agora</h2>
+    </div>
+    <div class="skeleton skeleton-weather" aria-hidden="true"></div>
+  </section>
+} @else if (state() === 'ready') {
+  <section class="weather-section" aria-label="Clima e condição do mar agora">
+    <div class="weather-head">
+      <h2>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 8c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2" />
+          <path d="M2 14c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2" />
+        </svg>
+        Clima e mar agora
+      </h2>
+    </div>
+
+    <div class="weather-card">
+      @if (temperature() !== null || condition() !== null || waveHeight() !== null) {
+        <div class="weather-main">
+          @if (temperature() !== null || condition() !== null) {
+            <div class="weather-now">
+              @if (condition(); as condition) {
+                <span class="weather-icon" aria-hidden="true">
+                  @switch (condition.icon) {
+                    @case ('sun') {
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                      </svg>
+                    }
+                    @case ('moon') {
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                      </svg>
+                    }
+                    @case ('partly') {
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41" />
+                        <path d="M15.95 12.65a4 4 0 0 0-5.93-4.13" />
+                        <path d="M13 22H7a5 5 0 1 1 4.9-6h1.1a5 5 0 0 1 0 10Z" />
+                      </svg>
+                    }
+                    @case ('cloud') {
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17.5 19a4.5 4.5 0 0 0 .42-8.98 6 6 0 0 0-11.7 1.62A4 4 0 0 0 7 19h10.5Z" />
+                      </svg>
+                    }
+                    @case ('fog') {
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24" />
+                        <path d="M5 19h14M7 22h10" />
+                      </svg>
+                    }
+                    @case ('drizzle') {
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24" />
+                        <path d="M8 19v1M12 18v1M16 19v1M10 21.5v.5M14 21.5v.5" />
+                      </svg>
+                    }
+                    @case ('rain') {
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24" />
+                        <path d="m8 19-1 2M12 18l-1 2M16 19l-1 2" />
+                      </svg>
+                    }
+                    @case ('snow') {
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24" />
+                        <path d="M8 18h.01M12 21h.01M16 18h.01M10 20.5h.01M14 20.5h.01" stroke-width="2.6" />
+                      </svg>
+                    }
+                    @case ('storm') {
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24" />
+                        <path d="M13 12l-3 5h4l-3 5" />
+                      </svg>
+                    }
+                  }
+                </span>
+              }
+              <div class="weather-now-text">
+                @if (temperature(); as temperature) {
+                  <p class="weather-temperature">{{ temperature }}<span class="weather-unit"> °C</span></p>
+                }
+                @if (condition(); as condition) {
+                  <p class="weather-condition">{{ condition.label }}</p>
+                }
+              </div>
+            </div>
+          }
+
+          @if (waveHeight(); as waveHeight) {
+            <div class="weather-sea">
+              <p class="weather-sea-label">Onda</p>
+              <p class="weather-wave">{{ waveHeight }}<span class="weather-unit"> m</span></p>
+              @if (seaLabel(); as seaLabel) {
+                <p class="weather-sea-state">{{ seaLabel }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (stats().length > 0) {
+        <dl class="weather-stats">
+          @for (stat of stats(); track stat.label) {
+            <div>
+              <dt>{{ stat.label }}</dt>
+              <dd>{{ stat.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
+
+      <p class="weather-source">
+        @if (observedLabel(); as observedLabel) {
+          <span>Observado em {{ observedLabel }} (horário de Brasília) · </span>
+        }
+        <span>Dados: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)</span>
+      </p>
+    </div>
+  </section>
+}
