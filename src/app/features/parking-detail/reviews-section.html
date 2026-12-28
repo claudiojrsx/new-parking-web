@@ -1,0 +1,204 @@
+<section class="reviews" aria-label="Avaliações dos usuários">
+  <h2>Avaliações</h2>
+
+  @if (feedback()) {
+    <p class="toast" role="status">{{ feedback() }}</p>
+  }
+
+  @if (state() === 'loading') {
+    <div class="skeleton" aria-label="Carregando avaliações"></div>
+  } @else if (state() === 'error') {
+    <div class="reviews-state" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="btn btn-ghost" (click)="retry()">Tentar de novo</button>
+    </div>
+  } @else if (summary(); as summary) {
+    @if (summary.reviewCount > 0) {
+      <div class="reviews-summary">
+        <div class="reviews-average">
+          <span class="reviews-average-value">{{ formattedAverage() }}</span>
+          <app-rating-stars
+            [averageRating]="summary.averageRating"
+            [reviewCount]="summary.reviewCount"
+            [size]="17" />
+          <span class="muted small">
+            {{ summary.reviewCount }} {{ summary.reviewCount === 1 ? 'avaliação' : 'avaliações' }}
+          </span>
+        </div>
+        <ul class="distribution" aria-label="Distribuição das notas">
+          @for (item of distribution(); track item.rating) {
+            <li>
+              <span class="distribution-label">{{ item.rating }} ★</span>
+              <span class="distribution-bar" aria-hidden="true">
+                <span [style.width.%]="item.percent"></span>
+              </span>
+              <span class="distribution-count">{{ item.count }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    } @else {
+      <p class="muted">
+        Ainda sem avaliações. Se você já parou aqui, conte como foi!
+      </p>
+    }
+
+    @if (isOwnLot()) {
+      <p class="own-lot-note">
+        Este local é seu — você não avalia o próprio local.
+        Para ocultar ou responder avaliações, abra
+        <a routerLink="/avaliacoes" [queryParams]="{ lot: lotId() }">Avaliações na área do dono</a>.
+      </p>
+    } @else if (myReview(); as mine) {
+      <div class="my-review">
+        <p class="my-review-title">Você já avaliou este local</p>
+        <div class="my-review-head">
+          <app-rating-stars [averageRating]="mine.rating" [reviewCount]="1" [showEmpty]="false" />
+          <span class="muted small">{{ mine.authorName }} · {{ dateLabel(mine.createdAtUtc) }}@if (mine.isEdited) { · editada }</span>
+        </div>
+        @if (mine.comment) {
+          <p class="my-review-comment">{{ mine.comment }}</p>
+        }
+        @if (mine.isHidden) {
+          <p class="muted small">Sua avaliação está oculta pela moderação do local.</p>
+        }
+        @if (confirmDelete()) {
+          <div class="confirm-bar">
+            <span>Apagar sua avaliação?</span>
+            <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="deleteMine()">
+              {{ deleting() ? 'Apagando…' : 'Sim, apagar' }}
+            </button>
+            <button type="button" class="btn btn-ghost" (click)="cancelDelete()">Cancelar</button>
+          </div>
+        } @else if (!formOpen()) {
+          <div class="my-review-actions">
+            <button type="button" class="btn btn-secondary" (click)="openForm(true)">Editar minha avaliação</button>
+            <button type="button" class="btn btn-ghost btn-danger-text" (click)="askDelete()">Apagar</button>
+          </div>
+        }
+      </div>
+    } @else if (!formOpen()) {
+      <button type="button" class="btn btn-primary" (click)="openForm(false)">
+        Avaliar este local
+      </button>
+    }
+
+    @if (formOpen() && !isOwnLot()) {
+      <form class="review-form" (ngSubmit)="submit()" novalidate>
+        <h3>{{ editing() ? 'Editar sua avaliação' : 'Sua avaliação' }}</h3>
+
+        <div class="field">
+          <span id="rating-label">Sua nota</span>
+          <div class="star-input" role="radiogroup" aria-labelledby="rating-label"
+               (mouseleave)="hoverRating.set(0)">
+            @for (star of stars; track star) {
+              <button
+                type="button"
+                class="star-button"
+                role="radio"
+                [attr.aria-checked]="rating() === star"
+                [attr.aria-label]="star + (star === 1 ? ' estrela' : ' estrelas')"
+                [class.is-filled]="(hoverRating() || rating()) >= star"
+                (mouseenter)="hoverRating.set(star)"
+                (focus)="hoverRating.set(star)"
+                (blur)="hoverRating.set(0)"
+                (click)="pickRating(star)">
+                <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+                  <path [attr.d]="starPath" />
+                </svg>
+              </button>
+            }
+            @if (rating() > 0) {
+              <span class="star-input-label">{{ rating() }} de 5</span>
+            }
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Seu nome</span>
+          <input
+            type="text"
+            name="authorName"
+            autocomplete="name"
+            maxlength="40"
+            placeholder="Ex.: Mariana S."
+            [(ngModel)]="authorName" />
+        </label>
+
+        <label class="field">
+          <span>Comentário <span class="muted">(opcional)</span></span>
+          <textarea
+            name="comment"
+            rows="3"
+            maxlength="500"
+            placeholder="Como foi parar aqui? Vagas, atendimento, preço…"
+            [(ngModel)]="comment"></textarea>
+          <span class="char-count">{{ comment().length }}/500</span>
+        </label>
+
+        @if (formError()) {
+          <p class="alert alert-error" role="alert">{{ formError() }}</p>
+        }
+
+        <div class="review-form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            @if (submitting()) {
+              <span class="spinner" aria-hidden="true"></span> Enviando…
+            } @else {
+              {{ editing() ? 'Salvar alterações' : 'Publicar avaliação' }}
+            }
+          </button>
+          <button type="button" class="btn btn-ghost" (click)="closeForm()">Cancelar</button>
+        </div>
+        <p class="muted small">
+          @if (isAuthenticated()) {
+            Você está avaliando com a sua conta — dá para editar ou apagar
+            depois em Minhas avaliações, em qualquer aparelho.
+          } @else {
+            Sem conta: a avaliação fica ligada a este aparelho, e você pode editar ou apagar depois.
+          }
+        </p>
+      </form>
+    }
+
+    @if (items().length > 0) {
+      <ul class="review-list">
+        @for (review of items(); track review.id) {
+          <li class="review-item">
+            <span class="review-avatar" aria-hidden="true">{{ initial(review.authorName) }}</span>
+            <div class="review-body">
+              <p class="review-head">
+                <strong>{{ review.authorName }}</strong>
+                <app-rating-stars
+                  [averageRating]="review.rating"
+                  [reviewCount]="1"
+                  [showEmpty]="false"
+                  [size]="13" />
+                <span class="muted small">{{ dateLabel(review.createdAtUtc) }}@if (review.isEdited) { · editada }</span>
+              </p>
+              @if (review.comment) {
+                <p class="review-comment">{{ review.comment }}</p>
+              }
+              @if (review.ownerResponse) {
+                <div class="owner-response">
+                  <p class="owner-response-title">Resposta do local</p>
+                  <p>{{ review.ownerResponse }}</p>
+                </div>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (hasMore()) {
+        <button type="button" class="btn btn-ghost btn-more" [disabled]="loadingMore()" (click)="loadMore()">
+          @if (loadingMore()) {
+            <span class="spinner" aria-hidden="true"></span> Carregando…
+          } @else {
+            Ver mais avaliações
+          }
+        </button>
+      }
+    }
+  }
+</section>

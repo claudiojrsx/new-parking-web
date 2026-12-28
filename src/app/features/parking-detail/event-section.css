@@ -1,0 +1,106 @@
+/* Seção Agenda do detalhe público — mesmo tema claro, escala aprovada. */
+
+:host { display: block; }
+
+.event-section { margin-top: 1.6rem; }
+
+.event-head {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 0.4rem 0.8rem; margin-bottom: 0.75rem;
+}
+.event-head h2 {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  margin: 0; font-size: 1.12rem; font-weight: 700;
+}
+.event-head h2 svg { color: var(--accent-ink); }
+
+.skeleton-event { height: 76px; margin-bottom: 0.55rem; }
+.event-error p { margin: 0 0 0.7rem; }
+
+/* grupo de um dia; hoje ganha o bloco champanhe de destaque */
+.event-day { margin-bottom: 0.9rem; }
+.event-day:last-child { margin-bottom: 0; }
+.event-day.is-today {
+  padding: 0.85rem 0.95rem 0.95rem;
+  border: 1px solid #e4d4b2; border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--accent-soft), var(--surface) 60%);
+  box-shadow: var(--shadow);
+}
+.event-day-label {
+  margin: 0 0 0.55rem;
+  font-size: 0.85rem; font-weight: 800;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted);
+}
+.event-day.is-today .event-day-label { color: var(--accent-ink); }
+
+.event-items { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.event-item {
+  display: flex; align-items: flex-start; gap: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow);
+}
+.event-day.is-today .event-item { border-color: #e4d4b2; }
+.event-item.is-ongoing {
+  border-color: var(--success-border);
+  background: linear-gradient(180deg, var(--success-soft), var(--surface) 65%);
+}
+
+.event-icon {
+  width: 38px; height: 38px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 11px; border: 1px solid #e4d4b2;
+  background: var(--accent-soft); color: var(--accent-ink);
+}
+.event-item.is-ongoing .event-icon {
+  border-color: var(--success-border);
+  background: var(--success-soft); color: var(--success);
+}
+
+.event-main { flex: 1; min-width: 0; }
+.event-title-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  margin: 0;
+}
+.event-title { font-size: 1.02rem; overflow-wrap: anywhere; }
+
+.ongoing-chip {
+  display: inline-flex; align-items: center; gap: 0.38rem;
+  padding: 0.16rem 0.6rem; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 800;
+  background: var(--success-soft); border: 1px solid var(--success-border);
+  color: var(--success); white-space: nowrap;
+}
+.ongoing-dot {
+  width: 7px; height: 7px; flex: none; border-radius: 50%;
+  background: currentColor;
+  animation: event-pulse 1.6s ease-in-out infinite;
+}
+@keyframes event-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ongoing-dot { animation: none; }
+}
+
+.event-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
+  margin: 0.35rem 0 0;
+}
+.category-chip {
+  padding: 0.14rem 0.6rem; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 700;
+  background: var(--accent-soft); border: 1px solid #e4d4b2; color: var(--accent-ink);
+}
+.event-time {
+  font-weight: 700; color: var(--primary-dark);
+  font-variant-numeric: tabular-nums;
+}
+.midnight-chip {
+  padding: 0.1rem 0.55rem; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 700;
+  background: var(--primary-soft); border: 1px solid #d7e3eb; color: var(--primary);
+}
+.event-description { margin: 0.35rem 0 0; overflow-wrap: anywhere; }

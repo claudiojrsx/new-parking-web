@@ -1,0 +1,36 @@
+@if (selected(); as camera) {
+  <section #cameraSection class="camera-section" aria-label="Câmeras ao vivo do local">
+    <div class="camera-head">
+      <h2>Ao vivo</h2>
+      <app-live-badge label="AO VIVO" />
+    </div>
+
+    @if (sortedCameras().length > 1) {
+      <nav class="camera-chips" aria-label="Escolher câmera">
+        @for (option of sortedCameras(); track option.id) {
+          <button
+            type="button"
+            class="camera-chip"
+            [class.is-active]="option.id === camera.id"
+            [attr.aria-pressed]="option.id === camera.id"
+            (click)="select(option)">
+            <span class="camera-chip-dot" aria-hidden="true"></span>
+            {{ option.name }}
+          </button>
+        }
+      </nav>
+    }
+
+    <app-camera-player
+      [name]="camera.name"
+      [streamUrl]="camera.streamUrl"
+      [kind]="camera.kind" />
+
+    <p class="camera-caption muted small">
+      {{ camera.name }}
+      @if (camera.kind === 'snapshot') {
+        · imagem atualizada a cada poucos segundos
+      }
+    </p>
+  </section>
+}

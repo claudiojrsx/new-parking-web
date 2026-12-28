@@ -1,0 +1,143 @@
+<main class="page my-coupons-page">
+  <div class="page-head">
+    <p class="eyebrow">{{ isAuthenticated() ? 'Guardados na sua conta' : 'Guardados neste aparelho' }}</p>
+    <h1>Meus cupons</h1>
+    <p class="muted">
+      Os cupons que você pegou nos locais da Maré — mostre o QR ou o
+      código no balcão para usar.
+      @if (isAuthenticated()) {
+        Eles aparecem em qualquer aparelho onde você entrar.
+      } @else {
+        Sem conta, ficam neste aparelho.
+      }
+    </p>
+    @if (!isAuthenticated() && coupons().length > 0) {
+      <p class="account-invite">
+        <a routerLink="/register" [queryParams]="{ returnUrl: '/meus-cupons' }">Criar conta para não perder</a>
+        <span>— estes cupons passam a valer em qualquer aparelho.</span>
+      </p>
+    }
+  </div>
+
+  @if (coupons().length === 0) {
+    <section class="empty">
+      <svg class="empty-ticket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z" />
+        <path d="M13 5v2M13 11v2M13 17v2" stroke-dasharray="0.1 3.4" />
+      </svg>
+      <h2>Nenhum cupom ainda</h2>
+      <p class="muted">
+        Locais com benefício têm o selo “Tem cupom” na busca — abra a
+        página do local, toque em Pegar cupom e ele fica guardado aqui{{ isAuthenticated() ? ', na sua conta' : ', neste aparelho' }}.
+      </p>
+      <a class="btn btn-primary" routerLink="/">Buscar locais perto de você</a>
+    </section>
+  } @else {
+    <div class="coupons-head">
+      <h2>
+        {{ usableCount() }} {{ usableCount() === 1 ? 'cupom válido' : 'cupons válidos' }}
+        @if (coupons().length > usableCount()) {
+          <span class="muted small">· {{ coupons().length }} no total</span>
+        }
+      </h2>
+      <button type="button" class="btn btn-ghost btn-small" [disabled]="refreshing()" (click)="refresh()">
+        @if (refreshing()) {
+          <span class="spinner" aria-hidden="true"></span> Conferindo…
+        } @else {
+          Atualizar status
+        }
+      </button>
+    </div>
+
+    @if (refreshError()) {
+      <p class="alert alert-error" role="alert">{{ refreshError() }}</p>
+    } @else if (refreshed() && !refreshing()) {
+      <p class="muted small refresh-note" role="status">Status conferido com o servidor agora há pouco.</p>
+    }
+
+    <section class="coupon-list" aria-label="Meus cupons">
+      @for (coupon of coupons(); track coupon.code) {
+        <article class="coupon-card" [class.is-used]="coupon.status !== 'claimed'">
+          <div class="coupon-main">
+            <div class="coupon-top">
+              <h3>{{ coupon.title }}</h3>
+              <span class="coupon-status" [class]="'is-' + coupon.status">{{ statusLabel(coupon) }}</span>
+            </div>
+            <p class="coupon-place">
+              <a [routerLink]="['/local', coupon.parkingLotId]">{{ coupon.placeName || 'Ver local' }}</a>
+              @if (isAuthenticated()) {
+                <span class="coupon-source">
+                  {{ coupon.source === 'device' ? 'Só neste aparelho' : 'Na sua conta' }}
+                </span>
+              }
+            </p>
+            @if (coupon.description) {
+              <p class="muted small coupon-description">{{ coupon.description }}</p>
+            }
+            <p class="coupon-meta">
+              @if (coupon.status === 'redeemed' && coupon.redeemedAt) {
+                Usado em {{ redeemedLabel(coupon) }}
+              } @else if (coupon.status === 'expired') {
+                Venceu em {{ validityLabel(coupon) }}
+              } @else {
+                Válido até <strong>{{ validityLabel(coupon) }}</strong>
+              }
+            </p>
+
+            <p class="coupon-code">{{ coupon.code }}</p>
+
+            @if (confirmRemoveCode() === coupon.code) {
+              <div class="confirm-bar" role="alert">
+                <span>
+                  Remover da lista deste aparelho?
+                  @if (coupon.status === 'claimed') {
+                    Dá para pegar de novo na página do local — volta o mesmo código.
+                  }
+                </span>
+                <button type="button" class="btn btn-danger" (click)="remove(coupon)">Sim, remover</button>
+                <button type="button" class="btn btn-ghost" (click)="cancelRemove()">Cancelar</button>
+              </div>
+            } @else {
+              <div class="coupon-actions">
+                @if (coupon.status === 'claimed') {
+                  <button type="button" class="btn btn-ghost btn-small" (click)="copyCode(coupon.code)">
+                    {{ copiedCode() === coupon.code ? 'Código copiado' : 'Copiar código' }}
+                  </button>
+                }
+                <a class="btn btn-ghost btn-small" [routerLink]="['/local', coupon.parkingLotId]">Ver local</a>
+                @if (!isAuthenticated() || coupon.source === 'device') {
+                  <button type="button" class="btn btn-ghost btn-small btn-danger-text" (click)="askRemove(coupon.code)">
+                    Remover da lista
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          @if (coupon.status === 'claimed') {
+            <div class="coupon-qr-wrap">
+              <app-coupon-qr [code]="coupon.code" [size]="132" />
+              <p class="muted small">Mostre no local</p>
+            </div>
+          }
+        </article>
+      }
+    </section>
+
+    @if (isAuthenticated()) {
+      <p class="muted small device-note">
+        Cupons marcados “Na sua conta” aparecem em qualquer aparelho onde
+        você entrar. Os marcados “Só neste aparelho” ainda não migraram —
+        eles são ligados à conta no próximo login ou ao tocar em
+        Atualizar status com conexão.
+      </p>
+    } @else {
+      <p class="muted small device-note">
+        Os cupons ficam guardados neste aparelho/navegador. Limpar os dados
+        do navegador apaga a lista — mas pegar de novo na página do local
+        devolve o mesmo código enquanto a campanha estiver valendo, e criar
+        uma conta guarda tudo para qualquer aparelho.
+      </p>
+    }
+  }
+</main>

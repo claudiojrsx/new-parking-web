@@ -1,0 +1,66 @@
+<main class="page favorites-page">
+  <div class="page-head">
+    <p class="eyebrow">{{ isAuthenticated() ? 'Guardados na sua conta' : 'Guardados neste aparelho' }}</p>
+    <h1>Meus favoritos</h1>
+    <p class="muted">
+      Os locais que você salvou com o coração — estacionamentos, quiosques
+      e bares, com vagas, preços e movimento atualizados.
+      @if (isAuthenticated()) {
+        Eles seguem você em qualquer aparelho onde entrar.
+      } @else {
+        Sem conta, ficam neste aparelho.
+      }
+    </p>
+    @if (!isAuthenticated()) {
+      <p class="account-invite">
+        <a routerLink="/register" [queryParams]="{ returnUrl: '/favoritos' }">Criar conta para não perder</a>
+        <span>— seus favoritos passam a valer em qualquer aparelho. Sem conta continua funcionando aqui.</span>
+      </p>
+    }
+  </div>
+
+  @if (state() === 'loading') {
+    <div class="lot-list" aria-label="Carregando favoritos">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h2>Algo deu errado</h2>
+      <p class="muted">{{ error() }}</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+    </section>
+  } @else if (lots().length === 0) {
+    <section class="empty">
+      <svg class="empty-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z" />
+      </svg>
+      <h2>Nenhum favorito ainda</h2>
+      <p class="muted">
+        Toque no coração de um local na busca ou na página dele e ele
+        fica guardado aqui{{ isAuthenticated() ? ', na sua conta,' : ', neste aparelho,' }}
+        para você achar rápido depois.
+      </p>
+      <a class="btn btn-primary" routerLink="/">Buscar locais perto de você</a>
+    </section>
+  } @else {
+    <div class="favorites-head">
+      <h2>
+        {{ lots().length }} {{ lots().length === 1 ? 'local favorito' : 'locais favoritos' }}
+      </h2>
+      <label class="field sort-field">
+        <span>Ordenar por</span>
+        <select [value]="sort()" (change)="onSortChange($event)">
+          <option value="recent">Mais recentes primeiro</option>
+          <option value="name">Nome</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="lot-list">
+      @for (lot of lots(); track lot.id) {
+        <app-parking-lot-card [lot]="lot" />
+      }
+    </div>
+  }
+</main>

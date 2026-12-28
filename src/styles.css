@@ -1,0 +1,967 @@
+/* ============================================================
+   Maré — design system (código interno mantém nomes Parking)
+   Tema claro elegante (direção do Claudio): azul-petróleo
+   profundo + champanhe sobre neutros frios. Contenção:
+   bordas hairline, sombras discretas, movimento suave.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* marca */
+  --primary: #24506b;
+  --primary-dark: #13283a;
+  --primary-soft: #eaf1f5;
+  --accent: #c6a56b;
+  --accent-soft: #f6efe1;
+  --accent-ink: #7c5f2c; /* champanhe escuro p/ texto pequeno (contraste) */
+
+  /* neutros e texto */
+  --text: #1f2a33;
+  --text-2: #3b4852;
+  --muted: #5f6d78;
+  --faint: #7d8894;
+  --border: #e3e7eb;
+  --border-strong: #cbd3da;
+  --surface: #ffffff;
+  --surface-2: #f6f8f9;
+  --bg: #f4f5f6;
+
+  /* estados */
+  --danger: #a63d45;
+  --danger-soft: #fbf0f1;
+  --danger-border: #ecd0d3;
+  --success: #2e6b50;
+  --success-soft: #e8f3ed;
+  --success-border: #cde2d6;
+
+  /* forma e elevação */
+  --radius: 14px;
+  --radius-sm: 9px;
+  --radius-lg: 18px;
+  --shadow: 0 1px 2px rgb(19 40 58 / 0.04), 0 8px 24px rgb(19 40 58 / 0.06);
+  --shadow-hover: 0 2px 4px rgb(19 40 58 / 0.05), 0 16px 36px rgb(19 40 58 / 0.1);
+  --ring: 0 0 0 3px rgb(36 80 107 / 0.18);
+
+  /* espaçamento (escala de 4px) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* tipografia e movimento */
+  --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  /* Base tipográfica calibrada (13,5px equivalentes, a pedido do Claudio):
+     escala em rem a aplicação inteira de forma proporcional,
+     respeitando o tamanho de fonte do navegador do usuário. */
+  font-size: 84.375%;
+  min-width: 320px;
+  scroll-behavior: smooth;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--primary-dark);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+a {
+  color: var(--primary);
+  text-underline-offset: 3px;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--primary-dark);
+}
+
+/* foco visível e consistente para teclado */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* scrollbar discreta */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 3px solid var(--bg);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.86rem;
+}
+
+/* rótulo de seção: champanhe escuro, nunca o champanhe puro em texto pequeno */
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+/* ---------- layout de página ---------- */
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2.25rem 1.25rem 3.6rem;
+  animation: page-in 0.4s var(--ease-out) both;
+}
+
+.page.narrow {
+  max-width: 760px;
+}
+
+.page h1 {
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- marca ---------- */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 700;
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+  color: var(--primary-dark);
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--primary-dark);
+  color: var(--accent);
+  font-weight: 800;
+  border: 1px solid rgb(198 165 107 / 0.5);
+}
+
+.brand-mark svg { display:block; }
+
+.brand-dot {
+  color: var(--accent);
+}
+
+/* ---------- botões ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0.5rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgb(19 40 58 / 0.12);
+}
+
+.btn:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+.btn-secondary {
+  background: var(--accent-soft);
+  border-color: #e4d4b2;
+  color: #5a4520;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #eee2c8;
+}
+
+.btn-ghost {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--faint);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #8c323b;
+}
+
+.btn-danger-text {
+  color: var(--danger);
+}
+
+.btn-danger-text:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: #8c323b;
+}
+
+.btn-block {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.65rem 1rem;
+  font-size: 0.98rem;
+}
+
+/* spinner dentro de botão */
+.spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-top-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- formulários ---------- */
+
+.field {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.field > span {
+  display: block;
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-bottom: 0.4rem;
+  color: var(--text-2);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.55rem 0.78rem;
+  font: inherit;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.field input:hover,
+.field select:hover,
+.field textarea:hover {
+  border-color: var(--faint);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--ring);
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--faint);
+}
+
+.field input.ng-invalid.ng-touched {
+  border-color: var(--danger);
+}
+
+.field input.ng-invalid.ng-touched:focus {
+  box-shadow: 0 0 0 3px rgb(166 61 69 / 0.16);
+}
+
+.field-error {
+  display: block;
+  color: var(--danger);
+  font-size: 0.83rem;
+  margin-top: 0.3rem;
+}
+
+.field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- alertas / toast ---------- */
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  border-radius: var(--radius-sm);
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+  border: 1px solid;
+  animation: page-in 0.3s var(--ease-out) both;
+}
+
+.alert svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.alert-error {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: #82303a;
+}
+
+.alert-success {
+  background: #eef6f1;
+  border-color: var(--success-border);
+  color: #24553f;
+}
+
+/* feedback flutuante: pílula azul-marinho, check champanhe */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: min(92vw, 480px);
+  padding: 0.75rem 1.1rem;
+  border-radius: 999px;
+  background: var(--primary-dark);
+  border: 1px solid rgb(198 165 107 / 0.45);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.92rem;
+  box-shadow: 0 16px 40px -12px rgb(19 40 58 / 0.45);
+  animation: toast-in 0.35s var(--ease-out) both;
+}
+
+.toast svg {
+  flex: none;
+  color: var(--accent);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ---------- skeleton de carregamento ---------- */
+
+.skeleton {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: linear-gradient(100deg, var(--surface) 40%, var(--surface-2) 50%, var(--surface) 60%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+
+/* ============================================================
+   Autenticação (login / cadastro)
+   Painel de marca azul-marinho com detalhe champanhe;
+   formulário claro sobre o fundo neutro.
+   ============================================================ */
+
+.auth-page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr;
+  animation: page-in 0.4s var(--ease-out) both;
+}
+
+.auth-showcase {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.6rem 1.4rem 1.2rem;
+  color: #fff;
+  background:
+    radial-gradient(560px 380px at 85% -10%, rgb(198 165 107 / 0.18), transparent 60%),
+    linear-gradient(155deg, #13283a, #1d3f57 60%, #24506b);
+  border-bottom: 1px solid rgb(198 165 107 / 0.45);
+}
+
+.auth-showcase .brand {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+}
+
+.auth-hero {
+  position: relative;
+  z-index: 1;
+  display: none;
+}
+
+.auth-hero h2 {
+  margin: 0 0 0.7rem;
+  color: #fff;
+  font-size: clamp(1.85rem, 3vw, 2.5rem);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.auth-hero h2 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.auth-hero p {
+  margin: 0;
+  color: #c9d6df;
+  max-width: 42ch;
+  font-size: 1rem;
+}
+
+.auth-bays {
+  position: relative;
+  z-index: 1;
+  width: min(460px, 100%);
+  height: auto;
+  display: none;
+}
+
+.auth-panel {
+  display: grid;
+  place-items: center;
+  padding: 1.6rem 1rem 2.4rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 2.1rem 1.9rem 1.75rem;
+  box-shadow: var(--shadow-hover);
+}
+
+.auth-card h1 {
+  margin: 0 0 0.3rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.auth-card .muted {
+  margin: 0 0 1.4rem;
+}
+
+.auth-card form {
+  margin-top: 0.4rem;
+}
+
+.auth-switch {
+  text-align: center;
+  margin: 1.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.auth-switch a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+/* "Esqueci minha senha" no login */
+.auth-forgot {
+  text-align: right;
+  margin: 0.9rem 0 0;
+  font-size: 0.92rem;
+}
+
+.auth-forgot a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-forgot a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 920px) {
+  .auth-page {
+    grid-template-columns: 1.08fr 1fr;
+  }
+
+  .auth-showcase {
+    padding: 2.4rem 3rem;
+    border-bottom: none;
+    border-right: 1px solid rgb(198 165 107 / 0.45);
+  }
+
+  .auth-hero,
+  .auth-bays {
+    display: block;
+  }
+
+  .auth-panel {
+    padding: 2.5rem 2rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .page {
+    padding: 1.55rem 1rem 3rem;
+  }
+
+  .auth-card {
+    padding: 1.9rem 1.3rem 1.6rem;
+  }
+}
+
+/* ---------- movimento reduzido ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   Mapa público (Leaflet) — pinos e popup são criados fora do
+   template Angular, por isso os estilos moram no global.
+   Pino azul-petróleo com P branco; esgotado cinza neutro;
+   selecionado com anel champanhe.
+   ============================================================ */
+
+.leaflet-container {
+  background: var(--surface-2);
+  font-family: var(--font);
+}
+
+.leaflet-control-attribution {
+  background: rgb(255 255 255 / 0.88) !important;
+  color: var(--muted) !important;
+  font-size: 10px;
+}
+
+.leaflet-control-attribution a {
+  color: var(--primary) !important;
+}
+
+.leaflet-bar {
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow) !important;
+  overflow: hidden;
+}
+
+.leaflet-bar a {
+  background: var(--surface) !important;
+  color: var(--primary-dark) !important;
+  border-color: var(--border) !important;
+}
+
+.leaflet-bar a:hover {
+  background: var(--primary-soft) !important;
+}
+
+.parking-pin-wrap {
+  background: transparent;
+  border: none;
+}
+
+.parking-pin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--primary);
+  border: 2px solid #fff;
+  box-shadow: 0 6px 16px -4px rgb(19 40 58 / 0.45);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.parking-pin > span {
+  transform: rotate(45deg);
+  font-weight: 800;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.parking-pin.is-full {
+  background: #8b97a1;
+}
+
+/* pinos por tipo: estacionamento petróleo, quiosque champanhe escuro,
+   bar azul-marinho (legenda sob o mapa da busca) */
+.parking-pin.is-kiosk {
+  background: #8a6a33;
+}
+
+.parking-pin.is-bar {
+  background: var(--primary-dark);
+}
+
+.parking-pin.is-selected {
+  background: var(--primary-dark);
+  transform: rotate(-45deg) scale(1.16);
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 10px 22px -6px rgb(19 40 58 / 0.5);
+}
+
+.parking-pin.is-selected > span {
+  color: var(--accent);
+}
+
+/* Pino do seletor de localização (cadastro/edição): petróleo, P branco, anel champanhe */
+.parking-pin.is-picker {
+  background: var(--primary);
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 10px 22px -6px rgb(19 40 58 / 0.5);
+  cursor: grab;
+}
+
+.parking-pin.is-picker:active {
+  cursor: grabbing;
+}
+
+.user-location-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid #fff;
+  box-shadow:
+    0 0 0 7px rgb(36 80 107 / 0.22),
+    0 4px 12px rgb(19 40 58 / 0.35);
+}
+
+.leaflet-popup-content-wrapper {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-hover);
+}
+
+.leaflet-popup-tip {
+  background: var(--surface);
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.5;
+  font-family: var(--font);
+}
+
+.leaflet-popup-close-button {
+  color: var(--muted) !important;
+}
+
+.parking-popup strong {
+  color: var(--primary-dark);
+  font-size: 0.98rem;
+  letter-spacing: -0.015em;
+}
+
+.parking-popup p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.parking-popup .popup-type {
+  color: var(--accent-ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.parking-popup .popup-open {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.parking-popup .popup-coupon {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.parking-popup .popup-event {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.parking-popup .popup-event.is-ongoing {
+  color: var(--success);
+}
+
+.parking-popup .popup-closed {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.parking-popup .popup-link {
+  display: inline-block;
+  margin-top: 0.45rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* popup do pino: "Ver detalhes" + coração de favoritar */
+.parking-popup .popup-actions .popup-link {
+  margin-top: 0;
+}
+
+.parking-popup .popup-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 0.55rem;
+}
+
+.parking-popup .popup-favorite {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--primary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.parking-popup .popup-favorite svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+}
+
+.parking-popup .popup-favorite:hover {
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.parking-popup .popup-favorite.is-favorite {
+  color: var(--danger);
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+
+.parking-popup .popup-favorite.is-favorite svg {
+  fill: currentColor;
+}
+
+/* ---------- formulário do dono: tipo, tags e seletores ----------
+   (no global para o CSS do componente não estourar o budget;
+   classes exclusivas do formulário de cadastro/edição) */
+.type-chooser{display:grid;gap:.9rem;margin-bottom:.8rem}
+@media(min-width:640px){.type-chooser{grid-template-columns:repeat(3,1fr)}}
+.type-card{display:grid;justify-items:start;gap:.45rem;padding:1.2rem 1.15rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);font:inherit;text-align:left;cursor:pointer;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease;-webkit-tap-highlight-color:transparent}
+.type-card:hover{border-color:var(--accent);box-shadow:var(--shadow-hover);transform:translateY(-2px)}
+.type-card-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--primary-soft);color:var(--primary)}
+.type-card-icon.is-kiosk{background:var(--accent-soft);color:var(--accent-ink)}
+.type-card-icon.is-bar{background:#e8ecf0;color:var(--primary-dark)}
+.type-card-label{font-size:1.05rem;font-weight:700;letter-spacing:-.02em;color:var(--primary-dark)}
+.type-card-hint{font-size:.9rem;line-height:1.5}
+.type-chooser-note{margin:0}
+.type-summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:1.15rem;padding:.7rem 1rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2)}
+.type-summary-text strong{color:var(--primary-dark)}
+.btn-change-type{min-height:36px}
+.tags-field,.selector-field{margin-bottom:1.2rem}
+.tags-title,.selector-title{margin:0 0 .3rem;font-weight:600;font-size:.85rem;color:var(--text-2)}
+.tags-hint,.selector-hint{margin:0 0 .6rem}
+.tags-list{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 .65rem;padding:0;list-style:none}
+.tag-item{display:inline-flex;align-items:center;gap:.35rem;padding:.28rem .45rem .28rem .75rem;border-radius:999px;background:var(--primary-soft);border:1px solid #d7e3eb;color:var(--primary);font-size:.86rem;font-weight:700}
+.tag-remove{display:grid;place-items:center;width:22px;height:22px;padding:0;border:none;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.tag-remove:hover{background:rgb(36 80 107/.14)}
+.tags-add{display:flex;gap:.55rem;align-items:flex-start}
+.tags-input{flex:1 1 auto;margin:0}
+.tags-add .btn{flex:none;min-height:40px}
+.selector-options{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.55rem}
+.selector-option{min-height:40px;padding:.45rem .95rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text-2);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.selector-option:hover{border-color:var(--primary);color:var(--primary)}
+.selector-option.is-active{background:var(--primary);border-color:var(--primary);color:#fff}
+.selector-price{letter-spacing:.08em}
+
+/* ---------- reservas (selo de status e card, Minhas reservas + dono) ---------- */
+
+.status-badge {
+  display: inline-flex; align-items: center; flex: none;
+  padding: 0.22rem 0.7rem; border-radius: 999px;
+  font-size: 0.83rem; font-weight: 700; white-space: nowrap;
+  background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text-2);
+}
+.status-badge.is-pending { background: var(--accent-soft); border-color: #e4d4b2; color: var(--accent-ink); }
+.status-badge.is-confirmed { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+.status-badge.is-completed { background: var(--primary-soft); border-color: #d7e3eb; color: var(--primary); }
+.status-badge.is-rejected,
+.status-badge.is-no-show { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+.status-badge.is-cancelled,
+.status-badge.is-expired { background: var(--surface-2); border-color: var(--border); color: var(--muted); }
+
+.reservation-top { display: flex; align-items: flex-start; gap: 0.6rem; }
+.reservation-top h3 { flex: 1; min-width: 0; margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.reservation-meta {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 0.35rem 0.9rem; margin: 0.6rem 0 0;
+  color: var(--text-2); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.reservation-note { margin: 0.5rem 0 0; overflow-wrap: anywhere; }
+.reservation-reason { margin: 0.5rem 0 0; color: var(--danger); overflow-wrap: anywhere; }
+.reservation-card .small { margin: 0.5rem 0 0; }
+.reservation-card .alert { margin-top: 0.7rem; }
+.reservation-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }

@@ -1,0 +1,334 @@
+<main class="page event-editor">
+  <a class="back" routerLink="/meus-locais">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+    </svg>
+    Meus locais
+  </a>
+
+  @if (feedback()) {
+    <p class="toast" role="status">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      <span>{{ feedback() }}</span>
+    </p>
+  }
+
+  @if (state() === 'loading') {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Eventos</h1>
+      </div>
+    </div>
+    <section aria-label="Carregando eventos" aria-busy="true">
+      <div class="skeleton skeleton-event-head"></div>
+      <div class="skeleton skeleton-event-card"></div>
+      <div class="skeleton skeleton-event-card"></div>
+    </section>
+  } @else if (state() === 'not-found') {
+    <section class="state-card">
+      <h1>Local não encontrado</h1>
+      <p class="muted">Esse local não existe ou não é seu. Confira em Meus locais.</p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h1>Algo deu errado</h1>
+      <p class="muted">{{ error() }}</p>
+      <div class="state-actions">
+        <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+        <a class="btn btn-ghost" routerLink="/meus-locais">Meus locais</a>
+      </div>
+    </section>
+  } @else if (lot(); as lot) {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Eventos</h1>
+        <p class="muted event-subtitle">
+          <app-place-type-badge [type]="lot.type" />
+          <span>{{ lot.name }} · {{ typeLabel() }}</span>
+        </p>
+      </div>
+      <div class="head-actions">
+        <a class="btn btn-ghost" [routerLink]="['/local', lot.id]">Ver página pública</a>
+        <button type="button" class="btn btn-primary" (click)="openNew()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Novo evento
+        </button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <p class="alert alert-error" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    <section class="event-summary" aria-label="Resumo da agenda">
+      <span><strong>{{ events().length }}</strong> {{ events().length === 1 ? 'evento' : 'eventos' }}</span>
+      <span><strong>{{ activeCount() }}</strong> {{ activeCount() === 1 ? 'ativo' : 'ativos' }}</span>
+      <span class="muted small summary-hint">
+        Evento ativo aparece na agenda da página pública — e o de hoje ganha selo na busca.
+      </span>
+    </section>
+
+    @if (formOpen()) {
+      <section #eventForm class="event-form" aria-label="Formulário do evento">
+        <div class="event-form-head">
+          <h2>{{ editingId() ? 'Editar evento' : 'Novo evento' }}</h2>
+          <button type="button" class="btn btn-ghost" (click)="closeForm()">Fechar</button>
+        </div>
+
+        @if (formError()) {
+          <p class="alert alert-error" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+            </svg>
+            <span>{{ formError() }}</span>
+          </p>
+        }
+
+        <div class="event-form-row">
+          <label class="field">
+            <span>Título do evento *</span>
+            <input
+              type="text"
+              maxlength="120"
+              placeholder="Ex.: Happy hour, Show do Trio Maré, Feijoada de sábado"
+              [ngModel]="formTitle()"
+              (ngModelChange)="formTitle.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+
+          <label class="field">
+            <span>Categoria</span>
+            <select [value]="formCategory()" (change)="onCategoryChange($event)">
+              @for (category of categories; track category.code) {
+                <option [value]="category.code">{{ category.label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Descrição (opcional)</span>
+          <textarea
+            rows="3"
+            maxlength="500"
+            placeholder="Ex.: Chopp em dobro e petiscos com desconto. Música ao vivo a partir das 19h."
+            [ngModel]="formDescription()"
+            (ngModelChange)="formDescription.set($event)"
+            [ngModelOptions]="{ standalone: true }"></textarea>
+          <small class="muted field-hint">Aparece na agenda da página pública, junto do evento.</small>
+        </label>
+
+        <div class="field">
+          <span>Quando acontece</span>
+          <div class="toggle-row" role="group" aria-label="Recorrência do evento">
+            <button
+              type="button"
+              class="toggle-chip"
+              [class.is-on]="formRecurrence() === 'weekly'"
+              [attr.aria-pressed]="formRecurrence() === 'weekly'"
+              (click)="formRecurrence.set('weekly')">
+              Toda semana
+            </button>
+            <button
+              type="button"
+              class="toggle-chip"
+              [class.is-on]="formRecurrence() === 'none'"
+              [attr.aria-pressed]="formRecurrence() === 'none'"
+              (click)="formRecurrence.set('none')">
+              Data única
+            </button>
+          </div>
+          <small class="muted field-hint">
+            Toda semana serve para happy hour e programação fixa; data única, para um show ou uma festa.
+          </small>
+        </div>
+
+        <div class="event-form-row">
+          @if (formRecurrence() === 'weekly') {
+            <label class="field">
+              <span>Dia da semana</span>
+              <select [value]="formWeekday()" (change)="onWeekdayChange($event)">
+                @for (option of weekdayOptions; track option.weekday) {
+                  <option [value]="option.weekday">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+          } @else {
+            <label class="field">
+              <span>Data do evento *</span>
+              <input
+                type="date"
+                [ngModel]="formEventDate()"
+                (ngModelChange)="formEventDate.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </label>
+          }
+
+          <div class="field">
+            <span>Estado</span>
+            <div class="toggle-row" role="group" aria-label="Estado do evento">
+              <button
+                type="button"
+                class="toggle-chip"
+                [class.is-on]="formIsActive()"
+                [attr.aria-pressed]="formIsActive()"
+                (click)="formIsActive.set(true)">
+                Ativo
+              </button>
+              <button
+                type="button"
+                class="toggle-chip"
+                [class.is-on]="!formIsActive()"
+                [attr.aria-pressed]="!formIsActive()"
+                (click)="formIsActive.set(false)">
+                Pausado
+              </button>
+            </div>
+            <small class="muted field-hint">Pausado sai da agenda pública até você ativar de novo.</small>
+          </div>
+        </div>
+
+        <div class="event-form-row">
+          <label class="field">
+            <span>Começa às *</span>
+            <input
+              type="time"
+              [ngModel]="formStartTime()"
+              (ngModelChange)="formStartTime.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+
+          <label class="field">
+            <span>Termina às *</span>
+            <input
+              type="time"
+              [ngModel]="formEndTime()"
+              (ngModelChange)="formEndTime.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+        </div>
+
+        @if (formCrossesMidnight()) {
+          <p class="midnight-hint" role="status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z" />
+            </svg>
+            <span>
+              O fim é antes do início, então o evento <strong>vira a madrugada</strong> —
+              termina no dia seguinte, no horário escolhido.
+            </span>
+          </p>
+        }
+
+        <div class="event-form-actions">
+          <button type="button" class="btn btn-ghost" [disabled]="formSaving()" (click)="closeForm()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="formSaving()" (click)="save()">
+            @if (formSaving()) {
+              <span class="spinner" aria-hidden="true"></span> Salvando…
+            } @else {
+              {{ editingId() ? 'Salvar evento' : 'Criar evento' }}
+            }
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (sortedEvents().length === 0) {
+      <section class="empty-events">
+        <svg class="empty-art" viewBox="0 0 220 130" fill="none" aria-hidden="true">
+          <rect x="45" y="22" width="130" height="92" rx="12" fill="#ffffff" stroke="#24506b" stroke-width="3" />
+          <path d="M45 50h130" stroke="#24506b" stroke-width="3" />
+          <path d="M72 12v20M148 12v20" stroke="#c6a56b" stroke-width="7" stroke-linecap="round" />
+          <circle cx="72" cy="72" r="6" fill="#c6a56b" />
+          <circle cx="102" cy="72" r="6" fill="#eaf1f5" stroke="#24506b" stroke-width="2.5" />
+          <circle cx="132" cy="72" r="6" fill="#eaf1f5" stroke="#24506b" stroke-width="2.5" />
+          <path d="M66 96h58" stroke="#24506b" stroke-width="6" stroke-linecap="round" />
+          <path d="M28 122h164" stroke="#c6a56b" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+        </svg>
+        <h2>Nenhum evento ainda</h2>
+        <p class="muted">
+          Monte a agenda do local: happy hour toda sexta, música ao vivo no
+          sábado, feijoada, jogo na TV. O evento aparece na página pública —
+          e quem busca na Maré vê o selo “Hoje” quando é dia de evento.
+        </p>
+        <button type="button" class="btn btn-primary" (click)="openNew()">Criar o primeiro evento</button>
+      </section>
+    } @else {
+      <section class="event-list" aria-label="Eventos do local">
+        @for (event of sortedEvents(); track event.id) {
+          <article class="event-card" [class.is-dim]="!event.isActive">
+            <div class="event-head">
+              <span class="event-icon" aria-hidden="true">
+                <app-event-category-icon [category]="event.category" [size]="19" />
+              </span>
+              <div class="event-title">
+                <h2>{{ event.title }}</h2>
+                <p class="muted small event-when">
+                  {{ scheduleLabel(event) }}
+                  @if (event.crossesMidnight) {
+                    <span class="midnight-chip">vira a madrugada</span>
+                  }
+                </p>
+                @if (event.description) {
+                  <p class="muted small event-description">{{ event.description }}</p>
+                }
+              </div>
+              <span class="status-chip" [class.is-active]="event.isActive" [class.is-paused]="!event.isActive">
+                {{ event.isActive ? 'Ativo' : 'Pausado' }}
+              </span>
+            </div>
+
+            <p class="event-category">
+              <span class="category-chip">{{ categoryLabel(event) }}</span>
+              <span class="muted small">
+                {{ event.recurrence === 'weekly' ? 'Repete toda semana' : 'Data única' }}
+              </span>
+            </p>
+
+            <div class="event-actions">
+              <button
+                type="button"
+                class="quick-toggle"
+                [class.is-on]="event.isActive"
+                [attr.aria-pressed]="event.isActive"
+                [attr.aria-label]="(event.isActive ? 'Pausar ' : 'Ativar ') + event.title"
+                [disabled]="isBusy('event:' + event.id)"
+                (click)="toggleActive(event)">
+                <span class="toggle-dot" aria-hidden="true"></span>
+                {{ event.isActive ? 'Ativo · pausar' : 'Pausado · ativar' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-small" (click)="openEdit(event)">Editar</button>
+              <button type="button" class="btn btn-ghost btn-small btn-danger-text" (click)="askDelete(event.id)">Excluir</button>
+            </div>
+
+            @if (confirmDeleteId() === event.id) {
+              <div class="confirm-bar" role="alert">
+                <span>Excluir “{{ event.title }}” da agenda? Não tem volta.</span>
+                <button type="button" class="btn btn-danger" [disabled]="isBusy('event:' + event.id)" (click)="deleteEvent(event)">
+                  {{ isBusy('event:' + event.id) ? 'Excluindo…' : 'Sim, excluir' }}
+                </button>
+                <button type="button" class="btn btn-ghost" (click)="cancelDelete()">Cancelar</button>
+              </div>
+            }
+          </article>
+        }
+      </section>
+    }
+  }
+</main>

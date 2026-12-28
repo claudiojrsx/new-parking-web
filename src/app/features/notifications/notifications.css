@@ -1,0 +1,232 @@
+/* Central de avisos — mesmo tema claro e escala aprovada. */
+
+.notifications-page {
+  max-width: 860px;
+}
+
+.page-head {
+  margin-bottom: 1.4rem;
+}
+
+.page-head h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.65rem, 3.4vw, 2.15rem);
+  font-weight: 700;
+}
+
+.page-head p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.8rem;
+  margin-bottom: 0.85rem;
+}
+
+.list-actions p {
+  margin: 0;
+}
+
+.btn-small {
+  min-height: 34px;
+  padding: 0.32rem 0.8rem;
+  font-size: 0.86rem;
+}
+
+.notice-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.skeleton-card {
+  height: 92px;
+}
+
+/* Cartão inteiro tocável (button): alvo grande, leitura direta. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.notice:hover {
+  border-color: #e4d4b2;
+  box-shadow: var(--shadow-hover);
+}
+
+/* Não lido: fundo champanhe bem suave + ponto + título mais forte. */
+.notice.is-unread {
+  border-color: #e4d4b2;
+  background: linear-gradient(180deg, var(--accent-soft), var(--surface) 70%);
+}
+
+.notice-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--primary);
+}
+
+.notice-icon.is-coupons {
+  background: var(--accent-soft);
+  border-color: #e4d4b2;
+  color: var(--accent-ink);
+}
+
+.notice-icon.is-movement {
+  background: var(--primary-soft);
+  border-color: #cfdee7;
+  color: var(--primary);
+}
+
+.notice-icon.is-decisions {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
+/* eventos: azul-marinho da marca com o calendário champanhe */
+.notice-icon.is-events {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #e9d9b8;
+}
+
+/* pontos: estrela champanhe sobre o fundo suave da marca */
+.notice-icon.is-points {
+  background: var(--accent-soft);
+  border-color: #e4d4b2;
+  color: var(--accent-ink);
+}
+
+.notice-icon.is-reservations {
+  background: var(--primary-soft);
+  border-color: #d7e3eb;
+  color: var(--primary);
+}
+
+.notice-icon.is-alert {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.notice-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.notice-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.notice-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--primary-dark);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.is-unread .notice-title {
+  font-weight: 750;
+}
+
+.unread-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  margin-top: 0.38rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgb(198 165 107 / 0.22);
+}
+
+.notice-body {
+  color: var(--text-2);
+  font-size: 0.94rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.notice-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.22rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.notice-category {
+  padding: 0.08rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-weight: 700;
+}
+
+.state-card,
+.empty {
+  padding: 2.2rem 1.4rem;
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.state-card h2,
+.empty h2 {
+  margin: 0 0 0.5rem;
+}
+
+.state-card p,
+.empty p {
+  margin: 0 auto 1.1rem;
+  max-width: 52ch;
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 0.9rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  border: 1px solid #e4d4b2;
+  color: var(--accent-ink);
+}

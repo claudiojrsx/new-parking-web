@@ -1,0 +1,145 @@
+<main class="page privacy-page">
+  <div class="page-head">
+    <p class="eyebrow">Privacidade</p>
+    <h1>Seus dados na Maré, sem juridiquês</h1>
+    <p class="muted">
+      A Maré funciona <strong>sem conta</strong>: você pesquisa locais, favorita, avalia e pega
+      cupom sem se cadastrar. A conta é opcional e serve para guardar essas coisas e ver em qualquer
+      aparelho — ou para cuidar do seu local, se você tiver um.
+    </p>
+  </div>
+
+  <section>
+    <h2>O que guardamos</h2>
+    <ul>
+      <li>
+        <strong>Conta (se você criar uma):</strong> nome, e-mail e a senha guardada de forma
+        protegida (nunca em texto puro). O e-mail é o seu login e o canal para recuperar a senha.
+      </li>
+      <li>
+        <strong>Favoritos, cupons e avaliações:</strong> os locais que você salvou, os cupons que
+        pegou (código, campanha e se já foi usado) e as avaliações que escreveu (nota, nome de
+        exibição e comentário).
+      </li>
+      <li>
+        <strong>Solicitação de dono (se você pedir):</strong> nome do estabelecimento, tipo,
+        cidade e telefone/WhatsApp que você informa para a administração analisar o acesso —
+        usados só para essa análise e para falar com você sobre ela.
+      </li>
+      <li>
+        <strong>Locais (se você for dono):</strong> os dados que você cadastra do seu
+        estacionamento, quiosque ou bar — endereço, preços, horários, fotos, cardápio, câmeras e
+        campanhas de cupom.
+      </li>
+      <li>
+        <strong>Métricas dos locais:</strong> contagens de uso (quantas vezes um local apareceu na
+        busca, foi aberto, clicaram em “como chegar” etc.), <strong>sem dado pessoal</strong> — não
+        guardamos quem fez cada clique.
+      </li>
+      <li>
+        <strong>Token do aparelho:</strong> para reconhecer “este aparelho já pegou este cupom / já
+        avaliou este local” sem conta, o navegador guarda um código aleatório e o servidor guarda só
+        uma impressão digital dele (hash), nunca o código em si.
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Para que usamos</h2>
+    <ul>
+      <li>
+        Mostrar seus cupons, favoritos e avaliações para você, em qualquer aparelho, quando você
+        entra na conta.
+      </li>
+      <li>Validar cupons no balcão do local e evitar pegarem o mesmo cupom várias vezes.</li>
+      <li>Mostrar avaliações e médias nos locais, e permitir que o dono responda.</li>
+      <li>Mostrar ao dono, em números agregados, como o local dele está sendo visto.</li>
+      <li>Enviar o e-mail de recuperação de senha, quando você pede.</li>
+    </ul>
+    <p>Não vendemos seus dados e não usamos suas informações para publicidade de terceiros.</p>
+  </section>
+
+  <section>
+    <h2>Aparelho ou conta: onde fica cada coisa</h2>
+    <ul>
+      <li>
+        <strong>Sem conta:</strong> favoritos e cupons ficam guardados neste aparelho/navegador;
+        avaliações ficam ligadas ao token deste aparelho. Limpar os dados do navegador apaga essas
+        listas daqui.
+      </li>
+      <li>
+        <strong>Com conta:</strong> ao entrar, o que estava neste aparelho é juntado à sua conta e
+        passa a valer em qualquer aparelho onde você entrar. Deslogar não apaga nada da conta — o
+        aparelho volta a mostrar o que é dele.
+      </li>
+      <li>
+        <strong>Localização:</strong> se você tocar em “usar minha localização”, ela serve para
+        ordenar os locais perto de você naquela busca. Não guardamos seu histórico de localização.
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Serviços de terceiros que a Maré consulta</h2>
+    <ul>
+      <li>
+        <strong>Mapa (OpenStreetMap):</strong> os blocos do mapa vêm de lá; ao cadastrar um local, o
+        endereço digitado pode ser consultado para posicionar o pino.
+      </li>
+      <li>
+        <strong>CEP (ViaCEP / BrasilAPI):</strong> ao cadastrar um local, o CEP digitado é
+        consultado para preencher rua e bairro.
+      </li>
+    </ul>
+    <p>
+      Nessas consultas vai só o endereço ou o CEP da busca — nunca sua senha, seu token de sessão ou
+      seus dados de conta.
+    </p>
+  </section>
+
+  <section>
+    <h2>Você no controle</h2>
+    <ul>
+      <li>Editar seu nome e trocar sua senha na página da conta.</li>
+      <li>Editar ou apagar suas avaliações a qualquer momento.</li>
+      <li>Remover favoritos quando quiser; cupons usados ou vencidos saem da validade sozinhos.</li>
+      <li>
+        <strong>Exportar seus dados</strong> em arquivo JSON e <strong>excluir a conta</strong> de
+        forma definitiva, direto na
+        @if (isAuthenticated()) {
+          <a routerLink="/conta">página da sua conta</a>.
+        } @else {
+          página da conta (depois de entrar).
+        }
+        Excluir a conta apaga o que está ligado a ela no servidor — inclusive os locais, se você
+        confirmar apagar tudo junto.
+      </li>
+    </ul>
+    <p>
+      Guardamos os dados da conta enquanto ela existir. Sem conta, os dados do aparelho ficam até
+      você limpar o navegador, e as avaliações/cupons anônimos ficam ligados ao token do aparelho.
+    </p>
+  </section>
+
+  <section>
+    <h2>Dúvidas sobre privacidade</h2>
+    <p>
+      Canal de contato sobre dados pessoais: <em>a definir antes da publicação</em> — o responsável
+      pela Maré precisa preencher aqui o e-mail ou canal oficial. Até lá, use os controles da página
+      da conta para exportar ou excluir seus dados.
+    </p>
+    <p class="muted small">
+      Versão inicial desta página, escrita para acompanhar a conta do visitante. Ela deve ser
+      revisada pelo responsável antes de a Maré ser publicada para o público.
+    </p>
+  </section>
+
+  <p class="privacy-back">
+    <a class="btn btn-ghost" routerLink="/">Voltar para a busca</a>
+    @if (isAuthenticated()) {
+      <a class="btn btn-primary" routerLink="/conta">Minha conta</a>
+    } @else {
+      <a class="btn btn-primary" routerLink="/register">Criar conta</a>
+    }
+  </p>
+</main>

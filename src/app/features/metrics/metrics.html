@@ -1,0 +1,123 @@
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Painel do dono</p>
+      <h1>Métricas</h1>
+      <p class="muted">
+        Quantas pessoas viram seus locais e quantas chamaram.
+        @if (state() === 'ready') {
+          <span class="period">{{ periodLabel() }}</span>
+        }
+      </p>
+    </div>
+  </div>
+
+  <section class="metrics-controls" aria-label="Filtros das métricas">
+    <div class="period-toggle" role="group" aria-label="Período">
+      <button type="button" [class.is-active]="days() === 7" (click)="setDays(7)">
+        Últimos 7 dias
+      </button>
+      <button type="button" [class.is-active]="days() === 30" (click)="setDays(30)">
+        Últimos 30 dias
+      </button>
+    </div>
+
+    <label class="field lot-select">
+      <span>Local</span>
+      <select [value]="selectedLotId()" (change)="selectLot($event)">
+        <option value="">Todos os locais</option>
+        @for (lot of lots(); track lot.parkingLotId) {
+          <option [value]="lot.parkingLotId">{{ lot.name }}</option>
+        }
+      </select>
+    </label>
+  </section>
+
+  @if (state() === 'loading') {
+    <section class="metrics-grid" aria-label="Carregando métricas">
+      <div class="skeleton skeleton-metric"></div>
+      <div class="skeleton skeleton-metric"></div>
+      <div class="skeleton skeleton-metric"></div>
+      <div class="skeleton skeleton-metric"></div>
+      <div class="skeleton skeleton-metric"></div>
+      <div class="skeleton skeleton-metric"></div>
+      <div class="skeleton skeleton-metric"></div>
+      <div class="skeleton skeleton-metric"></div>
+      <div class="skeleton skeleton-metric"></div>
+    </section>
+    <div class="skeleton skeleton-chart" aria-hidden="true"></div>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h2>Algo deu errado</h2>
+      <p class="muted">{{ error() }}</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+    </section>
+  } @else if (!hasData()) {
+    <section class="empty">
+      <svg class="empty-art" viewBox="0 0 220 130" fill="none" aria-hidden="true">
+        <path d="M24 108h172" stroke="#cbd3da" stroke-width="3" stroke-linecap="round" />
+        <rect x="44" y="66" width="24" height="42" rx="5" fill="#eaf1f5" stroke="#24506b" stroke-width="2.5" />
+        <rect x="86" y="44" width="24" height="64" rx="5" fill="#f6efe1" stroke="#c6a56b" stroke-width="2.5" />
+        <rect x="128" y="26" width="24" height="82" rx="5" fill="#24506b" />
+        <path d="m40 58 44-18 42-16" stroke="#c6a56b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <h2>Ainda sem dados neste período</h2>
+      <p class="muted">
+        Quando visitantes encontrarem seus locais na busca e abrirem a
+        página deles, os números aparecem aqui. Compartilhe o link do seu
+        local para começar a movimentar.
+      </p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Ver meus locais</a>
+    </section>
+  } @else {
+    <section class="metrics-grid" aria-label="Totais do período">
+      @for (card of cards(); track card.key) {
+        <article class="metric-card">
+          <p class="metric-label">{{ card.label }}</p>
+          <p class="metric-value">{{ formatNumber(card.value) }}</p>
+          <p class="metric-hint muted small">{{ card.hint }}</p>
+          <p class="metric-variation" [class]="variationClass(card.variation)">
+            {{ variationLabel(card.variation) }}
+          </p>
+        </article>
+      }
+
+      <article class="metric-card is-highlight">
+        <p class="metric-label">Conversão</p>
+        <p class="metric-value">{{ conversionLabel(conversionRate()) }}</p>
+        <p class="metric-hint muted small">
+          de quem abriu a página, quantos tocaram em como chegar, WhatsApp ou ligar
+        </p>
+      </article>
+    </section>
+
+    <section class="chart-card" aria-label="Gráfico diário">
+      <div class="chart-head">
+        <h2>Dia a dia</h2>
+        <p class="chart-legend small">
+          <span class="legend-swatch is-views" aria-hidden="true"></span> Visualizações
+          <span class="legend-swatch is-contacts" aria-hidden="true"></span> Cliques de contato
+        </p>
+      </div>
+
+      <div class="chart" role="img"
+           aria-label="Gráfico de barras diário de visualizações e cliques de contato">
+        @for (bar of chartBars(); track bar.date) {
+          <div class="chart-col" [title]="bar.title">
+            <div class="chart-stack">
+              <div class="chart-bar is-contacts" [style.height.%]="bar.contactsHeight"></div>
+              <div class="chart-bar is-views" [style.height.%]="bar.viewsHeight"></div>
+            </div>
+            <span class="chart-label">{{ bar.label }}</span>
+          </div>
+        }
+      </div>
+
+      <p class="muted small chart-note">
+        Dias contados no fuso de São Paulo. As métricas são de produto, sem
+        dado pessoal de quem visitou — robôs podem inflar os números, então
+        leia como tendência, não como auditoria.
+      </p>
+    </section>
+  }
+</main>

@@ -1,0 +1,431 @@
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Painel do dono</p>
+      <h1>Meus locais</h1>
+      <p class="muted">Atualize vagas e movimento em poucos toques, direto do celular.</p>
+    </div>
+    @if (canCreatePlaces() !== false) {
+      <a class="btn btn-primary" routerLink="/parking-lots/new">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Novo local
+      </a>
+    }
+  </div>
+
+  @if (arrivalNotice()) {
+    <p class="alert alert-success arrival-notice" role="status">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" />
+      </svg>
+      <span>{{ arrivalNotice() }}</span>
+    </p>
+  }
+  @if (feedback()) {
+    <p class="toast" role="status">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      <span>{{ feedback() }}</span>
+    </p>
+  }
+  @if (error()) {
+    <p class="alert alert-error" role="alert">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+      </svg>
+      <span>{{ error() }}</span>
+    </p>
+  }
+
+  @if (loading()) {
+    <section class="lot-grid" aria-label="Carregando seus locais">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </section>
+  } @else if (lots().length === 0) {
+    <section class="empty">
+      <svg class="empty-art" viewBox="0 0 220 130" fill="none" aria-hidden="true">
+        <g stroke="#cbd3da" stroke-width="3" stroke-linecap="round">
+          <path d="M20 12v88" /><path d="M78 12v88" /><path d="M142 12v88" /><path d="M200 12v88" />
+          <path d="M20 12h180" />
+        </g>
+        <rect x="84" y="18" width="52" height="76" rx="12" fill="#f6efe1" stroke="#c6a56b" stroke-width="2.5" stroke-dasharray="7 6" />
+        <text x="110" y="72" text-anchor="middle" font-family="Inter, sans-serif" font-size="36" font-weight="800" fill="#7c5f2c">P</text>
+        <g stroke="#c6a56b" stroke-width="5" stroke-linecap="round" opacity="0.85">
+          <path d="M20 120h44" /><path d="M88 120h44" /><path d="M156 120h44" />
+        </g>
+      </svg>
+      @if (canCreatePlaces() === false && ownerStatus() === 'pending') {
+        <app-owner-access-badge [status]="ownerStatus()" />
+        <h2>Sua solicitação está em análise</h2>
+        <p class="muted">A administração está conferindo os dados do seu estabelecimento. Assim que aprovar, você cadastra seu local por aqui. Enquanto isso, cupons, favoritos e avaliações funcionam normalmente.</p>
+        @if (ownerRequest(); as request) {
+          <div class="empty-owner-summary">
+            <app-owner-request-summary [request]="request" />
+          </div>
+        }
+        <a class="btn btn-primary" routerLink="/conta">Acompanhar na minha conta</a>
+      } @else if (canCreatePlaces() === false && ownerStatus() === 'rejected') {
+        <app-owner-access-badge [status]="ownerStatus()" />
+        <h2>Solicitação de dono recusada</h2>
+        @if (ownerRequest()?.rejectionReason; as reason) {
+          <p class="muted"><strong>Motivo da recusa:</strong> {{ reason }}</p>
+        } @else {
+          <p class="muted">{{ ownerMeta().hint }}</p>
+        }
+        <a class="btn btn-primary" routerLink="/conta">Corrigir e reenviar na minha conta</a>
+      } @else if (canCreatePlaces() === false) {
+        <h2>Quer cadastrar seu estabelecimento?</h2>
+        <p class="muted">Para cadastrar estacionamento, quiosque de praia ou bar, primeiro peça acesso de dono nesta mesma conta. A administração faz uma análise rápida e libera o cadastro.</p>
+        <a class="btn btn-primary" routerLink="/conta">Solicitar acesso de dono</a>
+      } @else {
+        <h2>Nenhum local ainda</h2>
+        <p class="muted">Cadastre o primeiro — estacionamento, quiosque de praia ou bar — para começar a controlar preço, vagas e movimento. Depois do cadastro, o local aguarda a aprovação da administração antes de aparecer na busca pública.</p>
+        <a class="btn btn-primary" routerLink="/parking-lots/new">Cadastrar o primeiro</a>
+      }
+    </section>
+  } @else {
+    @if (canCreatePlaces() === false) {
+      <p class="alert alert-success owner-access-note" role="status">
+        <span>
+          <strong>{{ ownerMeta().label }}.</strong>
+          @if (ownerStatus() === 'pending') {
+            Sua solicitação de dono está em análise, então cadastrar um novo local ainda não está liberado — os locais abaixo seguem gerenciáveis.
+          } @else if (ownerStatus() === 'rejected') {
+            Cadastrar um novo local ainda não está liberado.
+            @if (ownerRequest()?.rejectionReason; as reason) {
+              <strong>Motivo da recusa:</strong> {{ reason }}
+            }
+            Corrija e reenvie na <a routerLink="/conta">minha conta</a>.
+          } @else {
+            Cadastrar um novo local pede acesso de dono aprovado — solicite na <a routerLink="/conta">minha conta</a>.
+          }
+        </span>
+      </p>
+    }
+    <section class="lot-grid">
+      @for (lot of lots(); track lot.id; let i = $index) {
+        <article
+          class="lot-card"
+          [class.is-saving]="savingIds().has(lot.id)"
+          [style.animation-delay.ms]="i * 90"
+        >
+          <span class="lot-photo-wrap">
+                        <app-parking-photo class="lot-photo" [photoUrl]="lot.photoUrl" [name]="lot.name" />
+                        @if (lot.photoCount > 1) {
+                          <span class="lot-photo-count" [attr.aria-label]="lot.photoCount + ' fotos'">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.6" /><path d="m5 17 4.5-4.5 3 3L17 11l2 2" /></svg>
+                            {{ lot.photoCount }}
+                          </span>
+                        }
+                      </span>
+          <header>
+            <div class="lot-title">
+              <app-place-type-badge class="lot-type" [type]="lot.type" />
+              <h2>{{ lot.name }}</h2>
+              <p class="muted lot-address">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="3" />
+                </svg>
+                <span>{{ lot.address }}@if (lot.neighborhood) { · {{ lot.neighborhood }} }</span>
+              </p>
+            </div>
+            <span class="lot-status-badges">
+              <app-approval-badge [status]="statusOf(lot)" />
+              @if (!lot.isActive) {
+                <span class="badge badge-off">
+                  <span class="badge-dot" aria-hidden="true"></span>
+                  Inativo
+                </span>
+              }
+            </span>
+          </header>
+
+          <div class="approval-note" [class]="'approval-note is-' + statusOf(lot)">
+            <p>
+              <strong>{{ statusOf(lot) === 'pending' ? 'Aguardando aprovação' : statusOf(lot) === 'approved' ? 'No ar' : statusOf(lot) === 'rejected' ? 'Recusado' : 'Suspenso' }}.</strong>
+              {{ statusHint(lot) }}
+              @if (statusOf(lot) === 'pending' && lot.submittedAtUtc) {
+                <span class="muted">Enviado em {{ lot.submittedAtUtc | date: 'dd/MM/yyyy HH:mm' }}.</span>
+              }
+              @if ((statusOf(lot) === 'rejected' || statusOf(lot) === 'suspended') && lot.reviewedAtUtc) {
+                <span class="muted">Decisão em {{ lot.reviewedAtUtc | date: 'dd/MM/yyyy HH:mm' }}.</span>
+              }
+            </p>
+            @if ((statusOf(lot) === 'rejected' || statusOf(lot) === 'suspended') && lot.rejectionReason) {
+              <p class="approval-reason">
+                <strong>Motivo {{ statusOf(lot) === 'rejected' ? 'da recusa' : 'da suspensão' }}:</strong>
+                {{ lot.rejectionReason }}
+              </p>
+            }
+            @if (statusOf(lot) === 'approved' && lot.isVerified) {
+              <app-verified-badge />
+            }
+            @if (statusOf(lot) === 'rejected') {
+              @if (confirmResubmitId() === lot.id) {
+                <div class="resubmit-confirm">
+                  <p>Confira se corrigiu o que foi apontado. Ao reenviar, o local volta para a fila de aprovação e continua fora da busca até ser aprovado.</p>
+                  <div class="resubmit-actions">
+                    <a class="btn btn-ghost" [routerLink]="['/parking-lots', lot.id, 'edit']" [queryParams]="{ reenviar: 1 }">Editar local primeiro</a>
+                    <button type="button" class="btn btn-primary" [disabled]="resubmittingId() === lot.id" (click)="resubmit(lot)">
+                      @if (resubmittingId() === lot.id) {
+                        <span class="spinner" aria-hidden="true"></span> Reenviando…
+                      } @else {
+                        Confirmar reenvio para aprovação
+                      }
+                    </button>
+                    <button type="button" class="btn btn-ghost" (click)="cancelResubmit()">Cancelar</button>
+                  </div>
+                </div>
+              } @else {
+                <button type="button" class="btn btn-primary btn-resubmit" (click)="askResubmit(lot.id)">
+                  Corrigir e reenviar para aprovação
+                </button>
+              }
+            }
+          </div>
+
+          <p class="lot-rating">
+            <app-rating-stars [averageRating]="lot.averageRating" [reviewCount]="lot.reviewCount" />
+            @if (lot.reviewCount > 0) {
+              <a class="lot-reviews-link" routerLink="/avaliacoes" [queryParams]="{ lot: lot.id }">Ver avaliações</a>
+            }
+          </p>
+
+          @if (lot.isOpenNow !== null) {
+            <p class="lot-opening">
+              <app-opening-badge [isOpenNow]="lot.isOpenNow" [label]="lot.openingStatusLabel" />
+              @if (lot.todayHoursLabel) {
+                <span class="muted small">Hoje: {{ lot.todayHoursLabel }}</span>
+              }
+            </p>
+          }
+
+          @if (lot.amenities.length > 0) {
+            <app-amenity-chips class="lot-amenities" [amenities]="lot.amenities" [max]="4" />
+          }
+
+          @if (lot.type === 'parking') {
+            @if (lot.priceTable; as priceTable) {
+              <div class="prices">
+                <span class="price">
+                  <strong>{{ priceTable.firstHour | currency: 'BRL' }}</strong>
+                  <small>1ª hora</small>
+                </span>
+                <span class="price">
+                  <strong>{{ priceTable.additionalHour | currency: 'BRL' }}</strong>
+                  <small>hora extra</small>
+                </span>
+                @if (priceTable.dailyRate !== null) {
+                  <span class="price">
+                    <strong>{{ priceTable.dailyRate | currency: 'BRL' }}</strong>
+                    <small>diária</small>
+                  </span>
+                }
+                @if (priceTable.monthlyRate !== null) {
+                  <span class="price">
+                    <strong>{{ priceTable.monthlyRate | currency: 'BRL' }}</strong>
+                    <small>mensal</small>
+                  </span>
+                }
+              </div>
+            }
+            @if (lot.availability; as availability) {
+              <div class="spots">
+                <div class="spots-head">
+                  <span class="spots-count">
+                    <strong>{{ availability.availableSpots }}</strong>
+                    <span>de {{ availability.totalSpots }} vagas livres</span>
+                  </span>
+                  <span class="spots-meta">
+                    {{ occupancy(lot) }}% ocupado ·
+                    atualizado {{ availability.updatedAt | date: 'dd/MM HH:mm' }}
+                  </span>
+                </div>
+                <div
+                  class="occupancy"
+                  role="progressbar"
+                  aria-label="Ocupação"
+                  [attr.aria-valuenow]="occupancy(lot)"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
+                  <span
+                    [style.width.%]="occupancy(lot)"
+                    [class.occ-mid]="occupancy(lot) >= 60 && occupancy(lot) < 85"
+                    [class.occ-high]="occupancy(lot) >= 85"
+                  ></span>
+                </div>
+
+                <div class="spots-controls">
+                  <button
+                    type="button"
+                    class="btn-step"
+                    aria-label="Diminuir vagas livres"
+                    [disabled]="savingIds().has(lot.id) || availability.availableSpots <= 0"
+                    (click)="changeSpots(lot, -1)"
+                  >
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                    </svg>
+                  </button>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    [max]="availability.totalSpots"
+                    [(ngModel)]="drafts[lot.id]"
+                    [ngModelOptions]="{ standalone: true }"
+                    aria-label="Vagas livres"
+                  />
+                  <button
+                    type="button"
+                    class="btn-step"
+                    aria-label="Aumentar vagas livres"
+                    [disabled]="savingIds().has(lot.id) || availability.availableSpots >= availability.totalSpots"
+                    (click)="changeSpots(lot, 1)"
+                  >
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-apply"
+                    [disabled]="savingIds().has(lot.id)"
+                    (click)="applyDraft(lot)"
+                  >
+                    @if (savingIds().has(lot.id)) {
+                      <span class="spinner" aria-hidden="true"></span> Salvando…
+                    } @else {
+                      Atualizar
+                    }
+                  </button>
+                </div>
+              </div>
+            }
+          } @else {
+            <div class="live-block">
+              <div class="live-head">
+                <span class="live-title">Movimento agora</span>
+                @if (priceLevel(lot); as level) {
+                  <span class="live-price" [attr.aria-label]="'Faixa de preço ' + level">{{ level }}</span>
+                } @else {
+                  <span class="muted small">Preço não informado</span>
+                }
+              </div>
+              <app-live-status-chip [status]="lot.liveStatus" [updatedAt]="lot.liveStatusUpdatedAt" />
+              <div class="live-controls" role="group" [attr.aria-label]="'Atualizar movimento de ' + lot.name">
+                @for (option of liveStatusOptions; track option.status) {
+                  <button
+                    type="button"
+                    class="btn-live"
+                    [class.is-active]="lot.liveStatus === option.status"
+                    [attr.aria-pressed]="lot.liveStatus === option.status"
+                    [disabled]="savingIds().has(lot.id)"
+                    (click)="setLiveStatus(lot, option.status)">
+                    {{ option.label }}
+                  </button>
+                }
+              </div>
+              @if (lot.tags.length > 0) {
+                <app-place-tags [tags]="lot.tags" [max]="4" />
+              }
+            </div>
+          }
+
+          @if (confirmDeleteId() === lot.id) {
+            <div class="confirm-bar">
+              <span>Excluir “{{ lot.name }}”?</span>
+              <button type="button" class="btn btn-danger" [disabled]="deletingId() === lot.id" (click)="delete(lot)">
+                {{ deletingId() === lot.id ? 'Excluindo…' : 'Sim, excluir' }}
+              </button>
+              <button type="button" class="btn btn-ghost" (click)="cancelDelete()">Cancelar</button>
+            </div>
+          } @else {
+            <footer>
+              @if (isLive(lot)) {
+                <a class="btn btn-secondary" [routerLink]="['/local', lot.id]">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />
+                  </svg>
+                  Página pública
+                </a>
+                <button type="button" class="btn btn-ghost" (click)="copyPublicLink(lot)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                    <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+                  </svg>
+                  Compartilhar link
+                </button>
+              } @else {
+                <button type="button" class="btn btn-ghost" disabled
+                  [title]="statusOf(lot) === 'pending' ? 'O link público fica disponível quando o local for aprovado e entrar no ar.' : 'O link público só funciona com o local aprovado e no ar.'">
+                  Link público indisponível
+                </button>
+              }
+              @if (lot.type !== 'parking') {
+                <a class="btn btn-secondary" [routerLink]="['/meus-locais', lot.id, 'cardapio']">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                  </svg>
+                  Cardápio@if (lot.hasMenu && lot.menuItemCount > 0) { ({{ lot.menuItemCount }}) }
+                </a>
+              }
+              <a class="btn btn-secondary" [routerLink]="['/meus-locais', lot.id, 'cameras']">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m22 8-6 4 6 4V8Z" /><rect x="2" y="6" width="14" height="12" rx="2" />
+                </svg>
+                Câmeras@if (lot.liveCameraCount > 0) { ({{ lot.liveCameraCount }}) }
+              </a>
+              <a class="btn btn-secondary" [routerLink]="['/meus-locais', lot.id, 'cupons']">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z" />
+                  <path d="M13 5v2M13 11v2M13 17v2" stroke-dasharray="0.1 3.4" />
+                </svg>
+                Cupons@if (lot.hasCoupon && (lot.couponCount ?? 0) > 0) { ({{ lot.couponCount }}) }
+              </a>
+              <a class="btn btn-secondary" [routerLink]="['/meus-locais', lot.id, 'eventos']">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M8 3v4M16 3v4" />
+                </svg>
+                Eventos@if ((lot.eventCount ?? 0) > 0) { ({{ lot.eventCount }}) }
+              </a>
+              <a class="btn btn-secondary" [routerLink]="['/meus-locais', lot.id, 'reservas']">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M4 10h16" /><path d="M8 3v4M16 3v4" /><path d="m9.2 15.4 2 2 3.6-3.8" />
+                </svg>
+                Reservas
+                @if ((lot.pendingReservationsCount ?? 0) > 0) {
+                  <span
+                    class="pending-reservations-badge"
+                    [attr.aria-label]="lot.pendingReservationsCount + ' pedidos de reserva aguardando decisão'">
+                    {{ lot.pendingReservationsCount }}
+                  </span>
+                }
+              </a>
+              <a class="btn btn-ghost" [routerLink]="['/parking-lots', lot.id, 'edit']">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                </svg>
+                Editar
+              </a>
+              <button type="button" class="btn btn-ghost btn-danger-text" (click)="askDelete(lot.id)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6h18" /><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                </svg>
+                Excluir
+              </button>
+            </footer>
+          }
+        </article>
+      }
+    </section>
+  }
+</main>

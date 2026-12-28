@@ -1,0 +1,65 @@
+@if (state() === 'loading') {
+  <section class="event-section" aria-label="Carregando agenda" aria-busy="true">
+    <div class="event-head">
+      <h2>Agenda</h2>
+    </div>
+    <div class="skeleton skeleton-event" aria-hidden="true"></div>
+    <div class="skeleton skeleton-event" aria-hidden="true"></div>
+  </section>
+} @else if (state() === 'error') {
+  <section class="event-section event-error" aria-label="Agenda">
+    <div class="event-head">
+      <h2>Agenda</h2>
+    </div>
+    <p class="muted">Não foi possível carregar a agenda agora.</p>
+    <button type="button" class="btn btn-ghost" (click)="retry()">Tentar de novo</button>
+  </section>
+} @else if (state() === 'ready') {
+  <section #eventSection class="event-section" aria-label="Agenda de eventos">
+    <div class="event-head">
+      <h2>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M8 3v4M16 3v4" />
+        </svg>
+        Agenda
+      </h2>
+      <span class="muted small">Próximos 14 dias</span>
+    </div>
+
+    @for (group of groups(); track group.date) {
+      <div class="event-day" [class.is-today]="group.isToday">
+        <h3 class="event-day-label">{{ group.label }}</h3>
+        <ul class="event-items">
+          @for (occurrence of group.items; track occurrence.eventId + occurrence.date + occurrence.startTime) {
+            <li class="event-item" [class.is-ongoing]="occurrence.isOngoing">
+              <span class="event-icon" aria-hidden="true">
+                <app-event-category-icon [category]="occurrence.category" [size]="18" />
+              </span>
+              <div class="event-main">
+                <p class="event-title-row">
+                  <strong class="event-title">{{ occurrence.title }}</strong>
+                  @if (occurrence.isOngoing) {
+                    <span class="ongoing-chip">
+                      <span class="ongoing-dot" aria-hidden="true"></span>
+                      Acontecendo agora
+                    </span>
+                  }
+                </p>
+                <p class="event-meta">
+                  <span class="category-chip">{{ categoryLabel(occurrence) }}</span>
+                  <span class="event-time">{{ timeLabel(occurrence) }}</span>
+                  @if (occurrence.crossesMidnight) {
+                    <span class="midnight-chip">vira a madrugada</span>
+                  }
+                </p>
+                @if (occurrence.description) {
+                  <p class="muted small event-description">{{ occurrence.description }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+}

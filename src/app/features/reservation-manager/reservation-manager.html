@@ -1,0 +1,387 @@
+<main class="page reservation-manager">
+  <a class="back" routerLink="/meus-locais">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+    </svg>
+    Meus locais
+  </a>
+
+  @if (feedback()) {
+    <p class="toast" role="status">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      <span>{{ feedback() }}</span>
+    </p>
+  }
+
+  @if (state() === 'loading') {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Reservas</h1>
+      </div>
+    </div>
+    <section aria-label="Carregando reservas" aria-busy="true">
+      <div class="skeleton skeleton-head"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </section>
+  } @else if (state() === 'not-found') {
+    <section class="state-card">
+      <h1>Local não encontrado</h1>
+      <p class="muted">Esse local não existe ou não é seu. Confira em Meus locais.</p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h1>Algo deu errado</h1>
+      <p class="muted">{{ error() }}</p>
+      <div class="state-actions">
+        <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+        <a class="btn btn-ghost" routerLink="/meus-locais">Meus locais</a>
+      </div>
+    </section>
+  } @else if (lot(); as lot) {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Reservas</h1>
+        <p class="muted manager-subtitle">
+          <app-place-type-badge [type]="lot.type" />
+          <span>{{ lot.name }} · {{ typeLabel() }}</span>
+        </p>
+      </div>
+      <div class="head-actions">
+        <a class="btn btn-ghost" [routerLink]="['/local', lot.id]">Ver página pública</a>
+      </div>
+    </div>
+
+    @if (notLive()) {
+      <p class="alert alert-warning" role="status">
+        Este local ainda não está no ar: os pedidos de reserva só chegam depois
+        que ele for aprovado. Você já pode deixar a configuração pronta.
+      </p>
+    }
+
+    <section class="settings-card" aria-labelledby="config-titulo">
+      <h2 id="config-titulo">Pedidos de reserva</h2>
+      <p class="muted">
+        Ligado, quem tem conta pede uma {{ unit().singular }} na página do local
+        e você confirma ou recusa por aqui. Sem pagamento pela Maré — qualquer
+        sinal é acertado direto com o cliente.
+      </p>
+
+      @if (settingsFeedback()) {
+        <p class="alert alert-success" role="status">{{ settingsFeedback() }}</p>
+      }
+      @if (settingsError()) {
+        <p class="alert alert-error" role="alert">{{ settingsError() }}</p>
+      }
+
+      <div class="settings-row">
+        <div class="field">
+          <span>Reservas neste local</span>
+          <div class="toggle-row" role="group" aria-label="Reservas ligadas ou desligadas">
+            <button
+              type="button"
+              class="toggle-chip"
+              [class.is-on]="settingsEnabled()"
+              [attr.aria-pressed]="settingsEnabled()"
+              (click)="settingsEnabled.set(true)">
+              Ligadas
+            </button>
+            <button
+              type="button"
+              class="toggle-chip"
+              [class.is-on]="!settingsEnabled()"
+              [attr.aria-pressed]="!settingsEnabled()"
+              (click)="settingsEnabled.set(false)">
+              Desligadas
+            </button>
+          </div>
+          <small class="muted field-hint">
+            Desligar para os pedidos novos — confirme ou recuse os que já chegaram.
+          </small>
+        </div>
+
+        <label class="field">
+          <span>Capacidade ({{ unit().plural }} ao mesmo tempo)</span>
+          <input
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="200"
+            step="1"
+            [ngModel]="settingsCapacity()"
+            (ngModelChange)="settingsCapacity.set($event)"
+            [ngModelOptions]="{ standalone: true }" />
+          <small class="muted field-hint">{{ unit().capacityHint }} De 1 a 200.</small>
+        </label>
+
+        <button
+          type="button"
+          class="btn btn-primary settings-save"
+          [disabled]="settingsSaving()"
+          (click)="saveSettings()">
+          @if (settingsSaving()) {
+            <span class="spinner" aria-hidden="true"></span> Salvando…
+          } @else {
+            Salvar configuração
+          }
+        </button>
+      </div>
+    </section>
+
+    @if (listError()) {
+      <p class="alert alert-error" role="alert">{{ listError() }}</p>
+    }
+
+    <section class="pending-section" aria-labelledby="pendentes-titulo">
+      <h2 id="pendentes-titulo">
+        Aguardando sua decisão
+        @if (pendingCount() > 0) {
+          <span class="pending-badge" [attr.aria-label]="pendingCount() + ' pedidos aguardando'">
+            {{ pendingCount() }}
+          </span>
+        }
+      </h2>
+      @if (pending().length === 0) {
+        <p class="empty-note muted">
+          Nenhum pedido aguardando agora. Quando alguém pedir uma
+          {{ unit().singular }}, o pedido aparece aqui e chega um aviso para você.
+        </p>
+      } @else {
+        <div class="reservation-list">
+          @for (reservation of pending(); track reservation.id) {
+            <ng-container
+              [ngTemplateOutlet]="reservationCard"
+              [ngTemplateOutletContext]="{ $implicit: reservation }" />
+          }
+        </div>
+      }
+    </section>
+
+    <section class="all-section" aria-labelledby="todas-titulo">
+      <h2 id="todas-titulo">Todas as reservas</h2>
+
+      <div class="filters" aria-label="Filtros das reservas">
+        <label class="field">
+          <span>Status</span>
+          <select
+            [ngModel]="statusFilter()"
+            (ngModelChange)="onStatusFilterChange($event)"
+            [ngModelOptions]="{ standalone: true }">
+            @for (option of statusFilters; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Dia</span>
+          <input
+            type="date"
+            [ngModel]="dateFilter()"
+            (ngModelChange)="onDateFilterChange($event)"
+            [ngModelOptions]="{ standalone: true }" />
+        </label>
+        @if (hasFilters()) {
+          <button type="button" class="btn btn-ghost filters-clear" (click)="clearFilters()">
+            Limpar filtros
+          </button>
+        }
+      </div>
+
+      @if (listLoading()) {
+        <div class="skeleton skeleton-card" aria-label="Carregando reservas" aria-busy="true"></div>
+      } @else if (items().length === 0) {
+        <p class="empty-note muted">
+          @if (hasFilters()) {
+            Nenhuma reserva com esses filtros. Tente outro status ou dia.
+          } @else {
+            Ainda não chegou nenhum pedido de reserva neste local.
+          }
+        </p>
+      } @else {
+        <div class="reservation-list">
+          @for (reservation of items(); track reservation.id) {
+            <ng-container
+              [ngTemplateOutlet]="reservationCard"
+              [ngTemplateOutletContext]="{ $implicit: reservation }" />
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <ng-template #reservationCard let-reservation>
+    <article
+      class="reservation-card"
+      [class.is-pending-card]="reservation.status === 'pending'"
+      [class.is-dim]="reservation.status !== 'pending' && reservation.status !== 'confirmed'">
+      <div class="reservation-top">
+        <h3>{{ reservation.visitorName }}</h3>
+        <span class="status-badge" [class]="'status-badge ' + statusClass(reservation)">
+          {{ statusLabel(reservation) }}
+        </span>
+      </div>
+
+      <p class="reservation-meta">
+        <span>{{ whenLabel(reservation) }}</span>
+        <span>{{ durationLabel(reservation) }}</span>
+        <span>{{ partyLabel(reservation) }}</span>
+      </p>
+
+      <p class="reservation-contact muted">
+        @if (reservation.visitorEmail) {
+          <a [href]="'mailto:' + reservation.visitorEmail">{{ reservation.visitorEmail }}</a>
+        }
+        @if (reservation.phone) {
+          <span>{{ reservation.phone }}</span>
+          @if (whatsAppUrl(reservation); as whatsApp) {
+            <a [href]="whatsApp" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+          }
+        }
+      </p>
+
+      @if (reservation.note) {
+        <p class="muted reservation-note">“{{ reservation.note }}”</p>
+      }
+      @if (reservation.statusReason) {
+        <p class="reservation-reason">
+          <strong>Motivo:</strong> {{ reservation.statusReason }}
+        </p>
+      }
+      <p class="muted small">{{ createdLabel(reservation) }}</p>
+
+      @if (actionError(reservation.id); as message) {
+        <p class="alert alert-error" role="alert">{{ message }}</p>
+      }
+
+      @if (dialogFor(reservation); as kind) {
+        <div class="dialog-box">
+          @if (kind === 'reject') {
+            <label class="field">
+              <span>Motivo da recusa *</span>
+              <textarea
+                rows="2"
+                maxlength="500"
+                placeholder="Ex.: lotado nesse horário; tente mais cedo"
+                [ngModel]="dialogReason()"
+                (ngModelChange)="dialogReason.set($event)"
+                [ngModelOptions]="{ standalone: true }"></textarea>
+              <small class="muted field-hint">O visitante vê essa mensagem no aviso e em Minhas reservas.</small>
+            </label>
+          } @else if (kind === 'cancel') {
+            <p class="dialog-text">
+              Cancelar a reserva de {{ reservation.visitorName }}?
+              O visitante é avisado na hora.
+            </p>
+            <label class="field">
+              <span>Motivo (opcional)</span>
+              <textarea
+                rows="2"
+                maxlength="500"
+                placeholder="Ex.: evento fechado no local nesse dia"
+                [ngModel]="dialogReason()"
+                (ngModelChange)="dialogReason.set($event)"
+                [ngModelOptions]="{ standalone: true }"></textarea>
+            </label>
+          } @else {
+            <p class="dialog-text">
+              Marcar que {{ reservation.visitorName }} não compareceu?
+            </p>
+          }
+
+          @if (dialogError()) {
+            <p class="alert alert-error" role="alert">{{ dialogError() }}</p>
+          }
+
+          <div class="dialog-actions">
+            <button
+              type="button"
+              class="btn btn-danger"
+              [disabled]="isBusy(reservation.id)"
+              (click)="submitDialog(reservation)">
+              @if (isBusy(reservation.id)) {
+                <span class="spinner" aria-hidden="true"></span> Enviando…
+              } @else if (kind === 'reject') {
+                Recusar pedido
+              } @else if (kind === 'cancel') {
+                Sim, cancelar reserva
+              } @else {
+                Sim, não compareceu
+              }
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              [disabled]="isBusy(reservation.id)"
+              (click)="closeDialog()">
+              Voltar
+            </button>
+          </div>
+        </div>
+      } @else if (
+        canConfirm(reservation) || canReject(reservation) || canCancel(reservation) ||
+        canComplete(reservation) || canNoShow(reservation)
+      ) {
+        <div class="reservation-actions">
+          @if (canConfirm(reservation)) {
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="isBusy(reservation.id)"
+              (click)="confirm(reservation)">
+              @if (isBusy(reservation.id)) {
+                <span class="spinner" aria-hidden="true"></span> Confirmando…
+              } @else {
+                Confirmar
+              }
+            </button>
+          }
+          @if (canComplete(reservation)) {
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="isBusy(reservation.id)"
+              (click)="complete(reservation)">
+              @if (isBusy(reservation.id)) {
+                <span class="spinner" aria-hidden="true"></span> Concluindo…
+              } @else {
+                Concluir
+              }
+            </button>
+          }
+          @if (canReject(reservation)) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-danger-text"
+              [disabled]="isBusy(reservation.id)"
+              (click)="openDialog(reservation, 'reject')">
+              Recusar
+            </button>
+          }
+          @if (canCancel(reservation)) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-danger-text"
+              [disabled]="isBusy(reservation.id)"
+              (click)="openDialog(reservation, 'cancel')">
+              Cancelar reserva
+            </button>
+          }
+          @if (canNoShow(reservation)) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-danger-text"
+              [disabled]="isBusy(reservation.id)"
+              (click)="openDialog(reservation, 'noShow')">
+              Não compareceu
+            </button>
+          }
+        </div>
+      }
+    </article>
+  </ng-template>
+</main>

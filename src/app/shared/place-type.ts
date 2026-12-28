@@ -1,0 +1,312 @@
+import { Component, computed, input } from '@angular/core';
+
+/**
+ * Tipos de local da plataforma (espelha o `type` da API). O nome Parking
+ * continua sendo a marca; o local pode ser estacionamento, quiosque de
+ * praia ou bar. O tipo é escolhido no cadastro e não muda na edição.
+ */
+export type PlaceType = 'parking' | 'beachKiosk' | 'bar';
+
+/** Movimento agora (quiosque/bar), atualizado pelo dono em um toque. */
+export type LiveStatus = 'unknown' | 'quiet' | 'moderate' | 'busy';
+
+export interface PlaceTypeMeta {
+  type: PlaceType;
+  /** Singular: "Estacionamento", "Quiosque de praia", "Bar". */
+  label: string;
+  /** Plural curto das abas/cards: "Estacionamentos", "Quiosques", "Bares". */
+  plural: string;
+  /** Letra do pino no mapa. */
+  pinLetter: string;
+  /** Classe do pino (cor por tipo, no tema petróleo/champanhe). */
+  pinClass: string;
+  /** Descrição curta do cartão de escolha no cadastro. */
+  hint: string;
+  /** Exemplo de nome no formulário. */
+  namePlaceholder: string;
+}
+
+export const PLACE_TYPES: PlaceTypeMeta[] = [
+  {
+    type: 'parking',
+    label: 'Estacionamento',
+    plural: 'Estacionamentos',
+    pinLetter: 'P',
+    pinClass: 'is-parking',
+    hint: 'Vagas, tabela de preços por hora e disponibilidade em tempo real.',
+    namePlaceholder: 'Ex.: Estacionamento Central',
+  },
+  {
+    type: 'beachKiosk',
+    label: 'Quiosque de praia',
+    plural: 'Quiosques',
+    pinLetter: 'Q',
+    pinClass: 'is-kiosk',
+    hint: 'Pé na areia: faixa de preço, movimento agora e atendimento na praia.',
+    namePlaceholder: 'Ex.: Quiosque Brisa do Mar',
+  },
+  {
+    type: 'bar',
+    label: 'Bar',
+    plural: 'Bares',
+    pinLetter: 'B',
+    pinClass: 'is-bar',
+    hint: 'Faixa de preço, movimento agora, música ao vivo e área externa.',
+    namePlaceholder: 'Ex.: Bar do Porto',
+  },
+];
+
+export function placeTypeMeta(type: PlaceType | null | undefined): PlaceTypeMeta {
+  return PLACE_TYPES.find((meta) => meta.type === type) ?? PLACE_TYPES[0];
+}
+
+export function isPlaceType(value: string | null | undefined): value is PlaceType {
+  return value === 'parking' || value === 'beachKiosk' || value === 'bar';
+}
+
+/** Rótulos do movimento agora (unknown = não informado, não polui a tela). */
+export const LIVE_STATUS_OPTIONS: { status: LiveStatus; label: string }[] = [
+  { status: 'quiet', label: 'Tranquilo' },
+  { status: 'moderate', label: 'Moderado' },
+  { status: 'busy', label: 'Cheio' },
+];
+
+export function liveStatusLabel(status: LiveStatus | null | undefined): string | null {
+  return LIVE_STATUS_OPTIONS.find((option) => option.status === status)?.label ?? null;
+}
+
+/** Faixa de preço 1–4 como "$"–"$$$$"; null fora da faixa. */
+export function priceLevelLabel(priceLevel: number | null | undefined): string | null {
+  if (!priceLevel || priceLevel < 1 || priceLevel > 4) return null;
+  return '$'.repeat(priceLevel);
+}
+
+/** "HH:mm" no fuso de São Paulo a partir de um ISO da API; null se inválido. */
+export function timeLabelSaoPaulo(isoDate: string | null | undefined): string | null {
+  if (!isoDate) return null;
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'America/Sao_Paulo',
+  });
+}
+
+/** Ícone do tipo (SVG inline currentColor, padrão dos ícones do app). */
+@Component({
+  selector: 'app-place-type-icon',
+  template: `
+    <svg
+      [attr.width]="size()"
+      [attr.height]="size()"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.1"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      @switch (type()) {
+        @case ('beachKiosk') {
+          <path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9Z" />
+          <path d="M12 12v6a2.5 2.5 0 0 0 5 0" />
+        }
+        @case ('bar') {
+          <path d="M5 3h14l-1.6 7a5.5 5.5 0 0 1-10.8 0L5 3Z" />
+          <path d="M12 15.5V20M8.5 21h7" />
+        }
+        @default {
+          <path d="M5 16 6.6 9.5A2 2 0 0 1 8.5 8h7a2 2 0 0 1 1.9 1.5L19 16" />
+          <path d="M3.5 16h17v3.5h-2.3M3.5 19.5h2.3" />
+          <circle cx="7.5" cy="17.8" r="1.4" /><circle cx="16.5" cy="17.8" r="1.4" />
+        }
+      }
+    </svg>
+  `,
+  styles: `
+    :host {
+      display: inline-flex;
+      flex: none;
+    }
+  `,
+})
+export class PlaceTypeIcon {
+  readonly type = input<PlaceType>('parking');
+  readonly size = input(15);
+}
+
+/** Selo do tipo do local (ícone + rótulo), nos cards e no detalhe. */
+@Component({
+  selector: 'app-place-type-badge',
+  imports: [PlaceTypeIcon],
+  template: `
+    <span class="type-badge" [class]="'type-badge ' + meta().pinClass">
+      <app-place-type-icon [type]="meta().type" [size]="14" />
+      {{ meta().label }}
+    </span>
+  `,
+  styles: `
+    :host {
+      display: inline-flex;
+    }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.22rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      white-space: nowrap;
+      background: var(--primary-soft);
+      border: 1px solid #d7e3eb;
+      color: var(--primary);
+    }
+
+    .type-badge.is-kiosk {
+      background: var(--accent-soft);
+      border-color: #e4d4b2;
+      color: var(--accent-ink);
+    }
+
+    .type-badge.is-bar {
+      background: #e8ecf0;
+      border-color: #ccd5dd;
+      color: var(--primary-dark);
+    }
+  `,
+})
+export class PlaceTypeBadge {
+  readonly type = input<PlaceType>('parking');
+  protected readonly meta = computed(() => placeTypeMeta(this.type()));
+}
+
+/**
+ * Chip do movimento agora: "Tranquilo · atualizado às 14:32".
+ * Status unknown (ou ausente) não renderiza nada.
+ */
+@Component({
+  selector: 'app-live-status-chip',
+  template: `
+    @if (label(); as text) {
+      <span class="live-chip" [class]="'live-chip is-' + status()">
+        <span class="live-dot" aria-hidden="true"></span>
+        {{ text }}
+        @if (updatedTime(); as time) {
+          <span class="live-time">· atualizado às {{ time }}</span>
+        }
+      </span>
+    }
+  `,
+  styles: `
+    :host {
+      display: inline-flex;
+    }
+
+    .live-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.22rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      flex: none;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .live-time {
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .is-quiet {
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      color: var(--success);
+    }
+
+    .is-moderate {
+      background: var(--accent-soft);
+      border: 1px solid #e4d4b2;
+      color: var(--accent-ink);
+    }
+
+    .is-busy {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+    }
+  `,
+})
+export class LiveStatusChip {
+  readonly status = input<LiveStatus>('unknown');
+  readonly updatedAt = input<string | null>(null);
+
+  protected readonly label = computed(() => liveStatusLabel(this.status()));
+  protected readonly updatedTime = computed(() => timeLabelSaoPaulo(this.updatedAt()));
+}
+
+/** Tags do local (chips discretos; `max` limita e o resto vira "+N"). */
+@Component({
+  selector: 'app-place-tags',
+  template: `
+    @for (tag of visible(); track tag) {
+      <span class="tag-chip">{{ tag }}</span>
+    }
+    @if (hiddenCount() > 0) {
+      <span class="tag-chip tag-more">+{{ hiddenCount() }}</span>
+    }
+  `,
+  styles: `
+    :host {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.7rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      color: var(--text-2);
+      font-size: 0.83rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tag-more {
+      color: var(--muted);
+    }
+  `,
+})
+export class PlaceTags {
+  readonly tags = input<readonly string[]>([]);
+  /** Limite de chips (0 = todas); o resto vira "+N". */
+  readonly max = input(0);
+
+  protected readonly visible = computed(() => {
+    const all = this.tags();
+    const max = this.max();
+    return max > 0 ? all.slice(0, max) : all;
+  });
+
+  protected readonly hiddenCount = computed(() =>
+    Math.max(0, this.tags().length - this.visible().length),
+  );
+}

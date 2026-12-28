@@ -1,0 +1,119 @@
+/* Página Meus cupons — mesmo tema claro, escala aprovada. */
+
+.my-coupons-page { max-width: 860px; }
+
+.page-head { margin-bottom: 1.4rem; }
+.page-head h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.65rem, 3.4vw, 2.15rem);
+  font-weight: 700;
+}
+.page-head p { margin: 0; max-width: 62ch; }
+
+.coupons-head {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 0.6rem;
+}
+.coupons-head h2 { margin: 0; font-size: 1.12rem; font-weight: 700; }
+.btn-small { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.86rem; }
+.refresh-note { margin: 0 0 0.8rem; }
+
+.coupon-list { display: grid; gap: 0.85rem; }
+
+.coupon-card {
+  display: flex; flex-wrap: wrap; gap: 1rem;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid #e4d4b2; border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%);
+  box-shadow: var(--shadow);
+  animation: page-in 0.35s var(--ease-out) both;
+}
+.coupon-card.is-used {
+  border-color: var(--border);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+.coupon-main { flex: 1; min-width: 220px; }
+
+.coupon-top { display: flex; align-items: flex-start; gap: 0.6rem; }
+.coupon-top h3 {
+  flex: 1; min-width: 0; margin: 0;
+  font-size: 1.08rem; overflow-wrap: anywhere;
+}
+.coupon-card.is-used h3 { opacity: 0.72; }
+
+.coupon-status {
+  flex: none; padding: 0.2rem 0.65rem; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 700; border: 1px solid;
+}
+.coupon-status.is-claimed {
+  background: var(--success-soft); border-color: var(--success-border); color: var(--success);
+}
+.coupon-status.is-redeemed, .coupon-status.is-expired {
+  background: var(--surface); border-color: var(--border); color: var(--muted);
+}
+
+.coupon-place { margin: 0.3rem 0 0; font-weight: 600; }
+.coupon-place a { text-decoration: none; }
+.coupon-place a:hover { text-decoration: underline; }
+.coupon-description { margin: 0.3rem 0 0; overflow-wrap: anywhere; }
+.coupon-meta {
+  margin: 0.55rem 0 0; font-size: 0.92rem; color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.coupon-code {
+  margin: 0.55rem 0 0; font-size: 1.6rem; font-weight: 800;
+  letter-spacing: 0.08em; color: var(--primary-dark);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.coupon-card.is-used .coupon-code {
+  color: var(--muted); text-decoration: line-through; font-size: 1.25rem;
+}
+
+.coupon-actions {
+  display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.8rem;
+}
+
+.coupon-qr-wrap {
+  display: grid; justify-items: center; align-content: start; gap: 0.35rem;
+  padding: 0.7rem; border: 1px dashed #c6a56b;
+  border-radius: var(--radius-sm); background: var(--surface);
+}
+.coupon-qr-wrap p { margin: 0; }
+
+.confirm-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  background: var(--danger-soft); border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm); padding: 0.7rem 0.9rem;
+  font-size: 0.92rem; font-weight: 600; color: #82303a; margin-top: 0.8rem;
+}
+.confirm-bar span { margin-right: auto; }
+
+.device-note { margin: 1.1rem 0 0; max-width: 62ch; }
+
+.empty {
+  padding: 2.2rem 1.4rem;
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.empty h2 { margin: 0 0 0.5rem; }
+.empty p { margin: 0 auto 1.1rem; max-width: 52ch; }
+.empty-ticket { width: 54px; height: 54px; margin-bottom: 0.6rem; color: var(--accent); }
+
+.account-invite {
+  margin: 0.8rem 0 0; padding: 0.7rem 0.9rem;
+  border: 1px solid #e4d4b2; border-radius: var(--radius-sm);
+  background: var(--accent-soft); color: #5a4520;
+  font-size: 0.92rem; max-width: 62ch;
+}
+.account-invite a { font-weight: 700; }
+.coupon-source {
+  margin-left: 0.5rem; padding: 0.12rem 0.55rem;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--muted);
+  font-size: 0.78rem; font-weight: 700; white-space: nowrap;
+}

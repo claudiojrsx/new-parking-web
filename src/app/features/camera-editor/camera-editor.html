@@ -1,0 +1,340 @@
+<main class="page camera-editor">
+  <a class="back" routerLink="/meus-locais">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+    </svg>
+    Meus locais
+  </a>
+
+  @if (feedback()) {
+    <p class="toast" role="status">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      <span>{{ feedback() }}</span>
+    </p>
+  }
+
+  @if (state() === 'loading') {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Câmeras</h1>
+      </div>
+    </div>
+    <section aria-label="Carregando câmeras" aria-busy="true">
+      <div class="skeleton skeleton-camera-head"></div>
+      <div class="skeleton skeleton-camera-card"></div>
+      <div class="skeleton skeleton-camera-card"></div>
+    </section>
+  } @else if (state() === 'not-found') {
+    <section class="state-card">
+      <h1>Local não encontrado</h1>
+      <p class="muted">Esse local não existe ou não é seu. Confira em Meus locais.</p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h1>Algo deu errado</h1>
+      <p class="muted">{{ error() }}</p>
+      <div class="state-actions">
+        <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+        <a class="btn btn-ghost" routerLink="/meus-locais">Meus locais</a>
+      </div>
+    </section>
+  } @else if (lot(); as lot) {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Câmeras</h1>
+        <p class="muted camera-subtitle">
+          <app-place-type-badge [type]="lot.type" />
+          <span>{{ lot.name }} · {{ typeLabel() }}</span>
+        </p>
+      </div>
+      <div class="head-actions">
+        <a class="btn btn-ghost" [routerLink]="['/local', lot.id]">Ver página pública</a>
+        <button type="button" class="btn btn-primary" [disabled]="atCap()" (click)="openNew()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Nova câmera
+        </button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <p class="alert alert-error" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    <section class="camera-summary" aria-label="Resumo das câmeras">
+      <span><strong>{{ cameras().length }}</strong> de {{ maxCameras }} câmeras</span>
+      <span><strong>{{ publicCount() }}</strong> ao vivo na página pública</span>
+      @if (atCap()) {
+        <span class="muted small summary-hint">Limite de {{ maxCameras }} câmeras por local atingido.</span>
+      } @else {
+        <span class="muted small summary-hint">Câmera pública aparece na seção “Ao vivo” da página do local.</span>
+      }
+    </section>
+
+    @if (formOpen()) {
+      <section #cameraForm class="camera-form" aria-label="Formulário da câmera">
+        <div class="camera-form-head">
+          <h2>{{ editingId() ? 'Editar câmera' : 'Nova câmera' }}</h2>
+          <button type="button" class="btn btn-ghost" (click)="closeForm()">Fechar</button>
+        </div>
+
+        @if (formError()) {
+          <p class="alert alert-error" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+            </svg>
+            <span>{{ formError() }}</span>
+          </p>
+        }
+
+        <div class="camera-form-row">
+          <label class="field">
+            <span>Nome da câmera *</span>
+            <input
+              type="text"
+              maxlength="80"
+              placeholder="Ex.: Entrada, Salão, Vista da praia"
+              [ngModel]="formName()"
+              (ngModelChange)="formName.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+
+          <label class="field">
+            <span>Tipo de transmissão</span>
+            <select
+              [ngModel]="formKind()"
+              (ngModelChange)="formKind.set($event)"
+              [ngModelOptions]="{ standalone: true }">
+              <option value="auto">
+                Automático@if (detectedKind(); as detected) { (detectado: {{ kindLabel(detected) }}) }
+              </option>
+              <option value="hls">Vídeo ao vivo (HLS)</option>
+              <option value="snapshot">Foto que atualiza (snapshot)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>URL HTTPS de streaming *</span>
+          <input
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="https://…/camera.m3u8 ou https://…/snapshot.jpg"
+            [ngModel]="formUrl()"
+            (ngModelChange)="onUrlChange($event)"
+            [ngModelOptions]="{ standalone: true }"
+          />
+          <small class="muted field-hint">
+            @if (detectedKind(); as detected) {
+              Tipo detectado pela URL: <strong>{{ kindLabel(detected) }}</strong>.
+            } @else {
+              Não deu para detectar o tipo pela URL — a API detecta ao salvar, ou escolha o tipo acima.
+            }
+          </small>
+        </label>
+
+        <p class="security-note">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z" /><path d="m9 11.5 2 2 4-4" />
+          </svg>
+          <span>
+            <strong>Segurança:</strong> use apenas a URL <strong>HTTPS</strong> de um serviço de
+            transmissão (HLS <code>.m3u8</code> ou foto snapshot). Nunca exponha a câmera direto
+            na internet nem cole link RTSP ou com a senha da câmera — qualquer visitante veria.
+          </span>
+        </p>
+
+        <div class="preview-row">
+          @if (preview()) {
+            <button type="button" class="btn btn-ghost" (click)="closePreview()">Fechar prévia</button>
+          } @else {
+            <button type="button" class="btn btn-secondary" (click)="testPreview()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13l11-6.5z" />
+              </svg>
+              Testar câmera
+            </button>
+          }
+          <span class="muted small">Confira a imagem antes de salvar — é o que o visitante vai ver.</span>
+        </div>
+
+        @if (preview(); as previewCamera) {
+          <div class="preview-box">
+            <app-camera-player
+              [name]="previewCamera.name"
+              [streamUrl]="previewCamera.streamUrl"
+              [kind]="previewCamera.kind"
+              [respectSaveData]="false" />
+            @if (previewAssumedKind()) {
+              <p class="muted small preview-note">
+                Tipo não detectado: testando como vídeo HLS. Se não carregar, escolha o tipo acima e teste de novo.
+              </p>
+            }
+          </div>
+        }
+
+        <div class="toggle-row" role="group" aria-label="Exibição da câmera">
+          <button
+            type="button"
+            class="toggle-chip"
+            [class.is-on]="!formPublic()"
+            [attr.aria-pressed]="!formPublic()"
+            (click)="setFormPublic(false)">
+            Privada (só você)
+          </button>
+          <button
+            type="button"
+            class="toggle-chip is-live"
+            [class.is-on]="formPublic()"
+            [attr.aria-pressed]="formPublic()"
+            (click)="setFormPublic(true)">
+            <span class="toggle-dot" aria-hidden="true"></span>
+            Pública (ao vivo)
+          </button>
+        </div>
+
+        @if (formPublic()) {
+          <label class="consent-check">
+            <input
+              type="checkbox"
+              [ngModel]="formConsent()"
+              (ngModelChange)="formConsent.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+            <span>{{ consentText }}</span>
+          </label>
+        }
+
+        <div class="camera-form-actions">
+          <button type="button" class="btn btn-ghost" [disabled]="formSaving()" (click)="closeForm()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="formSaving()" (click)="save()">
+            @if (formSaving()) {
+              <span class="spinner" aria-hidden="true"></span> Salvando…
+            } @else {
+              {{ editingId() ? 'Salvar câmera' : 'Adicionar câmera' }}
+            }
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (sortedCameras().length === 0) {
+      <section class="empty-cameras">
+        <svg class="empty-art" viewBox="0 0 220 130" fill="none" aria-hidden="true">
+          <rect x="28" y="34" width="118" height="66" rx="12" fill="#fff" stroke="#cbd3da" stroke-width="3" />
+          <path d="m146 58 42-20v58l-42-20" fill="#f6efe1" stroke="#c6a56b" stroke-width="3" stroke-linejoin="round" />
+          <circle cx="66" cy="58" r="7" fill="#a63d45" />
+          <path d="M52 84h52" stroke="#24506b" stroke-width="6" stroke-linecap="round" />
+          <path d="M28 116h164" stroke="#c6a56b" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+        </svg>
+        <h2>Nenhuma câmera ainda</h2>
+        <p class="muted">
+          Mostre o local ao vivo na página pública: a entrada do estacionamento,
+          o movimento do salão, a vista da praia. Cole a URL HTTPS de streaming
+          (HLS ou snapshot), teste a imagem e publique quando estiver pronto —
+          até {{ maxCameras }} câmeras por local.
+        </p>
+        <button type="button" class="btn btn-primary" (click)="openNew()">Adicionar a primeira câmera</button>
+      </section>
+    } @else {
+      <section class="camera-list" aria-label="Câmeras do local">
+        @for (camera of sortedCameras(); track camera.id; let i = $index) {
+          <article class="camera-card" [class.is-private]="!camera.isPublic">
+            <div class="camera-card-head">
+              <span class="order-arrows" role="group" [attr.aria-label]="'Reordenar câmera ' + camera.name">
+                <button type="button" class="arrow-btn" aria-label="Mover câmera para cima"
+                  [disabled]="i === 0 || isBusy('order')" (click)="move(i, -1)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+                </button>
+                <button type="button" class="arrow-btn" aria-label="Mover câmera para baixo"
+                  [disabled]="i === sortedCameras().length - 1 || isBusy('order')" (click)="move(i, 1)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+              </span>
+
+              <div class="camera-title">
+                <h2>{{ camera.name }}</h2>
+                <p class="muted small camera-meta">
+                  {{ kindLabel(camera.kind) }}
+                  @if (camera.isPublic && camera.consentAcceptedAt) {
+                    · aceite em {{ consentDateLabel(camera.consentAcceptedAt) }}
+                  }
+                </p>
+                <p class="camera-url muted small" [title]="camera.streamUrl">{{ camera.streamUrl }}</p>
+              </div>
+
+              @if (camera.isPublic) {
+                <app-live-badge />
+              } @else {
+                <span class="private-chip">Privada</span>
+              }
+            </div>
+
+            <div class="camera-actions">
+              <button
+                type="button"
+                class="quick-toggle is-live"
+                [class.is-on]="camera.isPublic"
+                [attr.aria-pressed]="camera.isPublic"
+                [attr.aria-label]="(camera.isPublic ? 'Ocultar ' : 'Tornar pública ') + camera.name"
+                [disabled]="isBusy('camera:' + camera.id)"
+                (click)="togglePublic(camera)">
+                <span class="toggle-dot" aria-hidden="true"></span>
+                {{ camera.isPublic ? 'Pública' : 'Tornar pública' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-small" (click)="openEdit(camera)">Editar</button>
+              <button type="button" class="btn btn-ghost btn-small btn-danger-text" (click)="askDelete(camera.id)">Remover</button>
+            </div>
+
+            @if (consentPromptId() === camera.id) {
+              <div class="consent-bar">
+                <label class="consent-check">
+                  <input
+                    type="checkbox"
+                    [ngModel]="consentPromptChecked()"
+                    (ngModelChange)="consentPromptChecked.set($event); consentPromptError.set(null)"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                  <span>{{ consentText }}</span>
+                </label>
+                @if (consentPromptError()) {
+                  <p class="field-error" role="alert">{{ consentPromptError() }}</p>
+                }
+                <div class="consent-bar-actions">
+                  <button type="button" class="btn btn-primary" [disabled]="isBusy('camera:' + camera.id)" (click)="confirmConsentPrompt(camera)">
+                    Confirmar e publicar
+                  </button>
+                  <button type="button" class="btn btn-ghost" (click)="cancelConsentPrompt()">Cancelar</button>
+                </div>
+              </div>
+            }
+
+            @if (confirmDeleteId() === camera.id) {
+              <div class="confirm-bar" role="alert">
+                <span>Remover “{{ camera.name }}”?</span>
+                <button type="button" class="btn btn-danger" [disabled]="isBusy('camera:' + camera.id)" (click)="deleteCamera(camera)">
+                  {{ isBusy('camera:' + camera.id) ? 'Removendo…' : 'Sim, remover' }}
+                </button>
+                <button type="button" class="btn btn-ghost" (click)="cancelDelete()">Cancelar</button>
+              </div>
+            }
+          </article>
+        }
+      </section>
+    }
+  }
+</main>

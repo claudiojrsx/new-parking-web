@@ -1,0 +1,267 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, input, output } from '@angular/core';
+import type { PlaceType } from './place-type';
+
+/** Códigos de comodidade da API (lista fechada, espelha o backend). */
+export type AmenityCode =
+  | 'covered'
+  | 'cameras'
+  | 'valet'
+  | 'motorcycles'
+  | 'evCharging'
+  | 'accessible'
+  | 'pix'
+  | 'creditCard'
+  | 'beachService'
+  | 'showers'
+  | 'wifi'
+  | 'liveMusic'
+  | 'outdoorArea'
+  | 'petFriendly'
+  | 'kidsArea'
+  | 'tvSports';
+
+export interface AmenityOption {
+  code: AmenityCode;
+  label: string;
+}
+
+/** Catálogo na ordem de exibição (mesma ordem das respostas da API). */
+export const AMENITIES: AmenityOption[] = [
+  { code: 'covered', label: 'Coberto' },
+  { code: 'cameras', label: 'Câmeras' },
+  { code: 'valet', label: 'Manobrista' },
+  { code: 'motorcycles', label: 'Aceita moto' },
+  { code: 'evCharging', label: 'Carregador elétrico' },
+  { code: 'accessible', label: 'Acessível' },
+  { code: 'pix', label: 'Aceita Pix' },
+  { code: 'creditCard', label: 'Aceita cartão' },
+  { code: 'beachService', label: 'Atendimento na areia' },
+  { code: 'showers', label: 'Ducha' },
+  { code: 'wifi', label: 'Wi-Fi' },
+  { code: 'liveMusic', label: 'Música ao vivo' },
+  { code: 'outdoorArea', label: 'Área externa' },
+  { code: 'petFriendly', label: 'Aceita pets' },
+  { code: 'kidsArea', label: 'Espaço kids' },
+  { code: 'tvSports', label: 'TV com jogos' },
+];
+
+/** Códigos de comodidade que cada tipo de local pode oferecer (espelha a API). */
+export const AMENITY_CODES_BY_TYPE: Record<PlaceType, AmenityCode[]> = {
+  parking: ['covered', 'cameras', 'valet', 'motorcycles', 'evCharging', 'accessible', 'pix', 'creditCard'],
+  beachKiosk: ['beachService', 'showers', 'wifi', 'liveMusic', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'pix', 'creditCard'],
+  bar: ['wifi', 'liveMusic', 'outdoorArea', 'petFriendly', 'kidsArea', 'tvSports', 'accessible', 'pix', 'creditCard'],
+};
+
+/**
+ * Opções de comodidade de um tipo, na ordem de exibição do tipo.
+ * Sem tipo (aba "Todos" da busca), devolve a união de todas.
+ */
+export function amenityOptionsFor(type: PlaceType | null): AmenityOption[] {
+  if (!type) return AMENITIES;
+  return AMENITY_CODES_BY_TYPE[type].map(
+    (code) => AMENITIES.find((amenity) => amenity.code === code)!,
+  );
+}
+
+export function amenityLabel(code: string): string {
+  return AMENITIES.find((amenity) => amenity.code === code)?.label ?? code;
+}
+
+/**
+ * Chips de comodidades. Dois usos:
+ * - exibição (cards/detalhe): spans com ícone + rótulo, `max` limita e
+ *   mostra "+N" para o restante;
+ * - seleção (formulário e filtro da busca): botões alternáveis com
+ *   aria-pressed, emitindo o código clicado em `toggle`.
+ */
+@Component({
+  selector: 'app-amenity-chips',
+  template: `
+    @if (selectable()) {
+      @for (option of options(); track option.code) {
+        <button
+          type="button"
+          class="amenity-chip is-toggle"
+          [class.is-selected]="isSelected(option.code)"
+          [attr.aria-pressed]="isSelected(option.code)"
+          (click)="toggle.emit(option.code)"
+        >
+          <ng-container [ngTemplateOutlet]="icon" [ngTemplateOutletContext]="{ code: option.code }" />
+          {{ option.label }}
+        </button>
+      }
+    } @else {
+      @for (code of visible(); track code) {
+        <span class="amenity-chip">
+          <ng-container [ngTemplateOutlet]="icon" [ngTemplateOutletContext]="{ code }" />
+          {{ amenityLabel(code) }}
+        </span>
+      }
+      @if (hiddenCount() > 0) {
+        <span class="amenity-chip amenity-more">+{{ hiddenCount() }}</span>
+      }
+    }
+
+    <ng-template #icon let-code="code">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.1"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        @switch (code) {
+          @case ('covered') {
+            <path d="M3 11 12 4l9 7" /><path d="M5 10v9M19 10v9M5 19h14" />
+          }
+          @case ('cameras') {
+            <path d="m3 8 13-3 2 6-13 3z" /><path d="M8 12v4M5 20h7" />
+          }
+          @case ('valet') {
+            <circle cx="8" cy="15" r="4.5" /><path d="m11.2 11.8 8.3-8.3M16 6l3 3M13.5 8.5l2.5 2.5" />
+          }
+          @case ('motorcycles') {
+            <circle cx="5.5" cy="16.5" r="3" /><circle cx="18.5" cy="16.5" r="3" />
+            <path d="M5.5 16.5 9 10h4l2.5 6.5M13 10l1.5-3H17" />
+          }
+          @case ('evCharging') {
+            <path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z" />
+          }
+          @case ('accessible') {
+            <circle cx="13" cy="4.5" r="1.8" />
+            <path d="M13 8v5h5l2 5M13 11H9.5M15.5 16.5a5 5 0 1 1-6.8-5" />
+          }
+          @case ('pix') {
+            <path d="M12 3.5 20.5 12 12 20.5 3.5 12z" /><circle cx="12" cy="12" r="2.6" />
+          }
+          @case ('creditCard') {
+            <rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18" />
+          }
+          @case ('beachService') {
+            <path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9Z" /><path d="M12 12v6a2.5 2.5 0 0 0 5 0" />
+          }
+          @case ('showers') {
+            <path d="M5 21V6a3 3 0 0 1 3-3h7" /><path d="M11 7h8" />
+            <path d="M13 11v.01M17 11v.01M15 14v.01M13 17v.01M17 17v.01" />
+          }
+          @case ('wifi') {
+            <path d="M2.5 9a15 15 0 0 1 19 0" /><path d="M5.5 12.5a10 10 0 0 1 13 0" />
+            <path d="M8.6 16a5 5 0 0 1 6.8 0" /><path d="M12 19.5v.01" />
+          }
+          @case ('liveMusic') {
+            <path d="M9 18V6l10-2v11" /><circle cx="6.5" cy="18" r="2.5" />
+            <circle cx="16.5" cy="15" r="2.5" />
+          }
+          @case ('outdoorArea') {
+            <circle cx="17" cy="6" r="3" /><path d="M3 20h18" />
+            <path d="M6 20v-6M6 14l-2.5-3M6 14l2.5-3" />
+          }
+          @case ('petFriendly') {
+            <circle cx="7" cy="8" r="1.8" /><circle cx="12" cy="6" r="1.8" />
+            <circle cx="17" cy="8" r="1.8" />
+            <path d="M12 11c3 0 5.5 2.6 5.5 5.2 0 1.8-1.3 3-3.2 3-1 0-1.5-.4-2.3-.4s-1.3.4-2.3.4c-1.9 0-3.2-1.2-3.2-3C6.5 13.6 9 11 12 11Z" />
+          }
+          @case ('kidsArea') {
+            <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8L12 3Z" />
+          }
+          @case ('tvSports') {
+            <rect x="3" y="6" width="18" height="12" rx="2" />
+            <circle cx="12" cy="12" r="3" /><path d="M9 21h6" />
+          }
+        }
+      </svg>
+    </ng-template>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .amenity-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.22rem 0.7rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      font-size: 0.83rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .amenity-chip svg {
+      flex: none;
+      color: var(--primary);
+    }
+
+    .amenity-more {
+      color: var(--muted);
+    }
+
+    button.amenity-chip.is-toggle {
+      min-height: 38px;
+      padding: 0.4rem 0.85rem;
+      font: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+      background: var(--surface);
+      transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease,
+        color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button.amenity-chip.is-toggle:hover {
+      border-color: var(--border-strong);
+    }
+
+    button.amenity-chip.is-toggle.is-selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.amenity-chip.is-toggle.is-selected svg {
+      color: var(--accent);
+    }
+  `,
+  imports: [NgTemplateOutlet],
+})
+export class AmenityChips {
+  protected readonly amenityLabel = amenityLabel;
+
+  /** Códigos exibidos (exibição) ou selecionados (seleção). */
+  readonly amenities = input<readonly string[]>([]);
+  /** true = botões alternáveis com as opções de `options`. */
+  readonly selectable = input(false);
+  /** Opções oferecidas na seleção (padrão: catálogo inteiro). */
+  readonly options = input<readonly AmenityOption[]>(AMENITIES);
+  /** Limite de chips na exibição (0 = todos); o resto vira "+N". */
+  readonly max = input(0);
+
+  readonly toggle = output<AmenityCode>();
+
+  protected readonly visible = computed(() => {
+    const all = this.amenities();
+    const max = this.max();
+    return max > 0 ? all.slice(0, max) : all;
+  });
+
+  protected readonly hiddenCount = computed(() =>
+    Math.max(0, this.amenities().length - this.visible().length),
+  );
+
+  protected isSelected(code: AmenityCode): boolean {
+    return this.amenities().includes(code);
+  }
+}

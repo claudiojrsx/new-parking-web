@@ -1,0 +1,663 @@
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Administração da Maré</p>
+      <h1>Painel de administração</h1>
+      <p class="muted">Analise as solicitações de dono, aprove os locais que entram no ar, acompanhe os números e cuide das contas.</p>
+    </div>
+  </div>
+
+  @if (feedback()) {
+    <p class="toast" role="status">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      <span>{{ feedback() }}</span>
+    </p>
+  }
+  @if (error()) {
+    <p class="alert alert-error" role="alert"><span>{{ error() }}</span></p>
+  }
+
+  <div class="admin-tabs" role="tablist" aria-label="Seções da administração">
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'overview'"
+      [class.is-active]="tab() === 'overview'" (click)="selectTab('overview')">Visão geral</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'owners'"
+      [class.is-active]="tab() === 'owners'" (click)="selectTab('owners')">
+      Solicitações de dono
+      @if ((summary()?.pendingOwnerRequests ?? ownerRequests().length) > 0) {
+        <span class="tab-badge">{{ summary()?.pendingOwnerRequests ?? ownerRequests().length }}</span>
+      }
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'queue'"
+      [class.is-active]="tab() === 'queue'" (click)="selectTab('queue')">
+      Aguardando aprovação
+      @if ((summary()?.placesByStatus?.pending ?? queue().length) > 0) {
+        <span class="tab-badge">{{ summary()?.placesByStatus?.pending ?? queue().length }}</span>
+      }
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'places'"
+      [class.is-active]="tab() === 'places'" (click)="selectTab('places')">Locais</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'users'"
+      [class.is-active]="tab() === 'users'" (click)="selectTab('users')">Usuários</button>
+  </div>
+
+  @switch (tab()) {
+    @case ('overview') {
+      @if (summaryLoading()) {
+        <section class="stat-grid" aria-label="Carregando números">
+          <div class="skeleton skeleton-stat"></div>
+          <div class="skeleton skeleton-stat"></div>
+          <div class="skeleton skeleton-stat"></div>
+          <div class="skeleton skeleton-stat"></div>
+        </section>
+      } @else if (summaryError()) {
+        <section class="state-card" role="alert">
+          <h2>Não consegui carregar os números</h2>
+          <p class="muted">{{ summaryError() }}</p>
+          <button type="button" class="btn btn-primary" (click)="loadSummary()">Tentar de novo</button>
+        </section>
+      } @else if (summary(); as summary) {
+        <section class="stat-grid" aria-label="Números da Maré">
+          <article class="stat-card">
+            <span class="stat-value">{{ summary.users }}</span>
+            <span class="stat-label">Usuários cadastrados</span>
+            <button type="button" class="stat-link" (click)="selectTab('users')">Ver usuários</button>
+          </article>
+          @if (summary.pendingOwnerRequests !== undefined) {
+            <article class="stat-card is-pending">
+              <span class="stat-value">{{ summary.pendingOwnerRequests }}</span>
+              <span class="stat-label">Solicitações de dono em análise</span>
+              <button type="button" class="stat-link" (click)="selectTab('owners')">Analisar solicitações</button>
+            </article>
+          }
+          <article class="stat-card is-pending">
+            <span class="stat-value">{{ summary.placesByStatus.pending }}</span>
+            <span class="stat-label">Locais aguardando aprovação</span>
+            <button type="button" class="stat-link" (click)="selectTab('queue')">Analisar a fila</button>
+          </article>
+          <article class="stat-card is-approved">
+            <span class="stat-value">{{ summary.placesByStatus.approved }}</span>
+            <span class="stat-label">Locais no ar</span>
+            <button type="button" class="stat-link" (click)="goToStatus('approved')">Ver locais</button>
+          </article>
+          <article class="stat-card">
+            <span class="stat-value">{{ summary.placesByStatus.rejected }}</span>
+            <span class="stat-label">Recusados</span>
+            <button type="button" class="stat-link" (click)="goToStatus('rejected')">Ver locais</button>
+          </article>
+          <article class="stat-card">
+            <span class="stat-value">{{ summary.placesByStatus.suspended }}</span>
+            <span class="stat-label">Suspensos</span>
+            <button type="button" class="stat-link" (click)="goToStatus('suspended')">Ver locais</button>
+          </article>
+          <article class="stat-card">
+            <span class="stat-value">{{ summary.couponsClaimed }}</span>
+            <span class="stat-label">Cupons pegos</span>
+            <span class="stat-note">{{ summary.couponsRedeemed }} já usados no balcão</span>
+          </article>
+          @if (summary.totalPointsInCirculation !== undefined) {
+            <article class="stat-card">
+              <span class="stat-value">{{ summary.totalPointsInCirculation }}</span>
+              <span class="stat-label">Pontos em circulação</span>
+              <span class="stat-note">Saldo somado das contas de fidelidade</span>
+            </article>
+          }
+        </section>
+        <p class="muted small overview-note">
+          Quem quer cadastrar um estabelecimento primeiro passa pela análise em
+          <strong>Solicitações de dono</strong>. Depois de aprovado, cada local novo ou
+          reenviado entra em <strong>Aguardando aprovação</strong> e só aparece na busca
+          pública depois de aprovado, com o selo de local verificado.
+        </p>
+      }
+    }
+
+    @case ('owners') {
+      @if (ownerRequestsLoading()) {
+        <section class="place-list" aria-label="Carregando solicitações de dono">
+          <div class="skeleton skeleton-place"></div>
+          <div class="skeleton skeleton-place"></div>
+        </section>
+      } @else if (ownerRequestsError()) {
+        <section class="state-card" role="alert">
+          <h2>Não consegui carregar as solicitações</h2>
+          <p class="muted">{{ ownerRequestsError() }}</p>
+          <button type="button" class="btn btn-primary" (click)="loadOwnerRequests()">Tentar de novo</button>
+        </section>
+      } @else if (ownerRequests().length === 0) {
+        <section class="state-card">
+          <h2>Nenhuma solicitação de dono em análise</h2>
+          <p class="muted">Quando alguém criar conta como dono ou pedir acesso de dono na conta, a solicitação aparece aqui para você analisar.</p>
+          <button type="button" class="btn btn-ghost" (click)="loadOwnerRequests()">Atualizar a fila</button>
+        </section>
+      } @else {
+        <p class="muted queue-intro">
+          {{ ownerRequests().length }}
+          {{ ownerRequests().length === 1 ? 'solicitação aguardando' : 'solicitações aguardando' }}
+          a sua análise. Aprovando, a pessoa já pode cadastrar o local.
+        </p>
+        <section class="place-list">
+          @for (request of ownerRequests(); track request.userId) {
+            <article class="place-card">
+              <header class="place-head">
+                <div class="place-title">
+                  <p class="place-type-row">
+                    <app-place-type-badge [type]="request.placeType" />
+                    @if (request.isBlocked) { <span class="mini-badge is-blocked">Conta bloqueada</span> }
+                  </p>
+                  <h2>{{ request.establishmentName }}</h2>
+                  <p class="muted small">
+                    {{ request.name }} · <a [href]="'mailto:' + request.email">{{ request.email }}</a>
+                  </p>
+                  <p class="muted small">
+                    Pediu em {{ request.requestedAtUtc | date: 'dd/MM/yyyy HH:mm' }}
+                    @if (request.createdAt) {
+                      · conta desde {{ request.createdAt | date: 'dd/MM/yyyy' }}
+                    }
+                  </p>
+                </div>
+                <app-owner-access-badge [status]="request.ownerAccessStatus" />
+              </header>
+
+              <dl class="detail-grid owner-request-grid">
+                <div>
+                  <dt>Tipo</dt>
+                  <dd>{{ placeTypeLabel(request.placeType) }}</dd>
+                </div>
+                <div>
+                  <dt>Cidade</dt>
+                  <dd>{{ request.city }}</dd>
+                </div>
+                <div>
+                  <dt>Telefone / WhatsApp</dt>
+                  <dd>
+                    <a [href]="'tel:' + request.phone">{{ request.phone }}</a>
+                    ·
+                    <a [href]="whatsAppUrlForPhone(request.phone)" target="_blank" rel="noopener">WhatsApp</a>
+                  </dd>
+                </div>
+              </dl>
+
+              <footer class="place-actions">
+                <button type="button" class="btn btn-primary"
+                  [disabled]="actingOwnerId() === request.userId"
+                  (click)="approveOwner(request)">
+                  @if (actingOwnerId() === request.userId) {
+                    <span class="spinner" aria-hidden="true"></span> Aprovando…
+                  } @else {
+                    Aprovar acesso de dono
+                  }
+                </button>
+                <button type="button" class="btn btn-ghost btn-danger-text"
+                  (click)="openDialog('rejectOwner', undefined, undefined, request)">
+                  Recusar…
+                </button>
+              </footer>
+            </article>
+          }
+        </section>
+      }
+    }
+
+    @case ('queue') {
+      @if (queueLoading()) {
+        <section class="place-list" aria-label="Carregando fila de aprovação">
+          <div class="skeleton skeleton-place"></div>
+          <div class="skeleton skeleton-place"></div>
+        </section>
+      } @else if (queueError()) {
+        <section class="state-card" role="alert">
+          <h2>Não consegui carregar a fila</h2>
+          <p class="muted">{{ queueError() }}</p>
+          <button type="button" class="btn btn-primary" (click)="loadQueue()">Tentar de novo</button>
+        </section>
+      } @else if (queue().length === 0) {
+        <section class="state-card">
+          <h2>Nada aguardando aprovação</h2>
+          <p class="muted">Quando um dono cadastrar ou reenviar um local, ele aparece aqui para você analisar.</p>
+          <button type="button" class="btn btn-ghost" (click)="loadQueue()">Atualizar a fila</button>
+        </section>
+      } @else {
+        <p class="muted queue-intro">
+          {{ queue().length }} {{ queue().length === 1 ? 'local aguardando' : 'locais aguardando' }}
+          a sua análise. Abra a prévia completa antes de decidir.
+        </p>
+        <section class="place-list">
+          @for (place of queue(); track place.id) {
+            <ng-container [ngTemplateOutlet]="placeCard" [ngTemplateOutletContext]="{ $implicit: place }" />
+          }
+        </section>
+      }
+    }
+
+    @case ('places') {
+      <form class="filters" (ngSubmit)="loadPlaces()">
+        <label class="field filter-search">
+          <span>Buscar local ou dono</span>
+          <input type="search" name="placesSearch" placeholder="Nome, endereço, dono, e-mail…"
+            [ngModel]="placesSearch()" (ngModelChange)="onPlacesSearch($event)" />
+        </label>
+        <label class="field filter-status">
+          <span>Status</span>
+          <select name="placesStatus" [ngModel]="placesStatus()" (ngModelChange)="onPlacesStatus($event)">
+            @for (option of statusOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        <button type="submit" class="btn btn-ghost filter-submit">Buscar</button>
+      </form>
+
+      @if (placesLoading()) {
+        <section class="place-list" aria-label="Carregando locais">
+          <div class="skeleton skeleton-place"></div>
+          <div class="skeleton skeleton-place"></div>
+        </section>
+      } @else if (placesError()) {
+        <section class="state-card" role="alert">
+          <h2>Não consegui carregar os locais</h2>
+          <p class="muted">{{ placesError() }}</p>
+          <button type="button" class="btn btn-primary" (click)="loadPlaces()">Tentar de novo</button>
+        </section>
+      } @else if (places().length === 0) {
+        <section class="state-card">
+          <h2>Nenhum local encontrado</h2>
+          <p class="muted">Nada bate com essa busca e esse status. Tente outro termo ou limpe o filtro.</p>
+        </section>
+      } @else {
+        <section class="place-list">
+          @for (place of places(); track place.id) {
+            <ng-container [ngTemplateOutlet]="placeCard" [ngTemplateOutletContext]="{ $implicit: place }" />
+          }
+        </section>
+      }
+    }
+
+    @case ('users') {
+      <form class="filters" (ngSubmit)="loadUsers()">
+        <label class="field filter-search">
+          <span>Buscar usuário</span>
+          <input type="search" name="usersSearch" placeholder="Nome ou e-mail…"
+            [ngModel]="usersSearch()" (ngModelChange)="onUsersSearch($event)" />
+        </label>
+        <button type="submit" class="btn btn-ghost filter-submit">Buscar</button>
+      </form>
+
+      @if (usersLoading()) {
+        <section class="place-list" aria-label="Carregando usuários">
+          <div class="skeleton skeleton-user"></div>
+          <div class="skeleton skeleton-user"></div>
+        </section>
+      } @else if (usersError()) {
+        <section class="state-card" role="alert">
+          <h2>Não consegui carregar os usuários</h2>
+          <p class="muted">{{ usersError() }}</p>
+          <button type="button" class="btn btn-primary" (click)="loadUsers()">Tentar de novo</button>
+        </section>
+      } @else if (users().length === 0) {
+        <section class="state-card">
+          <h2>Nenhum usuário encontrado</h2>
+          <p class="muted">Nada bate com essa busca. Tente outro nome ou e-mail.</p>
+        </section>
+      } @else {
+        <section class="user-list">
+          @for (user of users(); track user.id) {
+            <article class="user-card" [class.is-blocked]="user.isBlocked">
+              <span class="user-avatar" aria-hidden="true">{{ user.name.charAt(0) }}</span>
+              <div class="user-main">
+                <p class="user-name">
+                  {{ user.name }}
+                  @if (user.isAdmin) { <span class="mini-badge is-admin">Administração</span> }
+                  @if (user.ownerAccessStatus && user.ownerAccessStatus !== 'none') {
+                    <span class="mini-badge" [class]="'mini-badge is-owner-' + user.ownerAccessStatus">
+                      {{ ownerStatusShortLabel(user.ownerAccessStatus) }}
+                    </span>
+                  }
+                  @if (user.isBlocked) { <span class="mini-badge is-blocked">Bloqueado</span> }
+                </p>
+                <p class="muted small user-meta">
+                  {{ user.email }}
+                  @if (user.placesCount !== undefined && user.placesCount !== null) {
+                    · {{ user.placesCount }} {{ user.placesCount === 1 ? 'local' : 'locais' }}
+                  }
+                  @if (user.createdAt || user.createdAtUtc) {
+                    · desde {{ (user.createdAt || user.createdAtUtc) | date: 'dd/MM/yyyy' }}
+                  }
+                </p>
+              </div>
+              <div class="user-actions">
+                @if (user.isBlocked) {
+                  <button type="button" class="btn btn-secondary" (click)="openDialog('unblock', undefined, user)">
+                    Desbloquear
+                  </button>
+                } @else {
+                  <button type="button" class="btn btn-ghost btn-danger-text" (click)="openDialog('block', undefined, user)">
+                    Bloquear
+                  </button>
+                }
+                @if (canDeleteUser(user)) {
+                  <button type="button" class="btn btn-ghost btn-danger-text" (click)="openDialog('deleteUser', undefined, user)">
+                    Excluir conta
+                  </button>
+                }
+              </div>
+            </article>
+          }
+        </section>
+      }
+    }
+  }
+</main>
+
+<!-- Card de local (fila e lista): resumo, prévia completa e decisões. -->
+<ng-template #placeCard let-place>
+  <article class="place-card">
+    <header class="place-head">
+      <div class="place-title">
+        <p class="place-type-row">
+          <app-place-type-badge [type]="place.type" />
+          @if (place.isVerified) { <app-verified-badge /> }
+        </p>
+        <h2>{{ place.name }}</h2>
+        <p class="muted small">{{ addressOf(detailOf(place)) }}</p>
+        <p class="muted small">
+          Dono: <strong>{{ ownerName(detailOf(place)) }}</strong>
+          @if (ownerEmail(detailOf(place)); as email) { · {{ email }} }
+        </p>
+        @if (place.submittedAtUtc) {
+          <p class="muted small">Enviado em {{ place.submittedAtUtc | date: 'dd/MM/yyyy HH:mm' }}</p>
+        }
+      </div>
+      <app-approval-badge [status]="place.approvalStatus" [admin]="true" />
+    </header>
+
+    @if ((place.approvalStatus === 'rejected' || place.approvalStatus === 'suspended') && place.rejectionReason) {
+      <p class="place-reason">
+        <strong>Motivo {{ place.approvalStatus === 'rejected' ? 'da recusa' : 'da suspensão' }}:</strong>
+        {{ place.rejectionReason }}
+        @if (place.reviewedAtUtc) {
+          <span class="muted">({{ place.reviewedAtUtc | date: 'dd/MM/yyyy HH:mm' }})</span>
+        }
+      </p>
+    }
+
+    @if (expandedId() === place.id) {
+      @if (detailLoadingId() === place.id) {
+        <div class="skeleton skeleton-detail" aria-label="Carregando prévia completa"></div>
+      } @else if (detailError()) {
+        <p class="alert alert-error" role="alert">
+          <span>{{ detailError() }}</span>
+          <button type="button" class="btn btn-ghost" (click)="toggleDetail(place); toggleDetail(place)">Tentar de novo</button>
+        </p>
+      } @else {
+        <ng-container [ngTemplateOutlet]="placeDetail" [ngTemplateOutletContext]="{ $implicit: detailOf(place) }" />
+      }
+    }
+
+    <footer class="place-actions">
+      <button type="button" class="btn btn-ghost" (click)="toggleDetail(place)"
+        [attr.aria-expanded]="expandedId() === place.id">
+        {{ expandedId() === place.id ? 'Fechar prévia' : 'Prévia completa' }}
+      </button>
+      @switch (place.approvalStatus) {
+        @case ('pending') {
+          <button type="button" class="btn btn-primary" [disabled]="actingId() === place.id" (click)="approve(place)">
+            @if (actingId() === place.id) { <span class="spinner" aria-hidden="true"></span> Aprovando… }
+            @else { Aprovar e colocar no ar }
+          </button>
+          <button type="button" class="btn btn-ghost btn-danger-text" (click)="openDialog('reject', place)">
+            Recusar…
+          </button>
+        }
+        @case ('rejected') {
+          <button type="button" class="btn btn-primary" [disabled]="actingId() === place.id" (click)="approve(place)">
+            @if (actingId() === place.id) { <span class="spinner" aria-hidden="true"></span> Aprovando… }
+            @else { Aprovar mesmo assim }
+          </button>
+        }
+        @case ('approved') {
+          <button type="button" class="btn btn-ghost btn-danger-text" (click)="openDialog('suspend', place)">
+            Suspender…
+          </button>
+        }
+        @case ('suspended') {
+          <button type="button" class="btn btn-primary" [disabled]="actingId() === place.id" (click)="reactivate(place)">
+            @if (actingId() === place.id) { <span class="spinner" aria-hidden="true"></span> Reativando… }
+            @else { Reativar e voltar ao ar }
+          </button>
+        }
+      }
+    </footer>
+  </article>
+</ng-template>
+
+<!-- Prévia completa: o que o público veria, mais dono e resumos. -->
+<ng-template #placeDetail let-place>
+  <div class="place-detail">
+    @if (photosOf(place).length > 0) {
+      <div class="detail-photos">
+        @for (url of photosOf(place); track url) {
+          <img [src]="url" [alt]="'Foto de ' + place.name" loading="lazy" />
+        }
+      </div>
+    } @else {
+      <p class="muted small">Sem fotos cadastradas.</p>
+    }
+
+    @if (place.description) {
+      <p class="detail-description">{{ place.description }}</p>
+    }
+    @if (place.tags?.length) {
+      <app-place-tags [tags]="place.tags" />
+    }
+
+    <dl class="detail-grid">
+      <div>
+        <dt>Endereço</dt>
+        <dd>{{ addressOf(place) }}</dd>
+      </div>
+      <div>
+        <dt>Contato</dt>
+        <dd>
+          @if (place.phone) { <a [href]="'tel:' + place.phone">{{ place.phone }}</a> }
+          @if (place.phone && place.whatsApp) { · }
+          @if (place.whatsApp) {
+            <a [href]="whatsAppUrl(place)" target="_blank" rel="noopener">WhatsApp {{ place.whatsApp }}</a>
+          }
+          @if (!place.phone && !place.whatsApp) { <span class="muted">Sem telefone/WhatsApp</span> }
+        </dd>
+      </div>
+      <div>
+        <dt>Dono</dt>
+        <dd>
+          {{ ownerName(place) }}
+          @if (ownerEmail(place); as email) { <br /><a [href]="'mailto:' + email">{{ email }}</a> }
+        </dd>
+      </div>
+      @if (place.type === 'parking') {
+        <div>
+          <dt>Preços e vagas</dt>
+          <dd>
+            @if (place.priceTable; as prices) {
+              1ª hora {{ prices.firstHour | currency: 'BRL' }} ·
+              hora extra {{ prices.additionalHour | currency: 'BRL' }}
+              @if (prices.dailyRate !== null && prices.dailyRate !== undefined) {
+                · diária {{ prices.dailyRate | currency: 'BRL' }}
+              }
+              @if (prices.monthlyRate !== null && prices.monthlyRate !== undefined) {
+                · mensal {{ prices.monthlyRate | currency: 'BRL' }}
+              }
+            } @else { <span class="muted">Sem tabela de preços</span> }
+            @if (place.availability; as availability) {
+              <br />{{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres
+            }
+          </dd>
+        </div>
+      } @else {
+        <div>
+          <dt>Faixa de preço e movimento</dt>
+          <dd>
+            {{ priceLevel(place) ?? 'Preço não informado' }}
+            @if (liveLabel(place); as live) { · movimento: {{ live }} }
+          </dd>
+        </div>
+      }
+      <div>
+        <dt>Cardápio, cupons e câmeras</dt>
+        <dd>
+          @for (line of extrasSummary(place); track line) {
+            <span class="extras-line">{{ line }}</span>
+          }
+        </dd>
+      </div>
+      @if (place.averageRating !== null && place.averageRating !== undefined) {
+        <div>
+          <dt>Avaliações</dt>
+          <dd>{{ place.averageRating }} · {{ place.reviewCount ?? 0 }} avaliações</dd>
+        </div>
+      }
+    </dl>
+
+    @if (amenityLabels(place).length > 0) {
+      <p class="detail-amenities-line">
+        <strong>Comodidades:</strong> {{ amenityLabels(place).join(' · ') }}
+      </p>
+    }
+
+    @if (weekHours(place).length > 0) {
+      <div class="detail-hours">
+        <h3>Horário de funcionamento</h3>
+        <ul>
+          @for (day of weekHours(place); track day.day) {
+            <li><span>{{ day.day }}</span><span>{{ day.label }}</span></li>
+          }
+        </ul>
+      </div>
+    } @else if (place.openingHours) {
+      <p class="small"><strong>Horário:</strong> {{ place.openingHours }}</p>
+    } @else {
+      <p class="muted small">Horário de funcionamento não informado.</p>
+    }
+  </div>
+</ng-template>
+
+<!-- Diálogo de decisão com motivo/confirmação. -->
+@if (dialog(); as dialog) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <div class="dialog" role="dialog" aria-modal="true"
+      [attr.aria-label]="dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação de dono' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear usuário' : dialog.kind === 'deleteUser' ? 'Excluir conta do usuário' : 'Desbloquear usuário'"
+      (click)="$event.stopPropagation()">
+      @switch (dialog.kind) {
+        @case ('reject') {
+          <h2>Recusar “{{ dialog.place?.name }}”?</h2>
+          <p class="muted">
+            O local continua fora da busca pública. O dono lê o motivo abaixo,
+            corrige o cadastro e pode reenviar para uma nova análise.
+          </p>
+          <label class="field">
+            <span>Motivo da recusa *</span>
+            <textarea rows="4" maxlength="500" autofocus
+              placeholder="Ex.: endereço incompleto e sem foto da fachada. Complete e reenvie."
+              [ngModel]="dialogReason()" (ngModelChange)="dialogReason.set($event)"></textarea>
+          </label>
+        }
+        @case ('rejectOwner') {
+          <h2>Recusar a solicitação de {{ dialog.ownerRequest?.name }}?</h2>
+          <p class="muted">
+            “{{ dialog.ownerRequest?.establishmentName }}” continua sem acesso de dono
+            e não pode cadastrar locais. A pessoa lê o motivo abaixo na conta dela,
+            corrige os dados e pode reenviar para uma nova análise. Cupons, favoritos
+            e avaliações da conta seguem funcionando.
+          </p>
+          <label class="field">
+            <span>Motivo da recusa *</span>
+            <textarea rows="4" maxlength="500" autofocus
+              placeholder="Ex.: não consegui confirmar o estabelecimento nesse telefone. Confira o número e reenvie."
+              [ngModel]="dialogReason()" (ngModelChange)="dialogReason.set($event)"></textarea>
+          </label>
+        }
+        @case ('suspend') {
+          <h2>Suspender “{{ dialog.place?.name }}”?</h2>
+          <p class="muted">
+            O local sai da busca pública na hora e o dono vê o aviso de suspensão.
+            Você pode reativar quando estiver tudo certo.
+          </p>
+          <label class="field">
+            <span>Motivo da suspensão (opcional)</span>
+            <textarea rows="3" maxlength="500" autofocus
+              placeholder="Ex.: denúncias de preço divergente do anunciado."
+              [ngModel]="dialogReason()" (ngModelChange)="dialogReason.set($event)"></textarea>
+          </label>
+        }
+        @case ('block') {
+          <h2>Bloquear {{ dialog.user?.name }}?</h2>
+          <p class="muted">
+            A conta perde o acesso: não entra mais na Maré nem gerencia os locais dela
+            até você desbloquear. Os locais e dados continuam guardados.
+          </p>
+        }
+        @case ('unblock') {
+          <h2>Desbloquear {{ dialog.user?.name }}?</h2>
+          <p class="muted">A conta volta a entrar na Maré e a gerenciar os locais dela normalmente.</p>
+        }
+        @case ('deleteUser') {
+          <h2>Excluir a conta de {{ dialog.user?.name }}?</h2>
+          <p class="muted">
+            Isso apaga a conta <strong>{{ dialog.user?.email }}</strong> de verdade e
+            <strong>não tem volta</strong>. Vai embora junto:
+          </p>
+          <ul class="delete-summary">
+            <li>
+              {{ dialog.user?.placesCount ?? 0 }}
+              {{ (dialog.user?.placesCount ?? 0) === 1 ? 'local cadastrado' : 'locais cadastrados' }}
+              (com fotos, cardápio, câmeras e campanhas)
+            </li>
+            <li>
+              {{ dialog.user?.couponsClaimedCount ?? 0 }}
+              {{ (dialog.user?.couponsClaimedCount ?? 0) === 1 ? 'cupom pego' : 'cupons pegos' }}
+              — os códigos já emitidos continuam valendo no balcão, só desvinculados da conta
+            </li>
+            <li>
+              {{ dialog.user?.reviewsCount ?? 0 }}
+              {{ (dialog.user?.reviewsCount ?? 0) === 1 ? 'avaliação feita' : 'avaliações feitas' }}
+              — em locais de terceiros, viram “Visitante” e a nota continua na média
+            </li>
+            <li>Favoritos e avisos da conta</li>
+          </ul>
+          <p class="muted">
+            Se a ideia é só tirar o acesso por um tempo, <strong>bloquear</strong> é a
+            opção reversível. Para excluir mesmo, digite o e-mail da conta:
+          </p>
+          <label class="field">
+            <span>E-mail da conta para confirmar *</span>
+            <input type="email" name="deleteConfirmEmail" autocomplete="off" autofocus
+              [placeholder]="dialog.user?.email ?? ''"
+              [ngModel]="dialogConfirmEmail()" (ngModelChange)="dialogConfirmEmail.set($event)" />
+          </label>
+        }
+      }
+
+      @if (dialogError()) {
+        <p class="alert alert-error" role="alert"><span>{{ dialogError() }}</span></p>
+      }
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" [disabled]="dialogBusy()" (click)="closeDialog()">
+          Cancelar
+        </button>
+        <button type="button" class="btn"
+          [class.btn-danger]="dialog.kind === 'reject' || dialog.kind === 'rejectOwner' || dialog.kind === 'suspend' || dialog.kind === 'block' || dialog.kind === 'deleteUser'"
+          [class.btn-primary]="dialog.kind === 'unblock'"
+          [disabled]="dialogBusy() || (dialog.kind === 'deleteUser' && !deleteConfirmMatches(dialog.user))"
+          (click)="confirmDialog()">
+          @if (dialogBusy()) {
+            <span class="spinner" aria-hidden="true"></span> Confirmando…
+          } @else {
+            {{ dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear conta' : dialog.kind === 'deleteUser' ? 'Excluir conta para sempre' : 'Desbloquear conta' }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

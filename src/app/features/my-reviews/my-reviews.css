@@ -1,0 +1,209 @@
+/* Minhas avaliações — mesmo tema claro e escala aprovada. */
+
+.my-reviews-page {
+  max-width: 860px;
+}
+
+.page-head {
+  margin-bottom: 1.4rem;
+}
+
+.page-head h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.65rem, 3.4vw, 2.15rem);
+  font-weight: 700;
+}
+
+.page-head p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.review-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.skeleton-card {
+  height: 118px;
+}
+
+.review-card {
+  padding: 1.05rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.review-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.8rem;
+}
+
+.review-top h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.08rem;
+  overflow-wrap: anywhere;
+}
+
+.review-top h2 a {
+  color: var(--primary-dark);
+  text-decoration: none;
+}
+
+.review-top h2 a:hover {
+  text-decoration: underline;
+}
+
+.review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  margin-top: 0.45rem;
+}
+
+.hidden-badge {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.review-comment {
+  margin: 0.55rem 0 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.owner-response {
+  margin-top: 0.7rem;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--accent-soft);
+}
+
+.owner-response-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-ink);
+}
+
+.owner-response p:last-child {
+  margin: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.btn-small {
+  min-height: 34px;
+  padding: 0.32rem 0.8rem;
+  font-size: 0.86rem;
+}
+
+.review-form {
+  margin-top: 0.8rem;
+  max-width: 520px;
+}
+
+.star-input {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.star-button {
+  display: inline-flex;
+  padding: 0.3rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--border-strong);
+  cursor: pointer;
+}
+
+.star-button svg {
+  fill: currentColor;
+}
+
+.star-button:hover {
+  transform: scale(1.08);
+}
+
+.star-button.is-filled {
+  color: var(--accent);
+}
+
+.star-input-label {
+  margin-left: 0.5rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.char-count {
+  display: block;
+  margin-top: 0.3rem;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.confirm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: #82303a;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.confirm-bar span {
+  margin-right: auto;
+}
+
+.state-card,
+.empty {
+  padding: 2.2rem 1.4rem;
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.state-card h2,
+.empty h2 {
+  margin: 0 0 0.5rem;
+}
+
+.state-card p,
+.empty p {
+  margin: 0 auto 1.1rem;
+  max-width: 52ch;
+}

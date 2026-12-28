@@ -1,0 +1,699 @@
+import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { AdminService } from '../../core/admin.service';
+import { apiErrorMessage } from '../../core/api-error';
+import { AuthService } from '../../core/auth.service';
+import {
+  AdminOwnerRequestResponse,
+  AdminPlaceResponse,
+  AdminSummaryResponse,
+  AdminUserResponse,
+  ApprovalStatus,
+  OwnerAccessStatus,
+  PlaceType,
+} from '../../shared/models';
+import { OWNER_ACCESS_META, OwnerAccessBadge } from '../../shared/owner-access';
+import { APPROVAL_META, ApprovalBadge, VerifiedBadge } from '../../shared/approval';
+import { amenityLabel } from '../../shared/amenities';
+import { DAY_NAMES, WEEK_ORDER, openingDayLabel } from '../../shared/opening-hours';
+import { resolvePhotoUrl } from '../../shared/parking-photo';
+import { PlaceTags, PlaceTypeBadge, liveStatusLabel, placeTypeMeta, priceLevelLabel } from '../../shared/place-type';
+
+type AdminTab = 'overview' | 'owners' | 'queue' | 'places' | 'users';
+type DialogKind = 'reject' | 'suspend' | 'block' | 'unblock' | 'rejectOwner' | 'deleteUser';
+
+interface AdminDialog {
+  kind: DialogKind;
+  place?: AdminPlaceResponse;
+  user?: AdminUserResponse;
+  ownerRequest?: AdminOwnerRequestResponse;
+}
+
+/**
+ * Painel da administração (/admin, só isAdmin — guard na rota e 403
+ * na API): visão geral, solicitações de dono (aprovar/recusar com
+ * motivo), fila de aprovação de locais com prévia completa, locais
+ * (busca/filtro/decisões) e usuários (bloquear/desbloquear e excluir
+ * conta digitando o e-mail — irreversível, com resumo do que vai
+ * embora; conta administradora e a própria não têm o botão).
+ */
+@Component({
+  selector: 'app-admin-panel',
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    FormsModule,
+    NgTemplateOutlet,
+    ApprovalBadge,
+    OwnerAccessBadge,
+    VerifiedBadge,
+    PlaceTypeBadge,
+    PlaceTags,
+  ],
+  templateUrl: './admin-panel.html',
+  styleUrl: './admin-panel.css',
+})
+export class AdminPanel implements OnInit {
+  private readonly admin = inject(AdminService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  readonly tab = signal<AdminTab>('overview');
+  readonly feedback = signal<string | null>(null);
+  readonly error = signal<string | null>(null);
+
+  // Visão geral
+  readonly summary = signal<AdminSummaryResponse | null>(null);
+  readonly summaryLoading = signal(true);
+  readonly summaryError = signal<string | null>(null);
+
+  // Solicitações de dono
+  readonly ownerRequests = signal<AdminOwnerRequestResponse[]>([]);
+  readonly ownerRequestsLoading = signal(false);
+  readonly ownerRequestsError = signal<string | null>(null);
+  readonly actingOwnerId = signal<string | null>(null);
+  private ownerRequestsLoaded = false;
+
+  // Fila de aprovação
+  readonly queue = signal<AdminPlaceResponse[]>([]);
+  readonly queueLoading = signal(false);
+  readonly queueError = signal<string | null>(null);
+  private queueLoaded = false;
+
+  // Locais
+  readonly places = signal<AdminPlaceResponse[]>([]);
+  readonly placesLoading = signal(false);
+  readonly placesError = signal<string | null>(null);
+  readonly placesSearch = signal('');
+  readonly placesStatus = signal<ApprovalStatus | ''>('');
+  private placesLoaded = false;
+
+  // Usuários
+  readonly users = signal<AdminUserResponse[]>([]);
+  readonly usersLoading = signal(false);
+  readonly usersError = signal<string | null>(null);
+  readonly usersSearch = signal('');
+  private usersLoaded = false;
+
+  /** Prévia completa expandida (detalhe buscado por local). */
+  readonly expandedId = signal<string | null>(null);
+  readonly details = signal<Record<string, AdminPlaceResponse>>({});
+  readonly detailLoadingId = signal<string | null>(null);
+  readonly detailError = signal<string | null>(null);
+
+  /** Ação em andamento (aprovar/reativar/decisão do diálogo). */
+  readonly actingId = signal<string | null>(null);
+  readonly dialog = signal<AdminDialog | null>(null);
+  readonly dialogReason = signal('');
+  /** E-mail digitado para confirmar a exclusão de conta. */
+  readonly dialogConfirmEmail = signal('');
+  readonly dialogError = signal<string | null>(null);
+  readonly dialogBusy = signal(false);
+
+  readonly statusOptions: { value: ApprovalStatus | ''; label: string }[] = [
+    { value: '', label: 'Todos os status' },
+    { value: 'pending', label: 'Aguardando aprovação' },
+    { value: 'approved', label: 'Aprovados · no ar' },
+    { value: 'rejected', label: 'Recusados' },
+    { value: 'suspended', label: 'Suspensos' },
+  ];
+
+  private searchTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+
+  ngOnInit(): void {
+    this.loadSummary();
+  }
+
+  selectTab(tab: AdminTab): void {
+    this.tab.set(tab);
+    if (tab === 'owners' && !this.ownerRequestsLoaded) this.loadOwnerRequests();
+    if (tab === 'queue' && !this.queueLoaded) this.loadQueue();
+    if (tab === 'places' && !this.placesLoaded) this.loadPlaces();
+    if (tab === 'users' && !this.usersLoaded) this.loadUsers();
+  }
+
+  /** Card da visão geral leva à lista já filtrada. */
+  goToStatus(status: ApprovalStatus): void {
+    if (status === 'pending') {
+      this.selectTab('queue');
+      return;
+    }
+    this.placesStatus.set(status);
+    this.placesLoaded = false;
+    this.selectTab('places');
+  }
+
+  // ----- carregamentos (cada seção com seu loading/erro/retry) -----
+
+  loadSummary(): void {
+    this.summaryLoading.set(true);
+    this.summaryError.set(null);
+    this.admin.summary().subscribe({
+      next: (summary) => {
+        this.summary.set(summary);
+        this.summaryLoading.set(false);
+      },
+      error: (err: unknown) => {
+        this.summaryLoading.set(false);
+        if (!this.handleForbidden(err)) {
+          this.summaryError.set(apiErrorMessage(err, 'Não foi possível carregar os números.'));
+        }
+      },
+    });
+  }
+
+  loadOwnerRequests(): void {
+    this.ownerRequestsLoading.set(true);
+    this.ownerRequestsError.set(null);
+    this.admin.ownerRequests('pending').subscribe({
+      next: (requests) => {
+        this.ownerRequests.set(requests);
+        this.ownerRequestsLoaded = true;
+        this.ownerRequestsLoading.set(false);
+        this.admin.notePendingOwnerRequests(requests.length);
+      },
+      error: (err: unknown) => {
+        this.ownerRequestsLoading.set(false);
+        if (!this.handleForbidden(err)) {
+          this.ownerRequestsError.set(
+            apiErrorMessage(err, 'Não foi possível carregar as solicitações de dono.'),
+          );
+        }
+      },
+    });
+  }
+
+  loadQueue(): void {
+    this.queueLoading.set(true);
+    this.queueError.set(null);
+    this.admin.places('pending').subscribe({
+      next: (places) => {
+        this.queue.set(places);
+        this.queueLoaded = true;
+        this.queueLoading.set(false);
+        this.admin.notePending(places.length);
+      },
+      error: (err: unknown) => {
+        this.queueLoading.set(false);
+        if (!this.handleForbidden(err)) {
+          this.queueError.set(apiErrorMessage(err, 'Não foi possível carregar a fila.'));
+        }
+      },
+    });
+  }
+
+  loadPlaces(): void {
+    this.placesLoading.set(true);
+    this.placesError.set(null);
+    this.admin.places(this.placesStatus(), this.placesSearch()).subscribe({
+      next: (places) => {
+        this.places.set(places);
+        this.placesLoaded = true;
+        this.placesLoading.set(false);
+      },
+      error: (err: unknown) => {
+        this.placesLoading.set(false);
+        if (!this.handleForbidden(err)) {
+          this.placesError.set(apiErrorMessage(err, 'Não foi possível carregar os locais.'));
+        }
+      },
+    });
+  }
+
+  loadUsers(): void {
+    this.usersLoading.set(true);
+    this.usersError.set(null);
+    this.admin.users(this.usersSearch()).subscribe({
+      next: (users) => {
+        this.users.set(users);
+        this.usersLoaded = true;
+        this.usersLoading.set(false);
+      },
+      error: (err: unknown) => {
+        this.usersLoading.set(false);
+        if (!this.handleForbidden(err)) {
+          this.usersError.set(apiErrorMessage(err, 'Não foi possível carregar os usuários.'));
+        }
+      },
+    });
+  }
+
+  onPlacesSearch(value: string): void {
+    this.placesSearch.set(value);
+    this.debounce('places', () => this.loadPlaces());
+  }
+
+  onPlacesStatus(value: ApprovalStatus | ''): void {
+    this.placesStatus.set(value);
+    this.loadPlaces();
+  }
+
+  onUsersSearch(value: string): void {
+    this.usersSearch.set(value);
+    this.debounce('users', () => this.loadUsers());
+  }
+
+  private debounce(key: string, run: () => void): void {
+    clearTimeout(this.searchTimers[key]);
+    this.searchTimers[key] = setTimeout(run, 350);
+  }
+
+  /** 403 = a conta não é (mais) admin: sai do painel com aviso. */
+  private handleForbidden(err: unknown): boolean {
+    if (err instanceof HttpErrorResponse && err.status === 403) {
+      this.auth.updateUser({ isAdmin: false });
+      void this.router.navigate(['/'], { queryParams: { aviso: 'sem-acesso-admin' } });
+      return true;
+    }
+    return false;
+  }
+
+  // ----- prévia completa -----
+
+  toggleDetail(place: AdminPlaceResponse): void {
+    if (this.expandedId() === place.id) {
+      this.expandedId.set(null);
+      return;
+    }
+    this.expandedId.set(place.id);
+    this.detailError.set(null);
+    if (this.details()[place.id]) return;
+    this.detailLoadingId.set(place.id);
+    this.admin.place(place.id).subscribe({
+      next: (detail) => {
+        this.details.update((all) => ({ ...all, [place.id]: { ...place, ...detail } }));
+        this.detailLoadingId.set(null);
+      },
+      error: (err: unknown) => {
+        this.detailLoadingId.set(null);
+        if (!this.handleForbidden(err)) {
+          this.detailError.set(
+            apiErrorMessage(err, 'Não foi possível carregar a prévia completa.'),
+          );
+        }
+      },
+    });
+  }
+
+  detailOf(place: AdminPlaceResponse): AdminPlaceResponse {
+    return this.details()[place.id] ?? place;
+  }
+
+  // ----- decisões sobre locais -----
+
+  approve(place: AdminPlaceResponse): void {
+    this.decide(place, () => this.admin.approve(place.id),
+      `“${place.name}” foi aprovado e já está no ar, com o selo de local verificado.`);
+  }
+
+  reactivate(place: AdminPlaceResponse): void {
+    this.decide(place, () => this.admin.reactivate(place.id),
+      `“${place.name}” foi reativado e voltou para a busca pública.`);
+  }
+
+  private decide(
+    place: AdminPlaceResponse,
+    call: () => ReturnType<AdminService['approve']>,
+    success: string,
+  ): void {
+    if (this.actingId()) return;
+    this.actingId.set(place.id);
+    this.error.set(null);
+    this.feedback.set(null);
+    call().subscribe({
+      next: (updated) => {
+        this.actingId.set(null);
+        this.applyPlaceUpdate(place, updated);
+        this.feedback.set(success);
+      },
+      error: (err: unknown) => {
+        this.actingId.set(null);
+        if (!this.handleForbidden(err)) {
+          this.error.set(apiErrorMessage(err, 'Não foi possível concluir a ação. Tente de novo.'));
+        }
+      },
+    });
+  }
+
+  /** Reflete a decisão nas listas e nos números, sem recarregar tudo. */
+  private applyPlaceUpdate(place: AdminPlaceResponse, updated: AdminPlaceResponse | null): void {
+    const next: AdminPlaceResponse = { ...place, ...(updated ?? {}) };
+    this.queue.update((list) =>
+      next.approvalStatus === 'pending'
+        ? list.map((item) => (item.id === place.id ? next : item))
+        : list.filter((item) => item.id !== place.id),
+    );
+    this.places.update((list) =>
+      list
+        .map((item) => (item.id === place.id ? next : item))
+        .filter(
+          (item) =>
+            item.id !== place.id ||
+            !this.placesStatus() ||
+            item.approvalStatus === this.placesStatus(),
+        ),
+    );
+    this.details.update((all) => ({ ...all, [place.id]: next }));
+    this.admin.refreshPendingCount(true);
+    if (this.summary()) this.loadSummaryQuiet();
+  }
+
+  // ----- decisões sobre solicitações de dono -----
+
+  approveOwner(request: AdminOwnerRequestResponse): void {
+    if (this.actingOwnerId()) return;
+    this.actingOwnerId.set(request.userId);
+    this.error.set(null);
+    this.feedback.set(null);
+    this.admin.approveOwnerRequest(request.userId).subscribe({
+      next: (updated) => {
+        this.actingOwnerId.set(null);
+        this.applyOwnerRequestUpdate(request, updated);
+        this.feedback.set(
+          `${request.name} foi aprovado como dono de “${request.establishmentName}” e já pode cadastrar o local.`,
+        );
+      },
+      error: (err: unknown) => {
+        this.actingOwnerId.set(null);
+        if (!this.handleForbidden(err)) {
+          this.error.set(
+            apiErrorMessage(err, 'Não foi possível aprovar a solicitação. Tente de novo.'),
+          );
+        }
+      },
+    });
+  }
+
+  /** Sai da fila pendente e reflete nos números/usuários, sem recarregar tudo. */
+  private applyOwnerRequestUpdate(
+    request: AdminOwnerRequestResponse,
+    updated: AdminOwnerRequestResponse | null,
+  ): void {
+    const next: AdminOwnerRequestResponse = { ...request, ...(updated ?? {}) };
+    this.ownerRequests.update((list) =>
+      next.ownerAccessStatus === 'pending'
+        ? list.map((item) => (item.userId === request.userId ? next : item))
+        : list.filter((item) => item.userId !== request.userId),
+    );
+    this.users.update((list) =>
+      list.map((user) =>
+        user.id === request.userId
+          ? { ...user, ownerAccessStatus: next.ownerAccessStatus }
+          : user,
+      ),
+    );
+    this.admin.notePendingOwnerRequests(this.ownerRequests().length);
+    this.admin.refreshPendingCount(true);
+    if (this.summary()) this.loadSummaryQuiet();
+  }
+
+  private loadSummaryQuiet(): void {
+    this.admin.summary().subscribe({
+      next: (summary) => this.summary.set(summary),
+      error: () => undefined,
+    });
+  }
+
+  // ----- diálogo (recusar/suspender com motivo, bloquear/desbloquear) -----
+
+  openDialog(
+    kind: DialogKind,
+    place?: AdminPlaceResponse,
+    user?: AdminUserResponse,
+    ownerRequest?: AdminOwnerRequestResponse,
+  ): void {
+    this.dialog.set({ kind, place, user, ownerRequest });
+    this.dialogReason.set('');
+    this.dialogConfirmEmail.set('');
+    this.dialogError.set(null);
+  }
+
+  closeDialog(): void {
+    if (this.dialogBusy()) return;
+    this.dialog.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeDialog();
+  }
+
+  /**
+   * Excluir conta só aparece para quem pode ser excluído: nunca a
+   * própria conta nem outra conta administradora (o servidor também
+   * recusa os dois casos).
+   */
+  canDeleteUser(user: AdminUserResponse): boolean {
+    return !user.isAdmin && user.id !== this.auth.user()?.id;
+  }
+
+  /** O e-mail digitado confere com o da conta (sem diferenciar maiúsculas)? */
+  deleteConfirmMatches(user: AdminUserResponse | undefined): boolean {
+    if (!user) return false;
+    return this.dialogConfirmEmail().trim().toLowerCase() === user.email.trim().toLowerCase();
+  }
+
+  confirmDialog(): void {
+    const dialog = this.dialog();
+    if (!dialog || this.dialogBusy()) return;
+    const reason = this.dialogReason().trim();
+
+    if (dialog.kind === 'reject' && !reason) {
+      this.dialogError.set('Escreva o motivo da recusa — é ele que o dono vai ler para corrigir.');
+      return;
+    }
+    if (dialog.kind === 'rejectOwner' && !reason) {
+      this.dialogError.set(
+        'Escreva o motivo da recusa — é ele que a pessoa vai ler para corrigir e reenviar.',
+      );
+      return;
+    }
+    this.dialogBusy.set(true);
+    this.dialogError.set(null);
+    this.error.set(null);
+    this.feedback.set(null);
+
+    const done = (message: string) => {
+      this.dialogBusy.set(false);
+      this.dialog.set(null);
+      this.feedback.set(message);
+    };
+    const failed = (err: unknown) => {
+      this.dialogBusy.set(false);
+      if (!this.handleForbidden(err)) {
+        this.dialogError.set(apiErrorMessage(err, 'Não foi possível concluir. Tente de novo.'));
+      }
+    };
+
+    if (dialog.kind === 'reject' && dialog.place) {
+      const place = dialog.place;
+      this.admin.reject(place.id, reason).subscribe({
+        next: (updated) => {
+          this.applyPlaceUpdate(place, updated);
+          done(`“${place.name}” foi recusado. O dono vê o motivo e pode corrigir e reenviar.`);
+        },
+        error: failed,
+      });
+    } else if (dialog.kind === 'suspend' && dialog.place) {
+      const place = dialog.place;
+      this.admin.suspend(place.id, reason).subscribe({
+        next: (updated) => {
+          this.applyPlaceUpdate(place, updated);
+          done(`“${place.name}” foi suspenso e saiu da busca pública.`);
+        },
+        error: failed,
+      });
+    } else if (dialog.kind === 'rejectOwner' && dialog.ownerRequest) {
+      const request = dialog.ownerRequest;
+      this.admin.rejectOwnerRequest(request.userId, reason).subscribe({
+        next: (updated) => {
+          this.applyOwnerRequestUpdate(request, updated);
+          done(
+            `A solicitação de ${request.name} (“${request.establishmentName}”) foi recusada. A pessoa vê o motivo e pode corrigir e reenviar.`,
+          );
+        },
+        error: failed,
+      });
+    } else if (dialog.kind === 'deleteUser' && dialog.user) {
+      const user = dialog.user;
+      if (!this.deleteConfirmMatches(user)) {
+        this.dialogBusy.set(false);
+        this.dialogError.set(
+          'Digite o e-mail da conta exatamente como aparece acima para confirmar a exclusão.',
+        );
+        return;
+      }
+      this.admin.deleteUser(user.id, this.dialogConfirmEmail()).subscribe({
+        next: () => {
+          this.users.update((list) => list.filter((item) => item.id !== user.id));
+          // A pessoa pode ter local na fila/lista e solicitação pendente:
+          // recarrega os números e marca as listas para buscar de novo.
+          this.queueLoaded = false;
+          this.placesLoaded = false;
+          this.ownerRequestsLoaded = false;
+          this.admin.refreshPendingCount(true);
+          if (this.summary()) this.loadSummaryQuiet();
+          done(`A conta de ${user.name} (${user.email}) foi excluída.`);
+        },
+        error: failed,
+      });
+    } else if ((dialog.kind === 'block' || dialog.kind === 'unblock') && dialog.user) {
+      const user = dialog.user;
+      const call = dialog.kind === 'block'
+        ? this.admin.blockUser(user.id)
+        : this.admin.unblockUser(user.id);
+      call.subscribe({
+        next: (updated) => {
+          const next: AdminUserResponse = {
+            ...user,
+            ...(updated ?? {}),
+            isBlocked: updated?.isBlocked ?? dialog.kind === 'block',
+          };
+          this.users.update((list) => list.map((item) => (item.id === user.id ? next : item)));
+          done(
+            dialog.kind === 'block'
+              ? `${user.name} foi bloqueado e não consegue mais entrar na conta.`
+              : `${user.name} foi desbloqueado e já pode entrar de novo.`,
+          );
+        },
+        error: failed,
+      });
+    }
+  }
+
+  // ----- leitura dos campos (lista enxuta × detalhe completo) -----
+
+  ownerName(place: AdminPlaceResponse): string {
+    return place.owner?.name ?? place.ownerName ?? 'Dono não informado';
+  }
+
+  ownerEmail(place: AdminPlaceResponse): string | null {
+    return place.owner?.email ?? place.ownerEmail ?? null;
+  }
+
+  photosOf(place: AdminPlaceResponse): string[] {
+    const urls = (place.photos ?? [])
+      .map((photo) => resolvePhotoUrl(photo.url))
+      .filter((url): url is string => !!url);
+    if (urls.length) return urls;
+    const cover = resolvePhotoUrl(place.photoUrl);
+    return cover ? [cover] : [];
+  }
+
+  addressOf(place: AdminPlaceResponse): string {
+    const parts = [place.address, place.neighborhood].filter(Boolean);
+    const base = parts.join(' · ') || 'Endereço não informado';
+    return place.postalCode ? `${base} · CEP ${place.postalCode}` : base;
+  }
+
+  whatsAppUrl(place: AdminPlaceResponse): string | null {
+    const digits = (place.whatsApp ?? '').replace(/\D/g, '');
+    return digits ? `https://wa.me/${digits.startsWith('55') ? digits : `55${digits}`}` : null;
+  }
+
+  weekHours(place: AdminPlaceResponse): { day: string; label: string }[] {
+    const hours = place.weeklyHours ?? [];
+    return WEEK_ORDER.flatMap((day) => {
+      const hour = hours.find((item) => item.dayOfWeek === day);
+      return hour ? [{ day: DAY_NAMES[day], label: openingDayLabel(hour) }] : [];
+    });
+  }
+
+  amenityLabels(place: AdminPlaceResponse): string[] {
+    return (place.amenities ?? []).map((code) => amenityLabel(code));
+  }
+
+  priceLevel(place: AdminPlaceResponse): string | null {
+    return priceLevelLabel(place.priceLevel);
+  }
+
+  liveLabel(place: AdminPlaceResponse): string | null {
+    return liveStatusLabel(place.liveStatus);
+  }
+
+  placeTypeLabel(type: PlaceType): string {
+    return placeTypeMeta(type).label;
+  }
+
+  /** Selo discreto do acesso de dono na aba Usuários. */
+  ownerStatusShortLabel(status: OwnerAccessStatus): string {
+    switch (status) {
+      case 'pending':
+        return 'Dono em análise';
+      case 'approved':
+        return 'Dono aprovado';
+      case 'rejected':
+        return 'Dono recusado';
+      default:
+        return OWNER_ACCESS_META[status].label;
+    }
+  }
+
+  whatsAppUrlForPhone(phone: string): string {
+    const digits = phone.replace(/\D/g, '');
+    return `https://wa.me/${digits.startsWith('55') ? digits : `55${digits}`}`;
+  }
+
+  statusLabel(status: ApprovalStatus): string {
+    return APPROVAL_META[status].adminLabel;
+  }
+
+  /** Resumo de cardápio/cupons/câmeras, do que o detalhe trouxer. */
+  extrasSummary(place: AdminPlaceResponse): string[] {
+    const raw = place as unknown as Record<string, unknown>;
+    const lines: string[] = [];
+
+    const menuItems = countOf(raw, 'menuItemCount') ?? nestedCount(raw['menu'], 'categories', 'items');
+    if (place.type !== 'parking') {
+      lines.push(
+        menuItems && menuItems > 0
+          ? `Cardápio: ${menuItems} ${menuItems === 1 ? 'item' : 'itens'}`
+          : place.hasMenu
+            ? 'Cardápio: cadastrado'
+            : 'Cardápio: nenhum item',
+      );
+    }
+
+    const coupons = countOf(raw, 'couponCount') ?? arrayCount(raw['coupons']) ?? arrayCount(raw['couponCampaigns']);
+    lines.push(
+      coupons && coupons > 0
+        ? `Cupons: ${coupons} ${coupons === 1 ? 'campanha' : 'campanhas'}`
+        : place.hasCoupon
+          ? 'Cupons: campanha ativa'
+          : 'Cupons: nenhuma campanha',
+    );
+
+    const cameras = countOf(raw, 'liveCameraCount') ?? arrayCount(raw['cameras']);
+    lines.push(
+      cameras && cameras > 0
+        ? `Câmeras ao vivo: ${cameras}`
+        : place.hasLiveCamera
+          ? 'Câmeras ao vivo: sim'
+          : 'Câmeras ao vivo: nenhuma',
+    );
+    return lines;
+  }
+}
+
+function countOf(raw: Record<string, unknown>, key: string): number | null {
+  const value = raw[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function arrayCount(value: unknown): number | null {
+  return Array.isArray(value) ? value.length : null;
+}
+
+/** Conta itens aninhados (ex.: menu.categories[].items[]). */
+function nestedCount(value: unknown, listKey: string, itemKey: string): number | null {
+  if (!value || typeof value !== 'object') return null;
+  const list = (value as Record<string, unknown>)[listKey];
+  if (!Array.isArray(list)) return null;
+  return list.reduce((total, entry) => {
+    const items = (entry as Record<string, unknown> | null)?.[itemKey];
+    return total + (Array.isArray(items) ? items.length : 0);
+  }, 0);
+}

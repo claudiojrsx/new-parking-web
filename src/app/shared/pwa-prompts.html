@@ -1,0 +1,37 @@
+@if (pwa.updateAvailable()) {
+  <div class="pwa-toast" role="status">
+    <span>Nova versão disponível</span>
+    <button type="button" class="pwa-toast-action" (click)="pwa.applyUpdate()">
+      Atualizar
+    </button>
+  </div>
+} @else if (pwa.canInstall()) {
+  <div class="pwa-banner" role="complementary" aria-label="Instalar o aplicativo Maré">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4"/><path d="M2.5 15.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4" opacity="0.55"/></svg></span>
+    <div class="pwa-banner-text">
+      <strong>Instale o Maré</strong>
+      <span>Acesso rápido pela tela inicial, em tela cheia.</span>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn btn-ghost" (click)="pwa.dismissInstall()">
+        Agora não
+      </button>
+      <button type="button" class="btn btn-primary" (click)="pwa.install()">
+        Instalar aplicativo
+      </button>
+    </div>
+  </div>
+} @else if (pwa.showIosHint()) {
+  <div class="pwa-banner" role="complementary" aria-label="Adicionar o Maré à Tela de Início">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4"/><path d="M2.5 15.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4" opacity="0.55"/></svg></span>
+    <div class="pwa-banner-text">
+      <strong>Instale o Maré</strong>
+      <span>Toque em Compartilhar e depois em “Adicionar à Tela de Início”.</span>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn btn-ghost" (click)="pwa.dismissInstall()">
+        Agora não
+      </button>
+    </div>
+  </div>
+}

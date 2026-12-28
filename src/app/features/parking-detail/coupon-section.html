@@ -1,0 +1,171 @@
+@if (state() === 'loading') {
+  <section class="coupon-section" aria-label="Carregando cupons" aria-busy="true">
+    <div class="coupon-head">
+      <h2>Cupons</h2>
+    </div>
+    <div class="skeleton skeleton-coupon" aria-hidden="true"></div>
+  </section>
+} @else if (state() === 'error') {
+  <section class="coupon-section coupon-error" aria-label="Cupons">
+    <div class="coupon-head">
+      <h2>Cupons</h2>
+    </div>
+    <p class="muted">Não foi possível carregar os cupons agora.</p>
+    <button type="button" class="btn btn-ghost" (click)="retry()">Tentar de novo</button>
+  </section>
+} @else if (state() === 'ready') {
+  <section class="coupon-section" aria-label="Cupons do local">
+    <div class="coupon-head">
+      <h2>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z" />
+          <path d="M13 5v2M13 11v2M13 17v2" stroke-dasharray="0.1 3.4" />
+        </svg>
+        Cupons
+      </h2>
+      @if (campaigns().length > 0) {
+        <span class="muted small">{{ campaigns().length }} {{ campaigns().length === 1 ? 'benefício' : 'benefícios' }} neste local</span>
+      }
+    </div>
+
+    @if (isOwner()) {
+      <p class="owner-note">
+        <span>Você é o dono deste local — os cupons abaixo são o que o visitante vê.</span>
+        <a class="btn btn-secondary btn-small" [routerLink]="['/meus-locais', lotId(), 'cupons']">
+          {{ campaigns().length > 0 ? 'Gerenciar e validar cupons' : 'Criar o primeiro cupom' }}
+        </a>
+      </p>
+    }
+
+    @if (campaigns().length > 0) {
+      <div class="coupon-grid">
+        @for (campaign of campaigns(); track campaign.id) {
+          <article
+            class="coupon-card"
+            [class.is-exhausted]="campaign.status === 'exhausted'"
+            [class.is-dim]="campaign.status === 'expired' || campaign.status === 'paused'">
+            <div class="coupon-card-top">
+              <h3>{{ campaign.title }}</h3>
+              <span class="coupon-chips">
+                @if (isReward(campaign)) {
+                  <span class="coupon-reward-cost">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="starPath" /></svg>
+                    {{ rewardCostLabel(campaign) }}
+                  </span>
+                }
+                @if (campaign.status !== 'active') {
+                  <span class="coupon-status" [class]="'is-' + campaign.status">{{ statusLabel(campaign) }}</span>
+                }
+              </span>
+            </div>
+
+            @if (campaign.description) {
+              <p class="muted coupon-description">{{ campaign.description }}</p>
+            }
+
+            <p class="coupon-meta">
+              <span>Válido até <strong>{{ validityLabel(campaign) }}</strong></span>
+              @if (campaign.status === 'exhausted') {
+                <span class="coupon-remaining is-gone">Acabaram os cupons desta campanha</span>
+              } @else if (campaign.remainingCount !== null) {
+                <span class="coupon-remaining">
+                  {{ campaign.remainingCount === 1 ? 'Resta 1 cupom' : 'Restam ' + campaign.remainingCount + ' cupons' }}
+                </span>
+              }
+            </p>
+
+            @if (mine(campaign); as entry) {
+              <div class="my-coupon" [class.is-used]="entry.status !== 'claimed'">
+                @if (entry.status === 'claimed') {
+                  <app-coupon-qr [code]="entry.code" [size]="132" />
+                }
+                <div class="my-coupon-body">
+                  <p class="my-coupon-status">
+                    @if (justClaimed(campaign.id) && isReward(campaign)) {
+                      Recompensa trocada e salva em <a routerLink="/meus-cupons">Meus cupons</a>
+                    } @else if (justClaimed(campaign.id)) {
+                      Cupom pego e salvo em <a routerLink="/meus-cupons">Meus cupons</a>
+                    } @else if (entry.status === 'claimed') {
+                      Seu cupom · {{ myStatusLabel(entry) }} · em <a routerLink="/meus-cupons">Meus cupons</a>
+                    } @else {
+                      Seu cupom · {{ myStatusLabel(entry) }}
+                    }
+                  </p>
+                  <p class="coupon-code">{{ entry.code }}</p>
+                  @if (entry.status === 'claimed') {
+                    <p class="muted small">Mostre o QR ou o código no local para usar.</p>
+                    @if (justClaimed(campaign.id) && !isAuthenticated() && !isReward(campaign)) {
+                      <p class="account-invite">
+                        <a routerLink="/register" [queryParams]="{ returnUrl }">Criar conta para não perder</a>
+                        <span>— o cupom fica guardado em qualquer aparelho. Sem conta, ele continua aqui neste aparelho.</span>
+                      </p>
+                    } @else if (isAuthenticated()) {
+                      <p class="muted small">Guardado na sua conta — aparece em qualquer aparelho.</p>
+                    }
+                    <button type="button" class="btn btn-ghost btn-small" (click)="copyCode(entry.code)">
+                      {{ copiedCode() === entry.code ? 'Código copiado' : 'Copiar código' }}
+                    </button>
+                  }
+                </div>
+              </div>
+            } @else if (!isOwner()) {
+              @if (campaign.status === 'active' && isReward(campaign) && !isAuthenticated()) {
+                <a
+                  class="btn btn-primary btn-claim"
+                  routerLink="/login"
+                  [queryParams]="{ returnUrl }">
+                  Entre para trocar
+                </a>
+                <p class="muted small coupon-soon">
+                  Recompensa de fidelidade: custa {{ rewardCostLabel(campaign) }}.
+                  Você ganha 10 pontos quando usa um cupom vinculado à sua conta.
+                </p>
+              } @else if (campaign.status === 'active' && isReward(campaign) && (rewardMissing(campaign) ?? 0) > 0) {
+                <button type="button" class="btn btn-ghost btn-claim" disabled>
+                  Faltam {{ rewardMissingLabel(campaign) }}
+                </button>
+                <p class="muted small coupon-soon">
+                  Você tem {{ pointsBalanceLabel() }} e esta recompensa custa
+                  {{ rewardCostLabel(campaign) }}.
+                  <a routerLink="/meus-pontos">Ver meus pontos</a>
+                </p>
+              } @else if (campaign.status === 'active') {
+                <button
+                  type="button"
+                  class="btn btn-primary btn-claim"
+                  [disabled]="isClaiming(campaign.id)"
+                  (click)="claim(campaign)">
+                  @if (isClaiming(campaign.id)) {
+                    <span class="spinner" aria-hidden="true"></span>
+                    {{ isReward(campaign) ? 'Trocando…' : 'Pegando…' }}
+                  } @else if (isReward(campaign)) {
+                    Trocar por {{ rewardCostLabel(campaign) }}
+                  } @else {
+                    Pegar cupom
+                  }
+                </button>
+              } @else if (campaign.status === 'exhausted') {
+                <button type="button" class="btn btn-ghost btn-claim" disabled>Esgotado</button>
+              } @else if (campaign.status === 'scheduled') {
+                <p class="muted small coupon-soon">Começa em breve — volte aqui para pegar.</p>
+              } @else if (campaign.status === 'paused') {
+                <p class="muted small coupon-soon">Pausado no momento pelo local.</p>
+              } @else {
+                <p class="muted small coupon-soon">Esta campanha já encerrou.</p>
+              }
+              @if (claimError(campaign.id); as message) {
+                <p class="field-error" role="alert">{{ message }}</p>
+              }
+            }
+          </article>
+        }
+      </div>
+      <p class="muted small coupon-points-note">
+        Cupom usado vinculado à sua conta rende 10 pontos de fidelidade.
+        @if (isAuthenticated()) {
+          <a routerLink="/meus-pontos">Ver meus pontos</a>
+        }
+      </p>
+    }
+  </section>
+}

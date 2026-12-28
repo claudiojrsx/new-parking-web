@@ -1,0 +1,192 @@
+<main class="page detail-page">
+  <a class="back" routerLink="/">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+    </svg>
+    Buscar locais perto de você
+  </a>
+
+  @if (state() === 'loading') {
+    <div class="skeleton skeleton-detail" aria-label="Carregando local"></div>
+  } @else if (state() === 'not-found') {
+    <section class="state-card">
+      <h1>Local não encontrado</h1>
+      <p class="muted">
+        Esse link pode estar errado, ou o local não está mais ativo no Maré.
+      </p>
+      <a class="btn btn-primary" routerLink="/">Ver locais perto de você</a>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h1>Algo deu errado</h1>
+      <p class="muted">{{ error() }}</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+    </section>
+  } @else if (lot(); as lot) {
+    <article class="detail-card">
+      <app-photo-carousel class="detail-photo" [photos]="lot.photos" [photoUrl]="lot.photoUrl" [name]="lot.name" />
+
+      <div class="detail-body">
+        <p class="detail-type-row">
+          <app-place-type-badge [type]="lot.type" />
+          @if (lot.isVerified) {
+            <app-verified-badge />
+          }
+          @if (lot.neighborhood) {
+            <span class="muted small">{{ lot.neighborhood }}</span>
+          }
+        </p>
+        <h1>{{ lot.name }}</h1>
+        <p class="muted detail-address">{{ lot.address }}@if (lot.neighborhood) { · {{ lot.neighborhood }} }@if (postalCodeLabel(); as cep) { · CEP {{ cep }} }</p>
+
+        <p class="detail-rating">
+          <app-rating-stars [averageRating]="lot.averageRating" [reviewCount]="lot.reviewCount" [size]="17" />
+        </p>
+
+        @if (lot.description) {
+          <p class="detail-description">{{ lot.description }}</p>
+        }
+        @if (lot.tags.length > 0) {
+          <app-place-tags class="detail-tags" [tags]="lot.tags" />
+        }
+
+        <div class="detail-status">
+          <app-opening-badge [isOpenNow]="lot.isOpenNow" [label]="lot.openingStatusLabel" />
+          @if (lot.todayHoursLabel) {
+            <span class="muted small">Hoje: {{ lot.todayHoursLabel }}</span>
+          } @else if (lot.openingHours) {
+            <span class="muted small">{{ lot.openingHours }}</span>
+          }
+        </div>
+
+        @if (lot.type === 'parking') {
+          @if (lot.availability; as availability) {
+            <p class="detail-spots" [class.is-full]="availability.availableSpots === 0">
+              @if (availability.availableSpots === 0) {
+                Sem vagas livres agora
+              } @else {
+                {{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres
+              }
+              <span class="muted small">· {{ updatedLabel(availability.updatedAt) }}</span>
+            </p>
+          }
+          @if (lot.priceTable; as priceTable) {
+            <dl class="price-grid">
+              <div><dt>1ª hora</dt><dd>{{ formatMoney(priceTable.firstHour) }}</dd></div>
+              <div><dt>Hora adicional</dt><dd>{{ formatMoney(priceTable.additionalHour) }}</dd></div>
+              @if (priceTable.dailyRate !== null) {
+                <div><dt>Diária</dt><dd>{{ formatMoney(priceTable.dailyRate) }}</dd></div>
+              }
+              @if (priceTable.monthlyRate !== null) {
+                <div><dt>Mensal</dt><dd>{{ formatMoney(priceTable.monthlyRate) }}</dd></div>
+              }
+            </dl>
+          }
+        } @else {
+          <div class="detail-live">
+            @if (priceLevel(); as level) {
+              <span class="detail-price-level">
+                <span class="muted small">Faixa de preço</span>
+                <strong [attr.aria-label]="'Faixa de preço ' + level">{{ level }}</strong>
+              </span>
+            } @else {
+              <span class="muted small">Preço não informado</span>
+            }
+            <app-live-status-chip [status]="lot.liveStatus" [updatedAt]="lot.liveStatusUpdatedAt" />
+          </div>
+        }
+
+        <div class="detail-actions">
+          <a class="btn btn-primary" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m3 11 19-8-8 19-2.5-8.5L3 11Z" />
+            </svg>
+            Como chegar
+          </a>
+          @if (whatsAppUrl(lot); as whatsApp) {
+            <a class="btn btn-secondary" [href]="whatsApp" target="_blank" rel="noopener" (click)="trackClick('whatsAppClick')">WhatsApp</a>
+          }
+          @if (phoneUrl(lot); as phone) {
+            <a class="btn btn-ghost" [href]="phone" (click)="trackClick('callClick')">Ligar</a>
+          }
+          <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
+        </div>
+
+        <div class="share-row">
+          <span class="share-label">Compartilhar</span>
+          <button type="button" class="btn btn-ghost" (click)="share()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+              <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+            </svg>
+            {{ canShare ? 'Compartilhar' : 'Copiar link' }}
+          </button>
+          @if (canShare) {
+            <button type="button" class="btn btn-ghost" (click)="copyLink()">Copiar link</button>
+          }
+          @if (whatsAppShareUrl(); as whatsAppShare) {
+            <a class="btn btn-ghost" [href]="whatsAppShare" target="_blank" rel="noopener" (click)="trackClick('shareClick')">
+              Enviar no WhatsApp
+            </a>
+          }
+          @if (linkCopied()) {
+            <span class="link-copied" role="status">Link copiado</span>
+          }
+        </div>
+
+        @if (lot.reservationsEnabled && lot.isVerified !== false) {
+          <app-reservation-section
+            [lotId]="lot.id"
+            [placeType]="lot.type"
+            [placeName]="lot.name" />
+        }
+
+        <app-event-section [lotId]="lot.id" [hasEvents]="lot.hasEvents" />
+
+        <app-coupon-section [lotId]="lot.id" [hasCoupon]="lot.hasCoupon" />
+
+        @if (lot.cameras?.length) {
+          <app-camera-section [lotId]="lot.id" [cameras]="lot.cameras!" />
+        }
+
+        @if (lot.type !== 'parking') {
+          <app-menu-section [lotId]="lot.id" [hasMenu]="lot.hasMenu" />
+        }
+
+        @if (lot.amenities.length > 0) {
+          <section class="detail-amenities" aria-label="Comodidades">
+            <h2>Comodidades</h2>
+            <app-amenity-chips [amenities]="lot.amenities" />
+          </section>
+        }
+
+        <div class="detail-grid">
+          <section class="detail-section" aria-label="Localização">
+            <h2>Localização</h2>
+            <div class="map-wrap">
+              <div #mapEl class="detail-map" role="application" aria-label="Mapa com a localização do local"></div>
+            </div>
+          </section>
+
+          @if (weekHours().length > 0) {
+            <section class="detail-section" aria-label="Horário de funcionamento">
+              <h2>Horário de funcionamento</h2>
+              <ul class="week-hours">
+                @for (day of weekHours(); track day.day) {
+                  <li [class.is-today]="day.isToday">
+                    <span>{{ day.name }}@if (day.isToday) { <span class="today-tag">hoje</span> }</span>
+                    <span class="week-hours-label">{{ day.label }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+
+        <app-reviews-section
+          [lotId]="lot.id"
+          (summaryChanged)="onReviewsSummaryChanged($event)" />
+      </div>
+    </article>
+  }
+</main>

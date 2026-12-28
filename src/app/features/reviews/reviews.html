@@ -1,0 +1,180 @@
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Painel do dono</p>
+      <h1>Avaliações</h1>
+      <p class="muted">
+        O que os visitantes estão dizendo dos seus locais.
+        Você pode responder e ocultar avaliações — a nota e o comentário
+        do visitante não são editáveis.
+      </p>
+    </div>
+  </div>
+
+  @if (feedback()) {
+    <p class="toast" role="status">{{ feedback() }}</p>
+  }
+  @if (error()) {
+    <p class="alert alert-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (state() === 'loading') {
+    <section aria-label="Carregando avaliações">
+      <div class="skeleton skeleton-reviews"></div>
+      <div class="skeleton skeleton-reviews"></div>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h2>Algo deu errado</h2>
+      <p class="muted">{{ error() }}</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+    </section>
+  } @else if (lots().length === 0) {
+    <section class="empty">
+      <h2>Nenhum local ainda</h2>
+      <p class="muted">Cadastre o primeiro para começar a receber avaliações.</p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Ir para Meus locais</a>
+    </section>
+  } @else {
+    <section class="reviews-controls" aria-label="Escolher local">
+      <label class="field lot-select">
+        <span>Local</span>
+        <select [value]="selectedLotId()" (change)="selectLot($event)">
+          @for (lot of lots(); track lot.id) {
+            <option [value]="lot.id">
+              {{ lot.name }}@if (lot.averageRating !== null) { · {{ lot.averageRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) }} ★ ({{ lot.reviewCount }}) }
+            </option>
+          }
+        </select>
+      </label>
+
+      @if (summary(); as summary) {
+        <div class="reviews-head-summary">
+          <app-rating-stars
+            [averageRating]="summary.averageRating"
+            [reviewCount]="summary.reviewCount"
+            [size]="17" />
+          <span class="muted small">
+            {{ summary.reviewCount }} {{ summary.reviewCount === 1 ? 'avaliação visível' : 'avaliações visíveis' }}
+            @if (summary.hiddenCount > 0) {
+              · {{ summary.hiddenCount }} {{ summary.hiddenCount === 1 ? 'oculta' : 'ocultas' }}
+            }
+          </span>
+          @if (selectedLot(); as lot) {
+            <a class="muted small" [routerLink]="['/local', lot.id]">Ver página pública</a>
+          }
+        </div>
+      }
+    </section>
+
+    @if (loadingReviews()) {
+      <section aria-label="Carregando avaliações do local">
+        <div class="skeleton skeleton-reviews"></div>
+        <div class="skeleton skeleton-reviews"></div>
+      </section>
+    } @else if (items().length === 0) {
+      <section class="empty">
+        <h2>Ainda sem avaliações aqui</h2>
+        <p class="muted">
+          Quando um visitante avaliar este local na página pública,
+          a avaliação aparece aqui para você responder ou moderar.
+          Compartilhe o link para movimentar.
+        </p>
+        @if (selectedLot(); as lot) {
+          <a class="btn btn-primary" [routerLink]="['/local', lot.id]">Ver página pública</a>
+        }
+      </section>
+    } @else {
+      <ul class="review-list">
+        @for (review of items(); track review.id) {
+          <li class="review-card" [class.is-hidden]="review.isHidden">
+            <span class="review-avatar" aria-hidden="true">{{ initial(review.authorName) }}</span>
+            <div class="review-body">
+              <p class="review-head">
+                <strong>{{ review.authorName }}</strong>
+                <app-rating-stars
+                  [averageRating]="review.rating"
+                  [reviewCount]="1"
+                  [showEmpty]="false"
+                  [size]="13" />
+                <span class="muted small">{{ dateLabel(review.createdAtUtc) }}@if (review.isEdited) { · editada }</span>
+                @if (review.isHidden) {
+                  <span class="hidden-badge">Oculta</span>
+                }
+              </p>
+              @if (review.comment) {
+                <p class="review-comment">{{ review.comment }}</p>
+              } @else {
+                <p class="muted small review-no-comment">Sem comentário, só a nota.</p>
+              }
+
+              @if (review.ownerResponse && respondingId() !== review.id) {
+                <div class="owner-response">
+                  <p class="owner-response-title">Sua resposta</p>
+                  <p>{{ review.ownerResponse }}</p>
+                </div>
+              }
+
+              @if (respondingId() === review.id) {
+                <div class="response-editor">
+                  <label class="field">
+                    <span>Sua resposta pública</span>
+                    <textarea
+                      rows="3"
+                      maxlength="500"
+                      placeholder="Agradeça, esclareça, convide de volta…"
+                      [(ngModel)]="responseDraft"></textarea>
+                    <span class="char-count">{{ responseDraft().length }}/500</span>
+                  </label>
+                  <div class="response-actions">
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      [disabled]="savingIds().has(review.id)"
+                      (click)="saveResponse(review)">
+                      {{ savingIds().has(review.id) ? 'Salvando…' : 'Publicar resposta' }}
+                    </button>
+                    <button type="button" class="btn btn-ghost" (click)="closeResponse()">Cancelar</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="review-actions">
+                  <button type="button" class="btn btn-secondary" (click)="openResponse(review)">
+                    {{ review.ownerResponse ? 'Editar resposta' : 'Responder' }}
+                  </button>
+                  @if (review.ownerResponse) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost"
+                      [disabled]="savingIds().has(review.id)"
+                      (click)="clearResponse(review)">
+                      Remover resposta
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-ghost"
+                    [class.btn-danger-text]="!review.isHidden"
+                    [disabled]="savingIds().has(review.id)"
+                    (click)="toggleHidden(review)">
+                    {{ review.isHidden ? 'Reexibir avaliação' : 'Ocultar avaliação' }}
+                  </button>
+                </div>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (hasMore()) {
+        <button type="button" class="btn btn-ghost btn-more" [disabled]="loadingMore()" (click)="loadMore()">
+          @if (loadingMore()) {
+            <span class="spinner" aria-hidden="true"></span> Carregando…
+          } @else {
+            Ver mais avaliações
+          }
+        </button>
+      }
+    }
+  }
+</main>

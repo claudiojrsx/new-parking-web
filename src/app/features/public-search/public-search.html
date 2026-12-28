@@ -1,0 +1,248 @@
+<main class="page public-page">
+  <div class="page-head">
+    <p class="eyebrow">Busca pública · perto de você</p>
+    <h1>{{ heading().title }}</h1>
+    <p class="muted">{{ heading().subtitle }}</p>
+  </div>
+
+  <div class="type-tabs" role="tablist" aria-label="Tipo de local" (keydown)="onTabKeydown($event)">
+    <button
+      type="button"
+      role="tab"
+      id="type-tab-todos"
+      class="type-tab"
+      [class.is-active]="typeTab() === null"
+      [attr.aria-selected]="typeTab() === null"
+      [tabIndex]="typeTab() === null ? 0 : -1"
+      (click)="selectTypeTab(null)">
+      Todos
+    </button>
+    @for (meta of placeTypes; track meta.type) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'type-tab-' + meta.type"
+        class="type-tab"
+        [class.is-active]="typeTab() === meta.type"
+        [attr.aria-selected]="typeTab() === meta.type"
+        [tabIndex]="typeTab() === meta.type ? 0 : -1"
+        (click)="selectTypeTab(meta.type)">
+        <app-place-type-icon [type]="meta.type" [size]="15" />
+        {{ meta.plural }}
+      </button>
+    }
+  </div>
+
+  <section class="filters" aria-label="Filtros da busca">
+    <!-- Linha principal: busca em destaque + localização -->
+    <div class="filters-main">
+      <label class="field filter-search">
+        <span>Buscar</span>
+        <input
+          type="search"
+          placeholder="Nome, endereço ou bairro…"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="onSearchInput($event)" />
+      </label>
+
+      <button type="button" class="btn btn-secondary btn-location" [disabled]="locating()" (click)="useMyLocation()">
+        @if (locating()) {
+          <span class="spinner" aria-hidden="true"></span>
+          Localizando…
+        } @else {
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            <circle cx="12" cy="12" r="7" />
+          </svg>
+          Usar minha localização
+        }
+      </button>
+    </div>
+
+    <!-- Refinos: selects alinhados em grade -->
+    <div class="filters-grid">
+      <label class="field">
+        <span>Bairro</span>
+        <select [value]="neighborhood()" (change)="onNeighborhoodChange($event)">
+          <option value="">Todos os bairros</option>
+          @for (name of neighborhoods(); track name) {
+            <option [value]="name">{{ name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Raio</span>
+        <select [value]="radiusKm() ?? ''" (change)="onRadiusChange($event)">
+          <option value="">Todos</option>
+          <option value="1">Até 1 km</option>
+          <option value="2">Até 2 km</option>
+          <option value="5">Até 5 km</option>
+          <option value="10">Até 10 km</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Nota mínima</span>
+        <select [value]="minRating() ?? ''" (change)="onMinRatingChange($event)">
+          <option value="">Qualquer nota</option>
+          <option value="4.5">4,5 ou mais</option>
+          <option value="4">4,0 ou mais</option>
+          <option value="3">3,0 ou mais</option>
+        </select>
+      </label>
+
+      <label class="field filter-sort">
+        <span>Ordenar por</span>
+        <select [value]="sort()" (change)="onSortChange($event)">
+          <option value="">Mais perto</option>
+          <option value="priceAsc">{{ priceSortLabels().asc }}</option>
+          <option value="priceDesc">{{ priceSortLabels().desc }}</option>
+          <option value="rating">Melhor avaliados</option>
+          <option value="name">Nome</option>
+        </select>
+      </label>
+    </div>
+
+    <!-- Atalhos liga/desliga + limpar -->
+    <div class="filters-toggles">
+      @if (typeTab() === 'parking') {
+        <label class="toggle">
+          <input type="checkbox" [checked]="onlyAvailable()" (change)="onOnlyAvailableChange($event)" />
+          <span>Só com vagas</span>
+        </label>
+      }
+
+      <label class="toggle">
+        <input type="checkbox" [checked]="onlyOpenNow()" (change)="onOnlyOpenNowChange($event)" />
+        <span>Só abertos agora</span>
+      </label>
+
+      <label class="toggle toggle-events">
+        <input type="checkbox" [checked]="onlyHappeningToday()" (change)="onOnlyHappeningTodayChange($event)" />
+        <span>Acontecendo hoje</span>
+      </label>
+
+      <label class="toggle toggle-coupon">
+        <input type="checkbox" [checked]="onlyWithCoupon()" (change)="onOnlyWithCouponChange($event)" />
+        <span>Só com cupom</span>
+      </label>
+
+      <label class="toggle toggle-favorites">
+        <input type="checkbox" [checked]="onlyFavorites()" (change)="onOnlyFavoritesChange($event)" />
+        <span>Só favoritos@if (favoritesCount() > 0) { ({{ favoritesCount() }}) }</span>
+      </label>
+
+      @if (activeFiltersCount() > 0) {
+        <button type="button" class="btn btn-ghost btn-clear-filters" (click)="clearFilters()">
+          Limpar filtros ({{ activeFiltersCount() }})
+        </button>
+      }
+    </div>
+
+    <!-- Comodidades em bloco próprio -->
+    <div class="filter-amenities">
+      <span class="filter-amenities-label" id="amenities-filter-label">Comodidades</span>
+      <app-amenity-chips
+        [selectable]="true"
+        [options]="amenityOptions()"
+        [amenities]="selectedAmenities()"
+        (toggle)="onAmenityToggle($event)"
+        aria-labelledby="amenities-filter-label"
+      />
+    </div>
+  </section>
+
+  <p class="reference-hint muted small">{{ referenceLabel() }}</p>
+  @if (locationError()) {
+    <p class="alert alert-error" role="alert">{{ locationError() }}</p>
+  }
+
+  <div class="layout">
+    <section class="map-col" aria-label="Mapa de locais">
+      <div class="map-wrap">
+        <div #mapEl class="map" role="application" aria-label="Mapa com os locais encontrados"></div>
+      </div>
+      <ul class="map-legend" aria-label="Legenda dos pinos do mapa">
+        @for (meta of placeTypes; track meta.type) {
+          <li>
+            <span class="legend-pin {{ meta.pinClass }}" aria-hidden="true"><span>{{ meta.pinLetter }}</span></span>
+            {{ meta.label }}
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="results-col" aria-label="Resultados da busca">
+      <div class="results-head">
+        <h2>
+          @if (loading() && !hasLoaded()) {
+            Buscando…
+          } @else {
+            {{ displayedResults().length }} {{ resultsNoun() }}
+          }
+        </h2>
+        @if (loading() && hasLoaded()) {
+          <span class="updating" role="status"><span class="spinner" aria-hidden="true"></span> Atualizando…</span>
+        }
+      </div>
+
+      @if (error()) {
+        <div class="state-card" role="alert">
+          <p>{{ error() }}</p>
+          <p class="muted small">Se você está rodando local, confira se o backend está no ar em http://localhost:5096.</p>
+          <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+        </div>
+      } @else if (loading() && !hasLoaded()) {
+        <div class="lot-list" aria-label="Carregando locais">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      } @else if (displayedResults().length === 0) {
+        <div class="state-card">
+          @if (onlyFavorites() && favoritesCount() === 0) {
+            <p>Você ainda não tem favoritos.</p>
+            <p class="muted small">
+              Toque no coração de um local para guardá-lo aqui e
+              filtrar por ele depois.
+            </p>
+          } @else if (onlyFavorites()) {
+            <p>Nenhum dos seus favoritos aparece com esses filtros.</p>
+            <p class="muted small">
+              Eles continuam guardados — ajuste os filtros ou veja todos em
+              <a routerLink="/favoritos">Meus favoritos</a>.
+            </p>
+          } @else if (onlyWithCoupon()) {
+            <p>Nenhum local com cupom ativo aparece com esses filtros.</p>
+            <p class="muted small">
+              Campanhas acabam e são pausadas — ajuste os filtros ou
+              desmarque “Só com cupom” para ver todos os locais.
+            </p>
+          } @else if (onlyHappeningToday()) {
+            <p>Nenhum local com evento hoje aparece com esses filtros.</p>
+            <p class="muted small">
+              A agenda muda todo dia — ajuste os filtros ou desmarque
+              “Acontecendo hoje” para ver todos os locais e a agenda de
+              cada um na página dele.
+            </p>
+          } @else {
+            <p>Nenhum local encontrado com esses filtros.</p>
+          }
+          <button type="button" class="btn btn-ghost" (click)="clearFilters()">Limpar filtros</button>
+        </div>
+      } @else {
+        <div class="lot-list">
+          @for (lot of displayedResults(); track lot.id) {
+            <app-parking-lot-card
+              [id]="'lot-card-' + lot.id"
+              [lot]="lot"
+              [selected]="lot.id === selectedId()" />
+          }
+        </div>
+      }
+    </section>
+  </div>
+</main>

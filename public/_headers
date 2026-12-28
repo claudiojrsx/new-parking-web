@@ -1,0 +1,54 @@
+# Cloudflare Pages — cache do build de produção.
+#
+# Como a Pages lê este arquivo: TODAS as regras que casam com o caminho
+# são aplicadas, na ordem do arquivo; se o mesmo header aparece duas
+# vezes, os valores são JUNTADOS com vírgula (não substituídos). Para
+# trocar o valor de um caminho específico é preciso primeiro destacar
+# o header com "! Nome" e depois definir de novo — é o que as regras
+# abaixo fazem. (Docs: "Headers" da Cloudflare Pages.)
+#
+# Regra geral: nada de cache preso. O index.html (inclusive quando ele
+# é entregue pelo fallback de SPA em /meus-pontos, /local/<id> etc.),
+# o ngsw.json/ngsw-worker.js e o manifest precisam revalidar sempre,
+# senão o navegador/PWA fica preso numa versão antiga do app.
+# Só os arquivos com hash no nome (JS/CSS/media do build Angular) são
+# imutáveis: mudou o conteúdo, muda o nome do arquivo.
+/*
+  Cache-Control: no-cache
+
+/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/media/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# Ícones do PWA não têm hash no nome: cache de uma semana é o meio-termo
+# (trocar o ícone pode levar até uma semana para aparecer em quem já
+# visitou; o service worker atualiza a casca por conta própria).
+/icons/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+
+# O service worker e o manifesto dele casam com /*.js acima, mas NUNCA
+# podem ficar imutáveis: são eles que apontam para a versão atual.
+/ngsw-worker.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/safety-worker.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/ngsw.json
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  ! Cache-Control
+  Cache-Control: no-cache

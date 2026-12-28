@@ -1,0 +1,418 @@
+<main class="page coupon-editor">
+  <a class="back" routerLink="/meus-locais">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+    </svg>
+    Meus locais
+  </a>
+
+  @if (feedback()) {
+    <p class="toast" role="status">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      <span>{{ feedback() }}</span>
+    </p>
+  }
+
+  @if (state() === 'loading') {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Cupons</h1>
+      </div>
+    </div>
+    <section aria-label="Carregando cupons" aria-busy="true">
+      <div class="skeleton skeleton-coupon-head"></div>
+      <div class="skeleton skeleton-coupon-card"></div>
+      <div class="skeleton skeleton-coupon-card"></div>
+    </section>
+  } @else if (state() === 'not-found') {
+    <section class="state-card">
+      <h1>Local não encontrado</h1>
+      <p class="muted">Esse local não existe ou não é seu. Confira em Meus locais.</p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h1>Algo deu errado</h1>
+      <p class="muted">{{ error() }}</p>
+      <div class="state-actions">
+        <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+        <a class="btn btn-ghost" routerLink="/meus-locais">Meus locais</a>
+      </div>
+    </section>
+  } @else if (lot(); as lot) {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Cupons</h1>
+        <p class="muted coupon-subtitle">
+          <app-place-type-badge [type]="lot.type" />
+          <span>{{ lot.name }} · {{ typeLabel() }}</span>
+        </p>
+      </div>
+      <div class="head-actions">
+        <a class="btn btn-ghost" [routerLink]="['/local', lot.id]">Ver página pública</a>
+        <button type="button" class="btn btn-primary" (click)="openNew()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Novo cupom
+        </button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <p class="alert alert-error" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    <!-- Validar no balcão: o uso do dia a dia fica no topo. -->
+    <section class="validate-card" aria-label="Validar cupom">
+      <h2>Validar cupom</h2>
+      <p class="muted validate-hint">
+        O cliente mostra o código ou o QR na tela dele; você valida aqui
+        e o cupom é queimado na hora — cada código vale uma vez só.
+      </p>
+
+      <div class="validate-row">
+        <label class="field validate-field">
+          <span>Código do cupom</span>
+          <input
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="Ex.: MARE-8K2P4Q"
+            [ngModel]="validateCode()"
+            (ngModelChange)="onValidateCodeInput($event)"
+            (keyup.enter)="validate()"
+            [ngModelOptions]="{ standalone: true }"
+          />
+        </label>
+        <div class="validate-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="validating() || !validateCode().trim()"
+            (click)="validate()">
+            @if (validating()) {
+              <span class="spinner" aria-hidden="true"></span> Validando…
+            } @else {
+              Validar
+            }
+          </button>
+          @if (scanSupported) {
+            @if (scanning()) {
+              <button type="button" class="btn btn-ghost" (click)="stopScan()">Parar câmera</button>
+            } @else {
+              <button type="button" class="btn btn-secondary" (click)="startScan()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+                  <path d="M7 8h4v4H7zM13 8h4M13 12h4v4h-4zM7 16h4" />
+                </svg>
+                Ler QR com a câmera
+              </button>
+            }
+          }
+        </div>
+      </div>
+
+      @if (scanning()) {
+        <div class="scan-box">
+          <video #scanVideo class="scan-video" playsinline muted aria-label="Câmera para ler o QR do cupom"></video>
+          <p class="muted small">Aponte para o QR do cliente — a leitura valida sozinha.</p>
+        </div>
+      }
+      @if (scanError()) {
+        <p class="field-error" role="alert">{{ scanError() }}</p>
+      }
+      @if (validateError()) {
+        <p class="alert alert-error" role="alert">{{ validateError() }}</p>
+      }
+
+      @if (validateResult(); as result) {
+        <div class="validate-result" [class]="validateClass(result)" role="status">
+          <p class="validate-headline">
+            @if (result.status === 'redeemed') {
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            } @else {
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" /></svg>
+            }
+            {{ validateHeadline(result) }}
+          </p>
+          @if (result.title) {
+            <p class="validate-title">{{ result.title }}</p>
+          }
+          <p class="validate-message">{{ result.message }}</p>
+          <p class="validate-meta">
+            Código <strong>{{ validatedCode() }}</strong>
+            @if (result.placeName && result.status === 'wrongPlace') {
+              · é do local <strong>{{ result.placeName }}</strong>
+            }
+            @if (result.redeemedAt) {
+              · usado em {{ dateTimeLabel(result.redeemedAt) }}
+            }
+          </p>
+        </div>
+      }
+    </section>
+
+    <section class="coupon-summary" aria-label="Resumo dos cupons">
+      <span><strong>{{ campaigns().length }}</strong> {{ campaigns().length === 1 ? 'campanha' : 'campanhas' }}</span>
+      <span><strong>{{ activeCount() }}</strong> {{ activeCount() === 1 ? 'ativa' : 'ativas' }} agora</span>
+      <span><strong>{{ totalClaimed() }}</strong> pegos</span>
+      <span><strong>{{ totalRedeemed() }}</strong> usados</span>
+      <span class="muted small summary-hint">Campanha ativa aparece na página pública do local.</span>
+    </section>
+
+    @if (formOpen()) {
+      <section #couponForm class="coupon-form" aria-label="Formulário do cupom">
+        <div class="coupon-form-head">
+          <h2>{{ editingId() ? 'Editar cupom' : 'Novo cupom' }}</h2>
+          <button type="button" class="btn btn-ghost" (click)="closeForm()">Fechar</button>
+        </div>
+
+        @if (formError()) {
+          <p class="alert alert-error" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+            </svg>
+            <span>{{ formError() }}</span>
+          </p>
+        }
+
+        <label class="field">
+          <span>Título do benefício *</span>
+          <input
+            type="text"
+            maxlength="120"
+            placeholder="Ex.: 20% na primeira hora, Chopp em dobro, Sobremesa grátis"
+            [ngModel]="formTitle()"
+            (ngModelChange)="formTitle.set($event)"
+            [ngModelOptions]="{ standalone: true }"
+          />
+        </label>
+
+        <label class="field">
+          <span>Regras (opcional)</span>
+          <textarea
+            rows="3"
+            maxlength="600"
+            placeholder="Ex.: Válido de segunda a quinta, um cupom por mesa, não acumula com outras promoções."
+            [ngModel]="formDescription()"
+            (ngModelChange)="formDescription.set($event)"
+            [ngModelOptions]="{ standalone: true }"></textarea>
+          <small class="muted field-hint">Aparece no card do cupom, para o cliente saber as condições antes de pegar.</small>
+        </label>
+
+        <div class="coupon-form-row">
+          <label class="field">
+            <span>Começa em (opcional)</span>
+            <input
+              type="datetime-local"
+              [ngModel]="formStartsAt()"
+              (ngModelChange)="formStartsAt.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+            <small class="muted field-hint">Vazio = já vale ao salvar.</small>
+          </label>
+
+          <label class="field">
+            <span>Vale até *</span>
+            <input
+              type="datetime-local"
+              [ngModel]="formEndsAt()"
+              (ngModelChange)="formEndsAt.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+        </div>
+
+        <div class="coupon-form-row">
+          <label class="field">
+            <span>Limite de cupons (opcional)</span>
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="1"
+              placeholder="Sem limite"
+              [ngModel]="formUsageLimit()"
+              (ngModelChange)="formUsageLimit.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+            <small class="muted field-hint">Quantos clientes podem pegar. Vazio = sem limite.</small>
+          </label>
+
+          <div class="field">
+            <span>Estado</span>
+            <div class="toggle-row" role="group" aria-label="Estado da campanha">
+              <button
+                type="button"
+                class="toggle-chip"
+                [class.is-on]="formIsActive()"
+                [attr.aria-pressed]="formIsActive()"
+                (click)="formIsActive.set(true)">
+                Ativa
+              </button>
+              <button
+                type="button"
+                class="toggle-chip"
+                [class.is-on]="!formIsActive()"
+                [attr.aria-pressed]="!formIsActive()"
+                (click)="formIsActive.set(false)">
+                Pausada
+              </button>
+            </div>
+            <small class="muted field-hint">Pausada sai da página pública e ninguém pega cupom novo.</small>
+          </div>
+        </div>
+
+        <div class="coupon-form-row">
+          <label class="field">
+            <span>Custo em pontos (fidelidade, opcional)</span>
+            <input
+              type="number"
+              inputmode="numeric"
+              min="10"
+              max="10000"
+              step="1"
+              placeholder="Cupom normal"
+              [ngModel]="formPointsCost()"
+              (ngModelChange)="formPointsCost.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+            <small class="muted field-hint">
+              Vazio = cupom normal, qualquer pessoa pega. Preenchido (10 a
+              10.000) = recompensa: só quem tem conta e pontos suficientes
+              troca. Cliente ganha 10 pontos ao usar um cupom da conta.
+            </small>
+          </label>
+        </div>
+
+        <div class="coupon-form-actions">
+          <button type="button" class="btn btn-ghost" [disabled]="formSaving()" (click)="closeForm()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="formSaving()" (click)="save()">
+            @if (formSaving()) {
+              <span class="spinner" aria-hidden="true"></span> Salvando…
+            } @else {
+              {{ editingId() ? 'Salvar cupom' : 'Criar cupom' }}
+            }
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (sortedCampaigns().length === 0) {
+      <section class="empty-coupons">
+        <svg class="empty-art" viewBox="0 0 220 130" fill="none" aria-hidden="true">
+          <path d="M28 42a10 10 0 0 1 10-10h144a10 10 0 0 1 10 10v14a14 14 0 0 0 0 28v14a10 10 0 0 1-10 10H38a10 10 0 0 1-10-10V84a14 14 0 0 0 0-28Z" fill="#f6efe1" stroke="#c6a56b" stroke-width="3" stroke-linejoin="round" />
+          <path d="M140 40v8M140 60v10M140 82v8" stroke="#24506b" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9" />
+          <path d="M52 58h58M52 76h40" stroke="#24506b" stroke-width="6" stroke-linecap="round" />
+          <path d="M28 122h164" stroke="#c6a56b" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+        </svg>
+        <h2>Nenhum cupom ainda</h2>
+        <p class="muted">
+          Crie uma campanha — um desconto, um brinde, uma cortesia — e ela
+          aparece na página pública do local com o selo “Tem cupom” na busca.
+          O cliente pega no celular e mostra o código ou o QR aqui no balcão.
+        </p>
+        <button type="button" class="btn btn-primary" (click)="openNew()">Criar o primeiro cupom</button>
+      </section>
+    } @else {
+      <section class="campaign-list" aria-label="Campanhas de cupom do local">
+        @for (campaign of sortedCampaigns(); track campaign.id) {
+          <article class="campaign-card" [class.is-dim]="campaign.status === 'expired' || campaign.status === 'paused'">
+            <div class="campaign-head">
+              <div class="campaign-title">
+                <h2>{{ campaign.title }}</h2>
+                @if (campaign.description) {
+                  <p class="muted small campaign-description">{{ campaign.description }}</p>
+                }
+                <p class="muted small campaign-dates">
+                  @if (campaign.startsAt) {
+                    De {{ dateTimeLabel(campaign.startsAt) }} até {{ dateTimeLabel(campaign.endsAt) }}
+                  } @else {
+                    Vale até {{ dateTimeLabel(campaign.endsAt) }}
+                  }
+                </p>
+              </div>
+              <span class="campaign-chips">
+                @if (rewardLabel(campaign); as reward) {
+                  <span class="status-chip is-reward">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-4 5.6-.8Z" /></svg>
+                    {{ reward }}
+                  </span>
+                }
+                <span class="status-chip" [class]="statusClass(campaign)">{{ statusLabel(campaign) }}</span>
+              </span>
+            </div>
+
+            <dl class="campaign-counters">
+              <div><dt>Pegos</dt><dd>{{ campaign.claimedCount }}</dd></div>
+              <div><dt>Usados</dt><dd>{{ campaign.redeemedCount }}</dd></div>
+              <div>
+                <dt>Restantes</dt>
+                <dd>
+                  @if (campaign.remainingCount !== null) {
+                    {{ campaign.remainingCount }}
+                  } @else {
+                    Sem limite
+                  }
+                </dd>
+              </div>
+              @if (campaign.usageLimit !== null) {
+                <div><dt>Limite</dt><dd>{{ campaign.usageLimit }}</dd></div>
+              }
+            </dl>
+
+            @if (claimedPercent(campaign) !== null) {
+              <div
+                class="claimed-bar"
+                role="progressbar"
+                aria-label="Cupons pegos do limite"
+                [attr.aria-valuenow]="claimedPercent(campaign)"
+                aria-valuemin="0"
+                aria-valuemax="100">
+                <span [style.width.%]="claimedPercent(campaign)"></span>
+              </div>
+            }
+
+            <div class="campaign-actions">
+              <button
+                type="button"
+                class="quick-toggle"
+                [class.is-on]="campaign.isActive"
+                [attr.aria-pressed]="campaign.isActive"
+                [attr.aria-label]="(campaign.isActive ? 'Pausar ' : 'Ativar ') + campaign.title"
+                [disabled]="isBusy('campaign:' + campaign.id) || campaign.status === 'expired'"
+                (click)="toggleActive(campaign)">
+                <span class="toggle-dot" aria-hidden="true"></span>
+                {{ campaign.isActive ? 'Ativa · pausar' : 'Pausada · ativar' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-small" (click)="openEdit(campaign)">Editar</button>
+              <button type="button" class="btn btn-ghost btn-small btn-danger-text" (click)="askDelete(campaign.id)">Excluir</button>
+            </div>
+
+            @if (confirmDeleteId() === campaign.id) {
+              <div class="confirm-bar" role="alert">
+                <span>Excluir “{{ campaign.title }}”? Não tem volta.</span>
+                <button type="button" class="btn btn-danger" [disabled]="isBusy('campaign:' + campaign.id)" (click)="deleteCampaign(campaign)">
+                  {{ isBusy('campaign:' + campaign.id) ? 'Excluindo…' : 'Sim, excluir' }}
+                </button>
+                <button type="button" class="btn btn-ghost" (click)="cancelDelete()">Cancelar</button>
+              </div>
+            }
+          </article>
+        }
+      </section>
+    }
+  }
+</main>

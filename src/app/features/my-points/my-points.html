@@ -1,0 +1,193 @@
+<main class="page my-points-page">
+  <div class="page-head">
+    <p class="eyebrow">Minha conta</p>
+    <h1>Meus pontos</h1>
+    <p class="muted">
+      Pontos de fidelidade da Maré: use cupons vinculados à sua conta,
+      junte pontos e troque por recompensas nos locais.
+    </p>
+  </div>
+
+  @if (state() === 'loading') {
+    <div class="points-skeletons" aria-label="Carregando seus pontos" aria-busy="true">
+      <div class="skeleton skeleton-balance"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h2>Algo deu errado</h2>
+      <p class="muted">{{ error() }}</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+    </section>
+  } @else {
+    @if (exchanged(); as claimed) {
+      <section class="exchanged" role="status" aria-label="Recompensa trocada">
+        <app-coupon-qr [code]="claimed.code" [size]="132" />
+        <div class="exchanged-body">
+          <p class="exchanged-status">
+            @if (claimed.alreadyClaimed) {
+              Você já tinha trocado esta recompensa — o código é este, em
+              <a routerLink="/meus-cupons">Meus cupons</a>
+            } @else {
+              Recompensa trocada e salva em <a routerLink="/meus-cupons">Meus cupons</a>
+            }
+          </p>
+          <p class="exchanged-title">{{ claimed.title }} · {{ claimed.placeName }}</p>
+          <p class="coupon-code">{{ claimed.code }}</p>
+          <p class="muted small">Mostre o QR ou o código no local para usar.</p>
+          <button type="button" class="btn btn-ghost btn-small" (click)="copyCode(claimed.code)">
+            {{ copiedCode() === claimed.code ? 'Código copiado' : 'Copiar código' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <section class="balance-card" aria-label="Seu saldo de pontos">
+      <div class="balance-main">
+        <span class="balance-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="starPath" /></svg>
+        </span>
+        <div>
+          <p class="balance-value">{{ format(balance()) }}</p>
+          <p class="balance-label">{{ balance() === 1 ? 'ponto na sua conta' : 'pontos na sua conta' }}</p>
+        </div>
+      </div>
+
+      @if (cheapestReward(); as cheapest) {
+        <div class="balance-progress">
+          <div
+            class="progress-bar"
+            role="progressbar"
+            [attr.aria-label]="'Progresso até a recompensa mais barata: ' + cheapest.title"
+            [attr.aria-valuenow]="progressPercent()"
+            aria-valuemin="0"
+            aria-valuemax="100">
+            <span [style.width.%]="progressPercent()"></span>
+          </div>
+          <p class="progress-text" role="status">
+            @if (missingForCheapest() > 0) {
+              Faltam <strong>{{ label(missingForCheapest()) }}</strong> para a recompensa
+              mais barata: <strong>{{ cheapest.title }}</strong>
+              ({{ label(cheapest.pointsCost) }}) em {{ cheapest.placeName }}.
+            } @else {
+              Você já pode trocar: <strong>{{ cheapest.title }}</strong>
+              custa {{ label(cheapest.pointsCost) }} em {{ cheapest.placeName }}.
+            }
+          </p>
+        </div>
+      } @else {
+        <p class="progress-text muted">
+          Nenhuma recompensa disponível para trocar agora — quando um local
+          publicar uma, ela aparece aqui.
+        </p>
+      }
+
+      <p class="points-how muted small">
+        Você ganha 10 pontos quando usa um cupom vinculado à sua conta.
+        Cupom pego sem conta não gera pontos.
+      </p>
+    </section>
+
+    <section class="points-section" aria-labelledby="recompensas-titulo">
+      <h2 id="recompensas-titulo">Recompensas para trocar</h2>
+      @if (rewards().length === 0) {
+        <p class="muted empty-note">
+          Ainda não há recompensas no ar. Continue usando cupons da sua
+          conta para juntar pontos — a troca aparece aqui assim que um
+          local publicar uma recompensa.
+        </p>
+      } @else {
+        <div class="reward-grid">
+          @for (reward of rewards(); track reward.campaignId) {
+            <article class="reward-card">
+              <div class="reward-top">
+                <h3>{{ reward.title }}</h3>
+                <span class="reward-cost">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="starPath" /></svg>
+                  {{ label(reward.pointsCost) }}
+                </span>
+              </div>
+              @if (reward.description) {
+                <p class="muted reward-description">{{ reward.description }}</p>
+              }
+              <p class="reward-meta">
+                <span>
+                  Em <a [routerLink]="['/local', reward.placeId]">{{ reward.placeName }}</a>
+                </span>
+                <span>Válido até <strong>{{ validityLabel(reward) }}</strong></span>
+                @if (reward.remaining !== null) {
+                  <span class="reward-remaining">
+                    {{ reward.remaining === 1 ? 'Resta 1' : 'Restam ' + format(reward.remaining) }}
+                  </span>
+                }
+              </p>
+              @if (missingFor(reward) > 0) {
+                <button type="button" class="btn btn-ghost btn-exchange" disabled>
+                  Faltam {{ label(missingFor(reward)) }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn-primary btn-exchange"
+                  [disabled]="isExchanging(reward.campaignId)"
+                  (click)="exchange(reward)">
+                  @if (isExchanging(reward.campaignId)) {
+                    <span class="spinner" aria-hidden="true"></span> Trocando…
+                  } @else {
+                    Trocar por {{ label(reward.pointsCost) }}
+                  }
+                </button>
+              }
+              @if (exchangeError(reward.campaignId); as message) {
+                <p class="field-error" role="alert">{{ message }}</p>
+              }
+            </article>
+          }
+        </div>
+        <p class="muted small points-note">
+          Recompensa trocada e não usada até o fim da validade não devolve os pontos.
+        </p>
+      }
+    </section>
+
+    <section class="points-section" aria-labelledby="historico-titulo">
+      <h2 id="historico-titulo">Histórico</h2>
+      @if (transactions().length === 0) {
+        <p class="muted empty-note">
+          Nenhum movimento ainda. Pegue um cupom logado na sua conta e use
+          no local: ao validar no balcão, os 10 pontos caem aqui.
+        </p>
+      } @else {
+        <ul class="transaction-list">
+          @for (transaction of transactions(); track transaction.id) {
+            <li class="transaction">
+              <span
+                class="transaction-icon"
+                [class.is-earn]="transaction.type === 'earn'"
+                [class.is-spend]="transaction.type === 'spend'"
+                aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="starPath" /></svg>
+              </span>
+              <span class="transaction-main">
+                <span class="transaction-description">{{ transaction.description }}</span>
+                <span class="transaction-meta muted small">
+                  {{ transactionDateLabel(transaction) }}
+                  @if (transaction.placeName) {
+                    · {{ transaction.placeName }}
+                  }
+                </span>
+              </span>
+              <strong
+                class="transaction-points"
+                [class.is-earn]="transaction.type === 'earn'"
+                [class.is-spend]="transaction.type === 'spend'">
+                {{ transactionPointsLabel(transaction) }}
+              </strong>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</main>

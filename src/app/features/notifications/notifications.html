@@ -1,0 +1,130 @@
+<main class="page notifications-page">
+  <div class="page-head">
+    <p class="eyebrow">Minha conta</p>
+    <h1>Avisos</h1>
+    <p class="muted">
+      Cupons e eventos nos seus favoritos, movimento e vagas, pontos ganhos, reservas e decisões da sua conta — tudo num lugar só.
+      Toque num aviso para abrir e marcar como lido.
+      <a routerLink="/conta">Escolher quais avisos receber</a>
+    </p>
+  </div>
+
+  @if (actionError()) {
+    <p class="alert alert-error" role="alert">{{ actionError() }}</p>
+  }
+
+  @if (state() === 'loading') {
+    <div class="notice-list" aria-label="Carregando avisos">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h2>Algo deu errado</h2>
+      <p class="muted">{{ error() }}</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+    </section>
+  } @else if (items().length === 0) {
+    <section class="empty">
+      <span class="empty-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8.5a6 6 0 0 1 12 0c0 5 1.5 6.5 1.5 6.5h-15S6 13.5 6 8.5" /><path d="M10.3 19a2 2 0 0 0 3.4 0" /></svg>
+      </span>
+      <h2>Nenhum aviso por aqui...</h2>
+      <p class="muted">
+        Quando surgir um cupom ou um evento num favorito seu, um local ficar tranquilo, abrir vaga
+        ou sair uma decisão da sua conta, o aviso aparece aqui. Favorite os locais que você gosta
+        para não perder nada.
+      </p>
+      <a class="btn btn-primary" routerLink="/">Buscar locais perto de você</a>
+    </section>
+  } @else {
+    @if (unreadInList() > 0) {
+      <div class="list-actions">
+        <p class="muted small" role="status">
+          {{ unreadInList() }}
+          {{ unreadInList() === 1 ? 'aviso não lido' : 'avisos não lidos' }}
+        </p>
+        <button
+          type="button"
+          class="btn btn-secondary btn-small"
+          [disabled]="markingAll()"
+          (click)="markAllRead()">
+          @if (markingAll()) {
+            <span class="spinner" aria-hidden="true"></span> Marcando…
+          } @else {
+            Marcar todos como lidos
+          }
+        </button>
+      </div>
+    }
+
+    <section class="notice-list" aria-label="Seus avisos">
+      @for (item of items(); track item.id) {
+        <button
+          type="button"
+          class="notice"
+          [class.is-unread]="!item.isRead"
+          [attr.aria-label]="
+            (item.isRead ? '' : 'Não lido. ') + item.title + '. ' + timeLabel(item.createdAtUtc)
+          "
+          (click)="open(item)">
+          <span
+            class="notice-icon"
+            [class.is-coupons]="item.category === 'coupons' && !isAlert(item)"
+            [class.is-movement]="item.category === 'movement' && !isAlert(item)"
+            [class.is-decisions]="item.category === 'decisions' && !isAlert(item)"
+            [class.is-events]="item.category === 'events' && !isAlert(item)"
+            [class.is-points]="item.category === 'points' && !isAlert(item)"
+            [class.is-reservations]="item.category === 'reservations' && !isAlert(item)"
+            [class.is-alert]="isAlert(item)"
+            aria-hidden="true">
+            @switch (item.category) {
+              @case ('coupons') {
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z" /><path d="M13 5v2M13 11v2M13 17v2" stroke-dasharray="0.1 3.4" /></svg>
+              }
+              @case ('events') {
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M8 3v4M16 3v4" /><path d="m10.8 13.2 3.4 1.8-3.4 1.8Z" /></svg>
+              }
+              @case ('points') {
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-4 5.6-.8Z" /></svg>
+              }
+              @case ('reservations') {
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M4 10h16" /><path d="M8 3v4M16 3v4" /><path d="m9.2 15.4 2 2 3.6-3.8" /></svg>
+              }
+              @case ('movement') {
+                @if (item.type === 'spotsAvailable') {
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M9.5 17V7.5h3.4a3.1 3.1 0 0 1 0 6.2H9.5" /></svg>
+                } @else {
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4" /><path d="M2.5 15.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4" opacity="0.55" /></svg>
+                }
+              }
+              @default {
+                @if (isAlert(item)) {
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v4.5" /><path d="M12 16h.01" /></svg>
+                } @else {
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="m8.5 12.3 2.4 2.4 4.6-5" /></svg>
+                }
+              }
+            }
+          </span>
+          <span class="notice-main">
+            <span class="notice-top">
+              <strong class="notice-title">{{ item.title }}</strong>
+              @if (!item.isRead) {
+                <span class="unread-dot" aria-hidden="true"></span>
+              }
+            </span>
+            @if (item.body) {
+              <span class="notice-body">{{ item.body }}</span>
+            }
+            <span class="notice-meta">
+              <span class="notice-category">{{ categoryLabel(item) }}</span>
+              <span [title]="fullDateLabel(item.createdAtUtc)">{{ timeLabel(item.createdAtUtc) }}</span>
+            </span>
+          </span>
+        </button>
+      }
+    </section>
+  }
+</main>

@@ -1,0 +1,511 @@
+/* Topbar azul-marinho do Claudio, com linha inferior champanhe.
+   Desktop: links do dono na barra. Mobile (<= 860px): marca + avatar +
+   hambúrguer, com painel de menu abaixo da barra — nada estoura a largura
+   nem fica escondido atrás do header (ele é sticky e o painel empurra a
+   partir dele, sobre o conteúdo, só enquanto aberto). */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.72rem max(1.25rem, calc((100vw - 1120px) / 2));
+  background: rgb(19 40 58 / 0.97);
+  color: #fff;
+  border-bottom: 1px solid rgb(198 165 107 / 0.45);
+  box-shadow: 0 4px 16px rgb(19 40 58 / 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.topbar .brand {
+  color: #fff;
+  flex: none;
+  min-width: 0;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+/* botões sobre o fundo escuro */
+.topbar .btn-ghost {
+  color: #fff;
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.22);
+}
+
+.topbar .btn-ghost:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.35);
+  box-shadow: none;
+}
+
+.btn-nav,
+.btn-logout {
+  min-height: 38px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.topbar .btn-nav.is-active {
+  background: rgb(198 165 107 / 0.16);
+  border-color: rgb(198 165 107 / 0.55);
+  color: #f3e7cf;
+}
+
+/* Favoritos no header (para todos, com ou sem login) + badge de contagem. */
+.btn-favorites {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.favorites-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--primary-dark);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sino de avisos (só logado): ícone + badge de não lidos no canto. */
+.btn-bell {
+  position: relative;
+  width: 42px;
+  min-height: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.btn-bell .bell-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  font-size: 0.72rem;
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0.85rem 0.25rem 0.25rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  min-width: 0;
+}
+
+.user-avatar {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(198 165 107 / 0.18);
+  border: 1px solid rgb(198 165 107 / 0.5);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.user-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 32vw;
+  color: #d9e2e9;
+}
+
+/* Desktop estreito logado (Favoritos + links do dono + chip): o nome
+   do usuário sai e fica só o avatar, para a barra não estourar. */
+@media (max-width: 1100px) {
+  .topbar-actions .user-name {
+    display: none;
+  }
+
+  .topbar-actions .user-chip {
+    padding: 0.25rem;
+  }
+}
+
+/* Desktop estreito logado (Favoritos + Cupons + links do dono + chip +
+   Sair): Favoritos/Cupons viram só ícone + badge para a barra caber. */
+@media (min-width: 861px) and (max-width: 1080px) {
+  .topbar-actions .nav-label {
+    display: none;
+  }
+
+  .btn-nav,
+  .btn-logout {
+    padding: 0.45rem 0.75rem;
+  }
+}
+
+/* Ações e painel só do mobile; no desktop nem aparecem. */
+.topbar-mobile-actions,
+.topbar-menu {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .topbar {
+    padding-inline: 1rem;
+    gap: 0.6rem;
+  }
+
+  /* Logado: os links saem da barra e vão para o painel do hambúrguer.
+     Deslogado: Favoritos/Cupons/Entrar continuam visíveis. */
+  .topbar-actions.is-authenticated {
+    display: none;
+  }
+
+  /* Criar conta no mobile fica a um toque dentro do Entrar. */
+  .btn-register {
+    display: none;
+  }
+
+  .topbar-mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+    margin-left: auto;
+  }
+
+  .user-chip-compact {
+    padding: 0.25rem;
+  }
+
+  /* Ícones de favoritos/cupons ao lado do hambúrguer (logado, mobile). */
+  .btn-favorites-mobile,
+  .btn-menu {
+    width: 42px;
+    min-height: 42px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+  }
+
+  .btn-favorites-mobile {
+    position: relative;
+  }
+
+  .btn-favorites-mobile .favorites-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    font-size: 0.72rem;
+  }
+
+  .topbar .btn-favorites-mobile.is-active {
+    background: rgb(198 165 107 / 0.16);
+    border-color: rgb(198 165 107 / 0.55);
+    color: #f3e7cf;
+  }
+
+  .btn-nav {
+    padding: 0.45rem 0.8rem;
+  }
+
+  .topbar-actions {
+    gap: 0.4rem;
+    margin-left: auto;
+  }
+
+  /* Tela bem estreita deslogado: Favoritos e Cupons viram só ícone +
+     badge, para caber ao lado de "Entrar" sem estourar a barra. */
+  @media (max-width: 560px) {
+    .btn-favorites .nav-label {
+      display: none;
+    }
+  }
+
+  /* Celular estreito logado: sino + Favoritos + Cupons + avatar +
+     hambúrguer apertam um pouco (alvo continua >= 40px). */
+  @media (max-width: 480px) {
+    .topbar-mobile-actions {
+      gap: 0.35rem;
+    }
+
+    .btn-favorites-mobile,
+    .btn-menu {
+      width: 40px;
+      min-height: 40px;
+    }
+  }
+
+  /* Tela bem estreita logado: o avatar sai da barra (ele continua no
+     painel do menu) para sino + Favoritos + Cupons + hambúrguer caberem. */
+  @media (max-width: 380px) {
+    .user-chip-compact {
+      display: none;
+    }
+  }
+
+  /* Painel do menu: abaixo da barra, largura total, sobre o conteúdo. */
+  .topbar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 0.6rem 1rem 0.9rem;
+    background: rgb(19 40 58 / 0.98);
+    border-bottom: 1px solid rgb(198 165 107 / 0.45);
+    box-shadow: 0 18px 32px rgb(19 40 58 / 0.28);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .topbar-menu-user {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0.2rem 0 0.55rem;
+    padding: 0.35rem 0.4rem 0.75rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  }
+
+  .topbar-menu-user-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  .topbar-menu-user-text strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-menu-user-text span {
+    color: #b9c7d2;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-menu-link {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    min-height: 46px;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .topbar-menu-link:hover,
+  .topbar-menu-link:focus-visible {
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  .topbar-menu-link.is-active {
+    background: rgb(198 165 107 / 0.16);
+    border-color: rgb(198 165 107 / 0.5);
+    color: #f3e7cf;
+  }
+
+  .topbar-menu-logout {
+    color: #f0c9cc;
+  }
+}
+
+/* ---------- menu da conta (desktop) ---------- */
+
+.user-menu-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.user-chip-button {
+  font: inherit;
+  color: #d9e2e9;
+  cursor: pointer;
+  min-height: 38px;
+}
+
+.user-chip-button:hover {
+  background: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.3);
+}
+
+.user-chip-caret {
+  flex: none;
+  color: var(--accent);
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  right: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: min(270px, calc(100vw - 2rem));
+  padding: 0.55rem;
+  border: 1px solid rgb(198 165 107 / 0.45);
+  border-radius: var(--radius);
+  background: rgb(19 40 58 / 0.98);
+  box-shadow: 0 18px 40px rgb(19 40 58 / 0.35);
+  animation: page-in 0.22s var(--ease-out) both;
+}
+
+.account-menu-user {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 0.35rem;
+  padding: 0.35rem 0.6rem 0.65rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.account-menu-user strong,
+.account-menu-user span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-menu-user span {
+  color: #b9c7d2;
+  font-size: 0.85rem;
+}
+
+.account-menu-link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-menu-link:hover,
+.account-menu-link:focus-visible {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.account-menu-link.is-active {
+  background: rgb(198 165 107 / 0.16);
+  border-color: rgb(198 165 107 / 0.5);
+  color: #f3e7cf;
+}
+
+.account-menu-logout {
+  color: #f0c9cc;
+}
+
+/* ---------- aviso de sincronização da conta ---------- */
+
+.sync-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  padding: 0.6rem max(1.25rem, calc((100vw - 1120px) / 2));
+  background: var(--accent-soft);
+  border-bottom: 1px solid #e4d4b2;
+  color: #5a4520;
+  font-size: 0.92rem;
+}
+
+.sync-banner p {
+  flex: 1;
+  min-width: 220px;
+  margin: 0;
+}
+
+.btn-sync-retry {
+  min-height: 34px;
+  padding: 0.32rem 0.8rem;
+  font-size: 0.86rem;
+}
+
+.btn-sync-dismiss {
+  min-height: 34px;
+  width: 34px;
+  padding: 0;
+  background: transparent;
+  border-color: #e4d4b2;
+  color: #5a4520;
+}
+
+/* ---------- rodapé discreto ---------- */
+
+.app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1.2rem;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.1rem 1.25rem 1.6rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.app-footer nav {
+  display: flex;
+  gap: 1.1rem;
+}
+
+.app-footer a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-footer a:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,26 @@
+# Cloudflare Pages — fallback de SPA (F5 em /meus-pontos, /metricas,
+# /local/<id> etc. entregando o index.html).
+#
+# Este arquivo NÃO tem nenhuma regra de propósito: na Cloudflare Pages
+# o fallback de SPA já é embutido. Se a Pages não encontra um arquivo
+# estático nem um 404.html, ela entrega o index.html da raiz com 200 e
+# quem resolve a rota é o Angular. (Docs: "Serving Pages" >
+# "Single-page application (SPA) rendering".)
+#
+# NÃO copie para cá a regra clássica do Netlify
+#   /*    /index.html    200
+# Na Pages ela é detectada como loop infinito e ignorada; e uma regra
+# /* que "funcione" (ex.: /* / 200) ganha dos arquivos reais e passa a
+# entregar HTML no lugar dos JS/CSS e do service worker.
+#
+# O que mantém o fallback funcionando:
+# - NÃO criar um 404.html na raiz do build (public/404.html): um
+#   404.html no topo desliga o fallback embutido e o F5 em rota do app
+#   vira 404 de verdade.
+# - Arquivos reais (JS/CSS com hash, manifest, ícones, ngsw-worker.js)
+#   continuam sendo servidos direto, sem passar por regra nenhuma.
+#
+# Este arquivo existe para deixar isso registrado no lugar onde
+# qualquer pessoa procuraria a regra — e para ninguém "consertar"
+# adicionando o catch-all. Ele sai no build (public/ -> raiz da saída)
+# e a Pages o lê sem servir como arquivo.

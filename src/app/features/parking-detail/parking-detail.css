@@ -1,0 +1,292 @@
+/* Página pública compartilhável do local — mesmo tema claro. */
+
+.detail-page {
+  max-width: 880px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skeleton-detail {
+  height: 520px;
+}
+
+.state-card {
+  padding: 2.2rem 1.4rem;
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.state-card h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.45rem;
+}
+
+.state-card p {
+  margin: 0 auto 1.1rem;
+  max-width: 46ch;
+}
+
+.detail-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: page-in 0.35s var(--ease-out) both;
+}
+
+.detail-photo {
+  aspect-ratio: 16 / 7;
+}
+
+.detail-body {
+  padding: 1.35rem 1.4rem 1.5rem;
+}
+
+.detail-body h1 {
+  margin: 0 0 0.25rem;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.detail-address {
+  margin: 0 0 0.8rem;
+}
+
+.detail-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.85rem;
+}
+
+.detail-spots {
+  margin: 0 0 1rem;
+  font-weight: 700;
+  color: var(--success);
+}
+
+.detail-spots.is-full {
+  color: var(--danger);
+}
+
+.detail-spots .muted {
+  font-weight: 400;
+}
+
+.price-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 1.1rem;
+}
+
+.price-grid div {
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.price-grid dt {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.price-grid dd {
+  margin: 0.1rem 0 0;
+  font-weight: 700;
+  color: var(--primary-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+}
+
+.share-label {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--text-2);
+  margin-right: 0.2rem;
+}
+
+.link-copied {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--success);
+}
+
+.detail-grid {
+  display: grid;
+  gap: 1.4rem;
+}
+
+.detail-section h2 {
+  margin: 0 0 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.map-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.detail-map {
+  height: 260px;
+  width: 100%;
+  z-index: 0;
+}
+
+.week-hours {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.week-hours li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--surface);
+}
+
+.week-hours li + li {
+  border-top: 1px solid var(--border);
+}
+
+.week-hours li.is-today {
+  background: var(--accent-soft);
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.today-tag {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--primary-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.week-hours-label {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.is-today .week-hours-label {
+  color: var(--primary-dark);
+}
+
+@media (min-width: 760px) {
+  .detail-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+    align-items: start;
+  }
+
+  .detail-map {
+    height: 320px;
+  }
+}
+
+@media (max-width: 480px) {
+  .detail-body {
+    padding: 1.1rem 1rem 1.25rem;
+  }
+
+  .detail-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* comodidades do detalhe (respiro ajustado pelo Claudio — preservar) */
+.detail-amenities { margin-top: 1.2rem; margin-bottom: 0.82rem; }
+
+.detail-amenities h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.detail-rating {
+  margin: 0 0 0.8rem;
+}
+
+/* descrição, tags, faixa de preço e movimento (quiosque/bar) */
+.detail-description {
+  margin: 0 0 0.85rem;
+  color: var(--text-2);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.detail-tags {
+  margin-bottom: 0.95rem;
+}
+
+.detail-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.detail-price-level {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.detail-price-level strong {
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  color: var(--primary);
+}
+
+.detail-type-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.55rem;
+}

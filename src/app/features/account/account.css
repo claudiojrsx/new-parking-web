@@ -1,0 +1,240 @@
+/* Página da conta — mesmo tema claro e escala aprovada. */
+
+.account-page {
+  max-width: 860px;
+}
+
+.page-head {
+  margin-bottom: 1.4rem;
+}
+
+.page-head h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.65rem, 3.4vw, 2.15rem);
+  font-weight: 700;
+}
+
+.page-head p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.page-head .alert {
+  margin-top: 0.9rem;
+}
+
+.shortcut-grid {
+  display: grid;
+  gap: 0.8rem;
+  margin-bottom: 1.2rem;
+}
+
+@media (min-width: 640px) {
+  .shortcut-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 980px) {
+  .shortcut-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.shortcut {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.shortcut:hover {
+  border-color: #e4d4b2;
+  box-shadow: var(--shadow-hover);
+}
+
+.shortcut strong {
+  color: var(--primary-dark);
+  font-size: 1.02rem;
+}
+
+.account-card {
+  padding: 1.25rem 1.3rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.account-card h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.account-card > p {
+  margin-top: 0;
+  max-width: 62ch;
+}
+
+.account-card form {
+  max-width: 440px;
+}
+
+.check-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  font-size: 0.94rem;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.check-field input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 0.15rem;
+  accent-color: var(--primary);
+}
+
+.danger-card {
+  border-color: var(--danger-border);
+  background: linear-gradient(180deg, var(--danger-soft), var(--surface) 45%);
+}
+
+.danger-card h2 {
+  color: var(--danger);
+}
+
+.owner-card {
+  border-color: #e4d4b2;
+  background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%);
+}
+
+.owner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.owner-head h2 {
+  margin: 0;
+}
+
+.owner-admin-badge {
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--accent-soft);
+  border: 1px solid #e4d4b2;
+  color: var(--accent-ink);
+}
+
+.owner-sent-at {
+  margin: 0.8rem 0 0;
+}
+
+.owner-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+/* Preferências de avisos: linhas com interruptor (checkbox estilizado). */
+.pref-list {
+  display: grid;
+  max-width: 560px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 56px;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.pref-row:first-child {
+  border-top: none;
+}
+
+.pref-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.pref-text strong {
+  color: var(--primary-dark);
+}
+
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 48px;
+  height: 28px;
+  flex: none;
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  position: relative;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 3px rgb(19 40 58 / 0.18);
+  transition: transform 0.18s ease;
+}
+
+.switch:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.switch:checked::after {
+  transform: translateX(20px);
+  border-color: transparent;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.switch:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}

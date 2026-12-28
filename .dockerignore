@@ -1,0 +1,7 @@
+# Fora do contexto de build da imagem de produção.
+node_modules
+dist
+.angular
+.git
+.vscode
+*.log

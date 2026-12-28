@@ -1,0 +1,113 @@
+/* Seção Cupons do detalhe público — mesmo tema claro, escala aprovada. */
+
+.coupon-section { margin-top: 1.6rem; }
+
+.coupon-head {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 0.4rem 0.8rem; margin-bottom: 0.75rem;
+}
+.coupon-head h2 {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  margin: 0; font-size: 1.12rem; font-weight: 700;
+}
+.coupon-head h2 svg { color: var(--accent-ink); }
+
+.skeleton-coupon { height: 120px; }
+.coupon-error p { margin: 0 0 0.7rem; }
+
+.owner-note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem;
+  padding: 0.8rem 0.95rem; margin: 0 0 0.9rem;
+  border: 1px solid #d7e3eb; border-radius: var(--radius-sm);
+  background: var(--primary-soft); color: var(--text-2); font-size: 0.92rem;
+}
+.owner-note span { margin-right: auto; }
+.btn-small { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.86rem; }
+
+.coupon-grid { display: grid; gap: 0.8rem; }
+@media (min-width: 640px) {
+  .coupon-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+
+.coupon-card {
+  padding: 1rem 1.1rem 1.05rem;
+  border: 1px solid #e4d4b2; border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%);
+  box-shadow: var(--shadow);
+}
+.coupon-card.is-exhausted, .coupon-card.is-dim {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+.coupon-card.is-dim h3, .coupon-card.is-dim .coupon-description { opacity: 0.72; }
+
+.coupon-card-top {
+  display: flex; align-items: flex-start; gap: 0.6rem;
+}
+.coupon-card-top h3 {
+  flex: 1; min-width: 0; margin: 0;
+  font-size: 1.05rem; overflow-wrap: anywhere;
+}
+.coupon-chips {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; flex: none;
+}
+.coupon-reward-cost {
+  display: inline-flex; align-items: center; gap: 0.32rem;
+  flex: none; padding: 0.22rem 0.7rem; border-radius: 999px;
+  font-size: 0.83rem; font-weight: 700; white-space: nowrap;
+  background: var(--accent); color: var(--primary-dark);
+  border: 1px solid #b08d4f; font-variant-numeric: tabular-nums;
+}
+.coupon-status {
+  flex: none; padding: 0.2rem 0.65rem; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 700; border: 1px solid;
+}
+.coupon-status.is-exhausted { background: var(--accent-soft); border-color: #e4d4b2; color: #5a4520; }
+.coupon-status.is-scheduled { background: var(--primary-soft); border-color: #d7e3eb; color: var(--primary); }
+.coupon-status.is-paused, .coupon-status.is-expired {
+  background: var(--surface); border-color: var(--border); color: var(--muted);
+}
+
+.coupon-description { margin: 0.35rem 0 0; overflow-wrap: anywhere; }
+
+.coupon-meta {
+  display: flex; flex-wrap: wrap; gap: 0.3rem 1rem;
+  margin: 0.65rem 0 0; font-size: 0.92rem; color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.coupon-remaining { font-weight: 700; color: var(--accent-ink); }
+.coupon-remaining.is-gone { color: var(--muted); }
+
+.btn-claim { margin-top: 0.85rem; width: 100%; }
+a.btn-claim { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.coupon-points-note { margin: 0.75rem 0 0; }
+.coupon-points-note a { font-weight: 700; }
+.coupon-soon { margin: 0.85rem 0 0; }
+.coupon-card .field-error { margin-top: 0.6rem; }
+
+/* cupom já pego: QR + código grande */
+.my-coupon {
+  display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center;
+  margin-top: 0.9rem; padding: 0.9rem;
+  border: 1px dashed #c6a56b; border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.my-coupon.is-used { border-color: var(--border-strong); background: var(--surface-2); }
+.my-coupon-body { flex: 1; min-width: 170px; }
+.my-coupon-status { margin: 0; font-weight: 700; color: var(--success); }
+.my-coupon.is-used .my-coupon-status { color: var(--muted); }
+.coupon-code {
+  margin: 0.3rem 0; font-size: 1.55rem; font-weight: 800;
+  letter-spacing: 0.08em; color: var(--primary-dark);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.my-coupon.is-used .coupon-code { color: var(--muted); text-decoration: line-through; }
+.my-coupon-body p { margin: 0 0 0.55rem; }
+.my-coupon-body .my-coupon-status { margin-bottom: 0; }
+
+.account-invite {
+  margin: 0 0 0.55rem; padding: 0.6rem 0.75rem;
+  border: 1px solid #e4d4b2; border-radius: var(--radius-sm);
+  background: var(--accent-soft); color: #5a4520; font-size: 0.9rem;
+}
+.account-invite a { font-weight: 700; }

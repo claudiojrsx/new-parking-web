@@ -1,0 +1,290 @@
+@if (showTopbar()) {
+  <header class="topbar">
+    <a class="brand" routerLink="/" aria-label="Maré — veja como a cidade está agora" (click)="closeMenu()">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4"/><path d="M2.5 15.2c2.4-2.5 4.8-2.5 7.2 0s4.8 2.5 7.2 0c1.5-1.6 3-2.1 4.6-1.4" opacity="0.55"/></svg></span>
+      <span>Maré<span class="brand-dot">.</span></span>
+    </a>
+
+    <!-- Desktop: links na barra. Mobile logado: viram o painel do hambúrguer. -->
+    <nav class="topbar-actions" [class.is-authenticated]="isAuthenticated()" aria-label="Navegação principal">
+      <a class="btn btn-ghost btn-nav btn-favorites" routerLink="/favoritos" routerLinkActive="is-active" aria-label="Favoritos">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z" /></svg>
+        <span class="nav-label">Favoritos</span>
+        @if (favoritesCount() > 0) {
+          <span class="favorites-badge" [attr.aria-label]="favoritesCount() + ' favoritos'">{{ favoritesCount() }}</span>
+        }
+      </a>
+      <a class="btn btn-ghost btn-nav btn-favorites" routerLink="/meus-cupons" routerLinkActive="is-active" aria-label="Meus cupons">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z" /><path d="M13 5v2M13 11v2M13 17v2" stroke-dasharray="0.1 3.4" /></svg>
+        <span class="nav-label">Cupons</span>
+        @if (couponsCount() > 0) {
+          <span class="favorites-badge" [attr.aria-label]="couponsCount() + ' cupons válidos'">{{ couponsCount() }}</span>
+        }
+      </a>
+      @if (isAuthenticated()) {
+        @if (showMyPlacesLink()) {
+          <a class="btn btn-ghost btn-nav" routerLink="/meus-locais" routerLinkActive="is-active">Meus locais</a>
+        }
+        @if (showOwnerToolsLinks()) {
+          <a class="btn btn-ghost btn-nav" routerLink="/metricas" routerLinkActive="is-active">Métricas</a>
+          <a class="btn btn-ghost btn-nav" routerLink="/avaliacoes" routerLinkActive="is-active">Avaliações</a>
+        }
+        @if (isAdmin()) {
+          <a class="btn btn-ghost btn-nav btn-admin" routerLink="/admin" routerLinkActive="is-active">
+            Administração
+            @if ((adminPendingCount() ?? 0) > 0) {
+              <span class="favorites-badge" [attr.aria-label]="adminPendingCount() + ' itens aguardando análise na administração'">{{ adminPendingCount() }}</span>
+            }
+          </a>
+        }
+        <a
+          class="btn btn-ghost btn-nav btn-bell"
+          routerLink="/avisos"
+          routerLinkActive="is-active"
+          title="Avisos"
+          [attr.aria-label]="notificationsLabel()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 12 0c0 5 1.5 6.5 1.5 6.5h-15S6 13.5 6 8.5" /><path d="M10.3 19a2 2 0 0 0 3.4 0" /></svg>
+          @if (notificationsBadge(); as badge) {
+            <span class="favorites-badge bell-badge" aria-hidden="true">{{ badge }}</span>
+          }
+        </a>
+        @if (user(); as currentUser) {
+          <div class="user-menu-wrap">
+            <button
+              #accountButton
+              type="button"
+              class="user-chip user-chip-button"
+              [title]="currentUser.email"
+              aria-haspopup="menu"
+              aria-controls="account-menu"
+              [attr.aria-expanded]="accountMenuOpen()"
+              (click)="toggleAccountMenu()">
+              <span class="user-avatar" aria-hidden="true">{{ currentUser.name.charAt(0) }}</span>
+              <span class="user-name">{{ currentUser.name }}</span>
+              <svg class="user-chip-caret" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            @if (accountMenuOpen()) {
+              <div id="account-menu" class="account-menu" role="menu" aria-label="Minha conta">
+                <p class="account-menu-user">
+                  <strong>{{ currentUser.name }}</strong>
+                  <span>{{ currentUser.email }}</span>
+                </p>
+                <a class="account-menu-link" role="menuitem" routerLink="/avisos" routerLinkActive="is-active" (click)="closeMenu()">Avisos
+                  @if (notificationsBadge(); as badge) { <span class="favorites-badge">{{ badge }}</span> }
+                </a>
+                <a class="account-menu-link" role="menuitem" routerLink="/meus-cupons" routerLinkActive="is-active" (click)="closeMenu()">Meus cupons
+                  @if (couponsCount() > 0) { <span class="favorites-badge">{{ couponsCount() }}</span> }
+                </a>
+                <a class="account-menu-link" role="menuitem" routerLink="/meus-pontos" routerLinkActive="is-active" (click)="closeMenu()">Meus pontos
+                  @if (pointsBalanceLabel(); as balance) { <span class="favorites-badge" [attr.aria-label]="balance + ' pontos'">{{ balance }}</span> }
+                </a>
+                <a class="account-menu-link" role="menuitem" routerLink="/favoritos" routerLinkActive="is-active" (click)="closeMenu()">Favoritos
+                  @if (favoritesCount() > 0) { <span class="favorites-badge">{{ favoritesCount() }}</span> }
+                </a>
+                <a class="account-menu-link" role="menuitem" routerLink="/minhas-reservas" routerLinkActive="is-active" (click)="closeMenu()">Minhas reservas</a>
+                <a class="account-menu-link" role="menuitem" routerLink="/minhas-avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Minhas avaliações</a>
+                @if (showMyPlacesLink()) {
+                  <a class="account-menu-link" role="menuitem" routerLink="/meus-locais" routerLinkActive="is-active" (click)="closeMenu()">Meus locais</a>
+                }
+                @if (isAdmin()) {
+                  <a class="account-menu-link" role="menuitem" routerLink="/admin" routerLinkActive="is-active" (click)="closeMenu()">Administração
+                    @if ((adminPendingCount() ?? 0) > 0) { <span class="favorites-badge">{{ adminPendingCount() }}</span> }
+                  </a>
+                }
+                <a class="account-menu-link" role="menuitem" routerLink="/conta" routerLinkActive="is-active" (click)="closeMenu()">Conta</a>
+                <button type="button" class="account-menu-link account-menu-logout" role="menuitem" (click)="logout()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <path d="m16 17 5-5-5-5" />
+                    <path d="M21 12H9" />
+                  </svg>
+                  Sair
+                </button>
+              </div>
+            }
+          </div>
+        }
+      } @else {
+        <a class="btn btn-ghost btn-nav" routerLink="/login">Entrar</a>
+        <a class="btn btn-ghost btn-nav btn-register" routerLink="/register">Criar conta</a>
+      }
+    </nav>
+
+    @if (isAuthenticated()) {
+      <div class="topbar-mobile-actions">
+        <a
+          class="btn btn-ghost btn-favorites-mobile"
+          routerLink="/avisos"
+          routerLinkActive="is-active"
+          [attr.aria-label]="notificationsLabel()"
+          (click)="closeMenu()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 12 0c0 5 1.5 6.5 1.5 6.5h-15S6 13.5 6 8.5" /><path d="M10.3 19a2 2 0 0 0 3.4 0" /></svg>
+          @if (notificationsBadge(); as badge) {
+            <span class="favorites-badge" aria-hidden="true">{{ badge }}</span>
+          }
+        </a>
+        <a
+          class="btn btn-ghost btn-favorites-mobile"
+          routerLink="/favoritos"
+          routerLinkActive="is-active"
+          aria-label="Favoritos"
+          (click)="closeMenu()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z" /></svg>
+          @if (favoritesCount() > 0) {
+            <span class="favorites-badge">{{ favoritesCount() }}</span>
+          }
+        </a>
+        <a
+          class="btn btn-ghost btn-favorites-mobile"
+          routerLink="/meus-cupons"
+          routerLinkActive="is-active"
+          aria-label="Meus cupons"
+          (click)="closeMenu()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z" /><path d="M13 5v2M13 11v2M13 17v2" stroke-dasharray="0.1 3.4" /></svg>
+          @if (couponsCount() > 0) {
+            <span class="favorites-badge">{{ couponsCount() }}</span>
+          }
+        </a>
+        @if (user(); as currentUser) {
+          <a class="user-chip user-chip-compact" routerLink="/conta" [title]="currentUser.email" aria-label="Minha conta" (click)="closeMenu()">
+            <span class="user-avatar" aria-hidden="true">{{ currentUser.name.charAt(0) }}</span>
+          </a>
+        }
+        <button
+          #menuButton
+          type="button"
+          class="btn btn-ghost btn-menu"
+          aria-label="Abrir menu"
+          aria-controls="topbar-menu"
+          [attr.aria-expanded]="menuOpen()"
+          (click)="toggleMenu()"
+        >
+          @if (menuOpen()) {
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+            </svg>
+          } @else {
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" />
+            </svg>
+          }
+        </button>
+      </div>
+
+      @if (menuOpen()) {
+        <nav id="topbar-menu" class="topbar-menu" aria-label="Menu da conta">
+          @if (user(); as currentUser) {
+            <p class="topbar-menu-user">
+              <span class="user-avatar" aria-hidden="true">{{ currentUser.name.charAt(0) }}</span>
+              <span class="topbar-menu-user-text">
+                <strong>{{ currentUser.name }}</strong>
+                <span>{{ currentUser.email }}</span>
+              </span>
+            </p>
+          }
+          <a class="topbar-menu-link" routerLink="/avisos" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 12 0c0 5 1.5 6.5 1.5 6.5h-15S6 13.5 6 8.5" /><path d="M10.3 19a2 2 0 0 0 3.4 0" /></svg>
+            Avisos
+            @if (notificationsBadge(); as badge) {
+              <span class="favorites-badge">{{ badge }}</span>
+            }
+          </a>
+          <a class="topbar-menu-link" routerLink="/favoritos" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z" /></svg>
+            Favoritos
+            @if (favoritesCount() > 0) {
+              <span class="favorites-badge">{{ favoritesCount() }}</span>
+            }
+          </a>
+          <a class="topbar-menu-link" routerLink="/meus-cupons" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z" /><path d="M13 5v2M13 11v2M13 17v2" stroke-dasharray="0.1 3.4" /></svg>
+            Meus cupons
+            @if (couponsCount() > 0) {
+              <span class="favorites-badge">{{ couponsCount() }}</span>
+            }
+          </a>
+          <a class="topbar-menu-link" routerLink="/meus-pontos" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-4 5.6-.8Z" /></svg>
+            Meus pontos
+            @if (pointsBalanceLabel(); as balance) {
+              <span class="favorites-badge" [attr.aria-label]="balance + ' pontos'">{{ balance }}</span>
+            }
+          </a>
+          <a class="topbar-menu-link" routerLink="/minhas-reservas" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M4 10h16" /><path d="M8 3v4M16 3v4" /><path d="m9.2 15.4 2 2 3.6-3.8" /></svg>
+            Minhas reservas
+          </a>
+          <a class="topbar-menu-link" routerLink="/minhas-avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Minhas avaliações</a>
+          @if (showMyPlacesLink()) {
+            <a class="topbar-menu-link" routerLink="/meus-locais" routerLinkActive="is-active" (click)="closeMenu()">Meus locais</a>
+          }
+          @if (showOwnerToolsLinks()) {
+            <a class="topbar-menu-link" routerLink="/metricas" routerLinkActive="is-active" (click)="closeMenu()">Métricas</a>
+            <a class="topbar-menu-link" routerLink="/avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Avaliações dos meus locais</a>
+          }
+          @if (isAdmin()) {
+            <a class="topbar-menu-link" routerLink="/admin" routerLinkActive="is-active" (click)="closeMenu()">
+              Administração
+              @if ((adminPendingCount() ?? 0) > 0) {
+                <span class="favorites-badge" [attr.aria-label]="adminPendingCount() + ' itens aguardando análise na administração'">{{ adminPendingCount() }}</span>
+              }
+            </a>
+          }
+          <a class="topbar-menu-link" routerLink="/conta" routerLinkActive="is-active" (click)="closeMenu()">Conta</a>
+          <button type="button" class="topbar-menu-link topbar-menu-logout" (click)="logout()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <path d="m16 17 5-5-5-5" />
+              <path d="M21 12H9" />
+            </svg>
+            Sair
+          </button>
+        </nav>
+      }
+    }
+  </header>
+
+  @if (routeNotice(); as notice) {
+    <div class="sync-banner" role="status">
+      <p>{{ notice }}</p>
+      <button type="button" class="btn btn-ghost btn-sync-dismiss" aria-label="Fechar aviso" (click)="dismissRouteNotice()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </div>
+  }
+
+  @if (syncNotice(); as notice) {
+    <div class="sync-banner" role="status">
+      <p>{{ notice }}</p>
+      <button type="button" class="btn btn-secondary btn-sync-retry" [disabled]="syncRetrying()" (click)="retrySync()">
+        @if (syncRetrying()) {
+          <span class="spinner" aria-hidden="true"></span> Tentando…
+        } @else {
+          Tentar de novo
+        }
+      </button>
+      <button type="button" class="btn btn-ghost btn-sync-dismiss" aria-label="Fechar aviso" (click)="dismissSyncNotice()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </div>
+  }
+}
+<router-outlet />
+@if (showTopbar()) {
+  <footer class="app-footer">
+    <span>Maré<span class="brand-dot">.</span> Veja como a cidade está agora.</span>
+    <nav aria-label="Rodapé">
+      <a routerLink="/privacidade">Privacidade</a>
+      @if (isAuthenticated()) {
+        <a routerLink="/conta">Minha conta</a>
+      } @else {
+        <a routerLink="/login">Entrar</a>
+      }
+    </nav>
+  </footer>
+}
+<app-pwa-prompts />

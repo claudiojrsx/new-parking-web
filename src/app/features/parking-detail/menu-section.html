@@ -1,0 +1,152 @@
+@if (state() === 'loading') {
+  <section class="menu-section" aria-label="Carregando cardápio" aria-busy="true">
+    <div class="menu-head">
+      <h2>Cardápio</h2>
+    </div>
+    <div class="skeleton skeleton-menu-chips" aria-hidden="true"></div>
+    <div class="skeleton skeleton-menu-item" aria-hidden="true"></div>
+    <div class="skeleton skeleton-menu-item" aria-hidden="true"></div>
+    <div class="skeleton skeleton-menu-item" aria-hidden="true"></div>
+  </section>
+} @else if (state() === 'error') {
+  <section class="menu-section menu-error" aria-label="Cardápio">
+    <div class="menu-head">
+      <h2>Cardápio</h2>
+    </div>
+    <p class="muted">Não foi possível carregar o cardápio agora.</p>
+    <button type="button" class="btn btn-ghost" (click)="retry()">Tentar de novo</button>
+  </section>
+} @else if (state() === 'ready') {
+  <section #menuSection class="menu-section" aria-label="Cardápio">
+    <div class="menu-head">
+      <h2>Cardápio</h2>
+      <span class="muted small">{{ totalItems() }} {{ totalItems() === 1 ? 'item' : 'itens' }}</span>
+    </div>
+
+    <div class="menu-search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" />
+      </svg>
+      <input
+        type="search"
+        placeholder="Buscar no cardápio…"
+        aria-label="Buscar no cardápio"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        [ngModelOptions]="{ standalone: true }"
+      />
+      @if (query()) {
+        <button type="button" class="menu-search-clear" aria-label="Limpar busca" (click)="clearQuery()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      }
+    </div>
+
+    @if (searching()) {
+      <p class="muted small menu-search-count" role="status">
+        @if (visibleCount() === 0) {
+          Nada encontrado para “{{ query().trim() }}”.
+        } @else {
+          {{ visibleCount() }} {{ visibleCount() === 1 ? 'item encontrado' : 'itens encontrados' }}
+        }
+      </p>
+    }
+
+    @if (visibleCategories().length > 0) {
+      <nav class="menu-chips" aria-label="Categorias do cardápio">
+        @if (!searching() && featuredItems().length > 0) {
+          <button
+            type="button"
+            class="menu-chip is-featured"
+            [class.is-active]="activeChip() === 'menu-featured'"
+            (click)="scrollTo('menu-featured')">
+            Destaques
+          </button>
+        }
+        @for (category of visibleCategories(); track category.id) {
+          <button
+            type="button"
+            class="menu-chip"
+            [class.is-active]="activeChip() === categoryAnchor(category.id)"
+            (click)="scrollTo(categoryAnchor(category.id))">
+            {{ category.name }}
+          </button>
+        }
+      </nav>
+    }
+
+    @if (!searching() && featuredItems().length > 0) {
+      <div id="menu-featured" class="menu-featured">
+        <h3>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45l-5.8 3.05L7.3 14.05 2.6 9.45l6.5-.95z" />
+          </svg>
+          Destaques da casa
+        </h3>
+        <ul class="menu-featured-grid">
+          @for (item of featuredItems(); track item.id) {
+            <li class="menu-item is-featured-card" [class.is-sold-out]="!item.isAvailable">
+              <app-menu-item-thumb class="menu-thumb is-large" [photoUrl]="item.photoUrl" [name]="item.name" />
+              <span class="menu-item-body">
+                <span class="menu-item-top">
+                  <span class="menu-item-name">{{ item.name }}</span>
+                  <span class="menu-price">{{ priceLabel(item) }}</span>
+                </span>
+                @if (item.description) {
+                  <span class="menu-item-desc muted">{{ item.description }}</span>
+                }
+                <span class="menu-badges">
+                  <span class="menu-badge is-featured">Destaque</span>
+                  @if (!item.isAvailable) {
+                    <span class="menu-badge is-sold-out">Esgotado</span>
+                  }
+                </span>
+              </span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @for (category of visibleCategories(); track category.id) {
+      <div class="menu-category" [id]="categoryAnchor(category.id)">
+        <h3>{{ category.name }}</h3>
+        <ul class="menu-items">
+          @for (item of category.items; track item.id) {
+            <li class="menu-item" [class.is-sold-out]="!item.isAvailable">
+              <app-menu-item-thumb class="menu-thumb" [photoUrl]="item.photoUrl" [name]="item.name" />
+              <span class="menu-item-body">
+                <span class="menu-item-top">
+                  <span class="menu-item-name">{{ item.name }}</span>
+                  <span class="menu-price">{{ priceLabel(item) }}</span>
+                </span>
+                @if (item.description) {
+                  <span class="menu-item-desc muted">{{ item.description }}</span>
+                }
+                @if (item.isFeatured || !item.isAvailable) {
+                  <span class="menu-badges">
+                    @if (item.isFeatured) {
+                      <span class="menu-badge is-featured">Destaque</span>
+                    }
+                    @if (!item.isAvailable) {
+                      <span class="menu-badge is-sold-out">Esgotado</span>
+                    }
+                  </span>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (searching() && visibleCategories().length === 0) {
+      <p class="menu-empty muted">
+        Tente outro nome — ou limpe a busca para ver o cardápio inteiro.
+        <button type="button" class="btn btn-ghost" (click)="clearQuery()">Limpar busca</button>
+      </p>
+    }
+  </section>
+}

@@ -1,0 +1,423 @@
+<main class="page menu-editor">
+  <a class="back" routerLink="/meus-locais">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+    </svg>
+    Meus locais
+  </a>
+
+  @if (feedback()) {
+    <p class="toast" role="status">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      <span>{{ feedback() }}</span>
+    </p>
+  }
+
+  @if (state() === 'loading') {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Cardápio</h1>
+      </div>
+    </div>
+    <section aria-label="Carregando cardápio" aria-busy="true">
+      <div class="skeleton skeleton-menu-head"></div>
+      <div class="skeleton skeleton-menu-card"></div>
+      <div class="skeleton skeleton-menu-card"></div>
+    </section>
+  } @else if (state() === 'not-found') {
+    <section class="state-card">
+      <h1>Local não encontrado</h1>
+      <p class="muted">Esse local não existe ou não é seu. Confira em Meus locais.</p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
+    </section>
+  } @else if (state() === 'parking') {
+    <section class="state-card">
+      <p class="eyebrow">Cardápio</p>
+      <h1>Cardápio é só para quiosques e bares</h1>
+      <p class="muted">
+        @if (lot(); as lot) {
+          “{{ lot.name }}” é um estacionamento, então não tem cardápio.
+        } @else {
+          Estacionamentos não têm cardápio.
+        }
+        Cadastre um quiosque de praia ou bar para montar o cardápio dele aqui.
+      </p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h1>Algo deu errado</h1>
+      <p class="muted">{{ error() }}</p>
+      <div class="state-actions">
+        <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+        <a class="btn btn-ghost" routerLink="/meus-locais">Meus locais</a>
+      </div>
+    </section>
+  } @else if (lot(); as lot) {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Cardápio</h1>
+        <p class="muted menu-subtitle">
+          <app-place-type-badge [type]="lot.type" />
+          <span>{{ lot.name }} · {{ typeLabel() }}</span>
+        </p>
+      </div>
+      <div class="head-actions">
+        <a class="btn btn-ghost" [routerLink]="['/local', lot.id]">Ver página pública</a>
+        @if (categories().length > 0) {
+          <button type="button" class="btn btn-primary" (click)="openNewItem()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Novo item
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (error()) {
+      <p class="alert alert-error" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    <section class="menu-summary" aria-label="Resumo do cardápio">
+      <span><strong>{{ categories().length }}</strong> {{ categories().length === 1 ? 'categoria' : 'categorias' }}</span>
+      <span><strong>{{ totalItems() }}</strong> {{ totalItems() === 1 ? 'item' : 'itens' }}</span>
+      <span><strong>{{ featuredCount() }}</strong> {{ featuredCount() === 1 ? 'destaque' : 'destaques' }}</span>
+      @if (soldOutCount() > 0) {
+        <span class="summary-sold-out"><strong>{{ soldOutCount() }}</strong> esgotado{{ soldOutCount() === 1 ? '' : 's' }}</span>
+      }
+      <span class="muted small summary-hint">Preço vazio ou 0 aparece como “Consultar” para o visitante.</span>
+    </section>
+
+    @if (formOpen()) {
+      <section #itemForm class="item-form" aria-label="Formulário do item">
+        <div class="item-form-head">
+          <h2>{{ editingItemId() ? 'Editar item' : 'Novo item' }}</h2>
+          <button type="button" class="btn btn-ghost" (click)="closeForm()">Fechar</button>
+        </div>
+
+        @if (formError()) {
+          <p class="alert alert-error" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+            </svg>
+            <span>{{ formError() }}</span>
+          </p>
+        }
+
+        <div class="item-form-grid">
+          <div class="item-form-main">
+            <label class="field">
+              <span>Nome do item *</span>
+              <input
+                type="text"
+                placeholder="Ex.: Porção de fritas com queijo"
+                [ngModel]="formName()"
+                (ngModelChange)="formName.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </label>
+
+            <div class="item-form-row">
+              <label class="field">
+                <span>Categoria *</span>
+                <select
+                  [ngModel]="formCategoryId()"
+                  (ngModelChange)="formCategoryId.set($event)"
+                  [ngModelOptions]="{ standalone: true }">
+                  @for (category of categories(); track category.id) {
+                    <option [value]="category.id">{{ category.name }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="field price-field">
+                <span>Preço</span>
+                <span class="price-input">
+                  <span class="price-prefix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="0,00"
+                    aria-label="Preço em reais, com vírgula"
+                    [ngModel]="formPrice()"
+                    (ngModelChange)="formPrice.set($event)"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                </span>
+                <small class="muted">
+                  Aceita vírgula (12,90). Vazio ou 0 = “Consultar”.
+                  @if (formPricePreview(); as preview) {
+                    <strong class="price-preview">Visitante vê: {{ preview }}</strong>
+                  } @else {
+                    <strong class="price-preview is-invalid">Preço inválido</strong>
+                  }
+                </small>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Descrição</span>
+              <textarea
+                rows="3"
+                placeholder="Ex.: Serve 2 pessoas, acompanha molho da casa"
+                [ngModel]="formDescription()"
+                (ngModelChange)="formDescription.set($event)"
+                [ngModelOptions]="{ standalone: true }"></textarea>
+            </label>
+
+            <div class="toggle-row">
+              <button
+                type="button"
+                class="toggle-chip"
+                [class.is-on]="formAvailable()"
+                [attr.aria-pressed]="formAvailable()"
+                (click)="formAvailable.set(!formAvailable())">
+                {{ formAvailable() ? 'Disponível' : 'Esgotado' }}
+              </button>
+              <button
+                type="button"
+                class="toggle-chip is-featured"
+                [class.is-on]="formFeatured()"
+                [attr.aria-pressed]="formFeatured()"
+                (click)="formFeatured.set(!formFeatured())">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45l-5.8 3.05L7.3 14.05 2.6 9.45l6.5-.95z" />
+                </svg>
+                Destaque da casa
+              </button>
+            </div>
+          </div>
+
+          <div class="item-form-photo">
+            <span class="photo-label">Foto do item</span>
+            <app-menu-item-thumb
+              class="form-thumb"
+              [class.is-removed]="formPhotoRemoved() && !formPhotoPreview()"
+              [photoUrl]="formPhotoRemoved() ? null : formPhotoUrl()"
+              [previewUrl]="formPhotoPreview()"
+              [name]="formName() || 'item'" />
+            <div class="photo-actions">
+              <label class="btn btn-ghost photo-pick">
+                {{ formPhotoUrl() || formPhotoPreview() ? 'Trocar foto' : 'Escolher foto' }}
+                <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhotoSelected($event)" />
+              </label>
+              @if (formPhotoPreview()) {
+                <button type="button" class="btn btn-ghost btn-danger-text" (click)="removeFormPhoto()">Descartar nova</button>
+              } @else if (formPhotoUrl() && !formPhotoRemoved()) {
+                <button type="button" class="btn btn-ghost btn-danger-text" (click)="removeFormPhoto()">Remover foto</button>
+              } @else if (formPhotoRemoved()) {
+                <button type="button" class="btn btn-ghost" (click)="undoRemoveFormPhoto()">Manter foto</button>
+              }
+            </div>
+            <p class="muted small">JPEG, PNG ou WebP, até 5 MB. Sem foto, o visitante vê um placeholder no tema.</p>
+          </div>
+        </div>
+
+        <div class="item-form-actions">
+          <button type="button" class="btn btn-ghost" [disabled]="formSaving()" (click)="closeForm()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="formSaving()" (click)="saveItem()">
+            @if (formSaving()) {
+              <span class="spinner" aria-hidden="true"></span> Salvando…
+            } @else {
+              {{ editingItemId() ? 'Salvar item' : 'Adicionar ao cardápio' }}
+            }
+          </button>
+        </div>
+      </section>
+    }
+
+    <section class="new-category" aria-label="Nova categoria">
+      <div class="new-category-form">
+        <label class="field new-category-field">
+          <span>Nova categoria</span>
+          <input
+            type="text"
+            placeholder="Ex.: Bebidas"
+            [ngModel]="newCategoryName()"
+            (ngModelChange)="newCategoryName.set($event); newCategoryError.set(null)"
+            [ngModelOptions]="{ standalone: true }"
+            (keydown.enter)="addCategory()"
+          />
+        </label>
+        <button type="button" class="btn btn-secondary" [disabled]="isBusy('new-category')" (click)="addCategory()">
+          @if (isBusy('new-category')) {
+            <span class="spinner" aria-hidden="true"></span> Criando…
+          } @else {
+            Adicionar categoria
+          }
+        </button>
+      </div>
+      @if (newCategoryError()) {
+        <p class="field-error" role="alert">{{ newCategoryError() }}</p>
+      }
+      @if (categories().length === 0) {
+        <div class="suggestions">
+          <span class="muted small">Ideias para começar:</span>
+          @for (suggestion of categorySuggestions; track suggestion) {
+            <button type="button" class="suggestion-chip" (click)="useSuggestion(suggestion)">{{ suggestion }}</button>
+          }
+        </div>
+      }
+    </section>
+
+    @if (categories().length === 0) {
+      <section class="empty-menu">
+        <svg class="empty-art" viewBox="0 0 220 130" fill="none" aria-hidden="true">
+          <rect x="62" y="14" width="96" height="104" rx="12" fill="#fff" stroke="#cbd3da" stroke-width="3" />
+          <path d="M82 40h56M82 60h56M82 80h34" stroke="#c6a56b" stroke-width="6" stroke-linecap="round" />
+          <circle cx="146" cy="96" r="22" fill="#24506b" />
+          <path d="M146 86v20M136 96h20" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+        </svg>
+        <h2>Seu cardápio ainda está vazio</h2>
+        <p class="muted">
+          Crie a primeira categoria aqui em cima — por exemplo “Porções” ou
+          “Bebidas” — e depois adicione os itens com preço, foto e destaques.
+          Quem abrir a página do seu local vai ver o cardápio completo.
+        </p>
+      </section>
+    } @else {
+      <section class="category-list" aria-label="Categorias do cardápio">
+        @for (category of categories(); track category.id; let ci = $index) {
+          <article class="category-card">
+            <header class="category-head">
+              <div class="order-arrows" role="group" [attr.aria-label]="'Reordenar categoria ' + category.name">
+                <button type="button" class="arrow-btn" aria-label="Mover categoria para cima"
+                  [disabled]="ci === 0 || isBusy('order')" (click)="moveCategory(ci, -1)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+                </button>
+                <button type="button" class="arrow-btn" aria-label="Mover categoria para baixo"
+                  [disabled]="ci === categories().length - 1 || isBusy('order')" (click)="moveCategory(ci, 1)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+              </div>
+
+              @if (editingCategoryId() === category.id) {
+                <div class="rename-form">
+                  <input
+                    type="text"
+                    aria-label="Novo nome da categoria"
+                    [ngModel]="editingCategoryName()"
+                    (ngModelChange)="editingCategoryName.set($event)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (keydown.enter)="saveRenameCategory(category)"
+                    (keydown.escape)="cancelRenameCategory()"
+                  />
+                  <button type="button" class="btn btn-primary" [disabled]="isBusy('cat:' + category.id)" (click)="saveRenameCategory(category)">
+                    {{ isBusy('cat:' + category.id) ? 'Salvando…' : 'Salvar' }}
+                  </button>
+                  <button type="button" class="btn btn-ghost" (click)="cancelRenameCategory()">Cancelar</button>
+                  @if (editingCategoryError()) {
+                    <p class="field-error rename-error" role="alert">{{ editingCategoryError() }}</p>
+                  }
+                </div>
+              } @else {
+                <div class="category-title">
+                  <h2>{{ category.name }}</h2>
+                  <span class="muted small">{{ category.items.length }} {{ category.items.length === 1 ? 'item' : 'itens' }}</span>
+                </div>
+                <div class="category-actions">
+                  <button type="button" class="btn btn-secondary" (click)="openNewItem(category.id)">Adicionar item</button>
+                  <button type="button" class="btn btn-ghost" (click)="startRenameCategory(category)">Renomear</button>
+                  <button type="button" class="btn btn-ghost btn-danger-text" (click)="askDeleteCategory(category.id)">Remover</button>
+                </div>
+              }
+            </header>
+
+            @if (confirmDeleteCategoryId() === category.id) {
+              <div class="confirm-bar" role="alert">
+                <span>
+                  Remover “{{ category.name }}”
+                  @if (category.items.length > 0) {
+                    e os {{ category.items.length }} {{ category.items.length === 1 ? 'item' : 'itens' }} dela
+                  }?
+                </span>
+                <button type="button" class="btn btn-danger" [disabled]="isBusy('cat:' + category.id)" (click)="deleteCategory(category)">
+                  {{ isBusy('cat:' + category.id) ? 'Removendo…' : 'Sim, remover' }}
+                </button>
+                <button type="button" class="btn btn-ghost" (click)="cancelDeleteCategory()">Cancelar</button>
+              </div>
+            }
+
+            @if (category.items.length === 0) {
+              <p class="category-empty muted">
+                Nenhum item nesta categoria ainda.
+                <button type="button" class="btn btn-ghost" (click)="openNewItem(category.id)">Adicionar o primeiro</button>
+              </p>
+            } @else {
+              <ul class="item-list">
+                @for (item of category.items; track item.id; let ii = $index) {
+                  <li class="item-row" [class.is-sold-out]="!item.isAvailable">
+                    <app-menu-item-thumb class="item-thumb" [photoUrl]="item.photoUrl" [name]="item.name" />
+                    <div class="item-body">
+                      <p class="item-top">
+                        <span class="item-name">{{ item.name }}</span>
+                        <span class="item-price">{{ priceLabel(item) }}</span>
+                      </p>
+                      @if (item.description) {
+                        <p class="item-desc muted">{{ item.description }}</p>
+                      }
+                      <div class="item-actions">
+                        <button
+                          type="button"
+                          class="quick-toggle"
+                          [class.is-on]="item.isAvailable"
+                          [attr.aria-pressed]="item.isAvailable"
+                          [disabled]="isBusy('item:' + item.id)"
+                          (click)="toggleAvailability(item)">
+                          {{ item.isAvailable ? 'Disponível' : 'Esgotado' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="quick-toggle is-featured"
+                          [class.is-on]="item.isFeatured"
+                          [attr.aria-pressed]="item.isFeatured"
+                          [disabled]="isBusy('item:' + item.id)"
+                          (click)="toggleFeatured(item)">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45l-5.8 3.05L7.3 14.05 2.6 9.45l6.5-.95z" />
+                          </svg>
+                          Destaque
+                        </button>
+                        <span class="order-arrows is-inline" role="group" [attr.aria-label]="'Reordenar item ' + item.name">
+                          <button type="button" class="arrow-btn" aria-label="Mover item para cima"
+                            [disabled]="ii === 0 || isBusy('order')" (click)="moveItem(category, ii, -1)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+                          </button>
+                          <button type="button" class="arrow-btn" aria-label="Mover item para baixo"
+                            [disabled]="ii === category.items.length - 1 || isBusy('order')" (click)="moveItem(category, ii, 1)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                          </button>
+                        </span>
+                        <button type="button" class="btn btn-ghost btn-small" (click)="openEditItem(item)">Editar</button>
+                        <button type="button" class="btn btn-ghost btn-small btn-danger-text" (click)="askDeleteItem(item.id)">Remover</button>
+                      </div>
+                      @if (confirmDeleteItemId() === item.id) {
+                        <div class="confirm-bar" role="alert">
+                          <span>Remover “{{ item.name }}” do cardápio?</span>
+                          <button type="button" class="btn btn-danger" [disabled]="isBusy('item:' + item.id)" (click)="deleteItem(item)">
+                            {{ isBusy('item:' + item.id) ? 'Removendo…' : 'Sim, remover' }}
+                          </button>
+                          <button type="button" class="btn btn-ghost" (click)="cancelDeleteItem()">Cancelar</button>
+                        </div>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+        }
+      </section>
+    }
+  }
+</main>

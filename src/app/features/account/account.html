@@ -1,0 +1,438 @@
+<main class="page account-page">
+  <div class="page-head">
+    <p class="eyebrow">Minha conta</p>
+    <h1>Olá, {{ name() }}</h1>
+    <p class="muted">
+      {{ email() }}
+      @if (placesCount(); as places) {
+        · {{ places }} {{ places === 1 ? 'local cadastrado' : 'locais cadastrados' }}
+      }
+    </p>
+    @if (profileError()) {
+      <p class="alert alert-error" role="alert">{{ profileError() }}</p>
+    }
+  </div>
+
+  <nav class="shortcut-grid" aria-label="Atalhos da conta">
+    <a class="shortcut" routerLink="/avisos">
+      <strong>Avisos</strong>
+      <span class="muted small">
+        @if ((notificationsUnread() ?? 0) > 0) {
+          {{ notificationsUnread() }}
+          {{ notificationsUnread() === 1 ? 'não lido' : 'não lidos' }} · cupons, movimento e
+          decisões
+        } @else {
+          Cupons, movimento e decisões da sua conta
+        }
+      </span>
+    </a>
+    <a class="shortcut" routerLink="/meus-cupons">
+      <strong>Meus cupons</strong>
+      <span class="muted small">
+        {{ couponsCount() }} {{ couponsCount() === 1 ? 'válido' : 'válidos' }} · em qualquer
+        aparelho
+      </span>
+    </a>
+    <a class="shortcut" routerLink="/meus-pontos">
+      <strong>Meus pontos</strong>
+      <span class="muted small">
+        @if (pointsBalanceLabel(); as balance) {
+          {{ balance }} {{ balance === '1' ? 'ponto' : 'pontos' }} · trocar por recompensas
+        } @else {
+          Saldo, recompensas e histórico de fidelidade
+        }
+      </span>
+    </a>
+    <a class="shortcut" routerLink="/favoritos">
+      <strong>Favoritos</strong>
+      <span class="muted small">
+        {{ favoritesCount() }} {{ favoritesCount() === 1 ? 'local guardado' : 'locais guardados' }}
+      </span>
+    </a>
+    <a class="shortcut" routerLink="/minhas-reservas">
+      <strong>Minhas reservas</strong>
+      <span class="muted small">Pedidos de mesa e vaga, confirmações e cancelamentos</span>
+    </a>
+    <a class="shortcut" routerLink="/minhas-avaliacoes">
+      <strong>Minhas avaliações</strong>
+      <span class="muted small">Editar ou apagar o que você avaliou</span>
+    </a>
+    @if (hasPlaces()) {
+      <a class="shortcut" routerLink="/meus-locais">
+        <strong>Meus locais</strong>
+        <span class="muted small">Preços, vagas, movimento, cardápio e cupons</span>
+      </a>
+      <a class="shortcut" routerLink="/metricas">
+        <strong>Métricas</strong>
+        <span class="muted small">Como seus locais estão sendo vistos</span>
+      </a>
+      <a class="shortcut" routerLink="/avaliacoes">
+        <strong>Avaliações dos meus locais</strong>
+        <span class="muted small">Responder e moderar</span>
+      </a>
+    } @else if (canCreatePlaces()) {
+      <a class="shortcut" routerLink="/meus-locais">
+        <strong>Meus locais</strong>
+        <span class="muted small">Cadastre seu estacionamento, quiosque ou bar</span>
+      </a>
+    }
+  </nav>
+
+  <section class="account-card owner-card" aria-labelledby="estabelecimento-titulo">
+    <div class="owner-head">
+      <h2 id="estabelecimento-titulo">Meu estabelecimento</h2>
+      @if (isAdmin()) {
+        <span class="owner-admin-badge">Administração</span>
+      } @else {
+        <app-owner-access-badge [status]="ownerStatus()" />
+      }
+    </div>
+
+    @if (justSentOwnerRequest && ownerStatus() === 'pending') {
+      <p class="alert alert-success" role="status">
+        Conta criada! Sua solicitação de dono foi enviada e está em análise.
+        Você já entrou na sua conta — cupons, favoritos e avaliações funcionam
+        normalmente enquanto a administração confere seu estabelecimento.
+      </p>
+    }
+    @if (ownerFeedback()) {
+      <p class="alert alert-success" role="status">{{ ownerFeedback() }}</p>
+    }
+    @if (ownerError()) {
+      <p class="alert alert-error" role="alert">{{ ownerError() }}</p>
+    }
+
+    @if (isAdmin() || ownerStatus() === 'approved') {
+      <p class="muted">
+        @if (isAdmin()) {
+          Como administração da Maré, você pode cadastrar e gerenciar locais
+          normalmente, sem passar por análise.
+        } @else {
+          {{ ownerMeta().hint }}
+        }
+      </p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Ir para Meus locais</a>
+    } @else if (ownerStatus() === 'pending') {
+      <p class="muted"><strong>Sua solicitação está em análise.</strong> Assim que a administração aprovar, você já pode cadastrar seu local em Meus locais. Enquanto isso, cupons, favoritos e avaliações funcionam normalmente.</p>
+      @if (ownerRequest(); as request) {
+        <app-owner-request-summary [request]="request" />
+        <p class="muted small owner-sent-at">
+          Solicitação enviada em {{ request.requestedAtUtc | date: 'dd/MM/yyyy HH:mm' }}.
+        </p>
+      }
+    } @else if (ownerStatus() === 'rejected') {
+      <p class="muted">{{ ownerMeta().hint }}</p>
+      @if (ownerRequest()?.rejectionReason; as reason) {
+        <p class="alert alert-error" role="alert">
+          <span><strong>Motivo da recusa:</strong> {{ reason }}</span>
+        </p>
+      }
+      <form [formGroup]="ownerForm" (ngSubmit)="submitOwnerRequest()" novalidate>
+        <app-owner-request-fields [form]="ownerForm" />
+        <button class="btn btn-primary" type="submit" [disabled]="sendingOwnerRequest()">
+          @if (sendingOwnerRequest()) {
+            <span class="spinner" aria-hidden="true"></span> Reenviando…
+          } @else {
+            Corrigir e reenviar solicitação
+          }
+        </button>
+      </form>
+    } @else {
+      <p class="muted">
+        Tem um estacionamento, quiosque de praia ou bar? Peça acesso de dono
+        nesta mesma conta: a administração faz uma análise rápida dos dados do
+        estabelecimento e, depois da aprovação, você cadastra o local completo.
+      </p>
+      @if (ownerFormOpen()) {
+        <form [formGroup]="ownerForm" (ngSubmit)="submitOwnerRequest()" novalidate>
+          <app-owner-request-fields [form]="ownerForm" />
+          <div class="owner-form-actions">
+            <button class="btn btn-primary" type="submit" [disabled]="sendingOwnerRequest()">
+              @if (sendingOwnerRequest()) {
+                <span class="spinner" aria-hidden="true"></span> Enviando…
+              } @else {
+                Enviar solicitação
+              }
+            </button>
+            <button class="btn btn-ghost" type="button" [disabled]="sendingOwnerRequest()" (click)="closeOwnerForm()">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      } @else {
+        <button class="btn btn-primary" type="button" (click)="openOwnerForm()">
+          Quero cadastrar meu estabelecimento
+        </button>
+      }
+    }
+  </section>
+
+  <section class="account-card" id="avisos" aria-labelledby="avisos-titulo">
+    <h2 id="avisos-titulo">Avisos</h2>
+    <p class="muted">
+      Escolha o que a Maré te avisa na <a routerLink="/avisos">central de avisos</a> (o sino no
+      topo). Desligar uma categoria para os avisos novos dela — os que já chegaram continuam lá.
+    </p>
+    @if (notificationPrefsFeedback()) {
+      <p class="alert alert-success" role="status">{{ notificationPrefsFeedback() }}</p>
+    }
+    @if (notificationPrefsError()) {
+      <p class="alert alert-error" role="alert">{{ notificationPrefsError() }}</p>
+    }
+    @if (notificationPrefs(); as prefs) {
+      <div class="pref-list">
+        <label class="pref-row">
+          <span class="pref-text">
+            <strong>Cupons</strong>
+            <span class="muted small">Cupom novo nos seus favoritos e cupom seu vencendo.</span>
+          </span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="prefs.coupons"
+            [disabled]="savingNotificationPrefs()"
+            (change)="toggleNotificationPref('coupons', $event)" />
+        </label>
+        <label class="pref-row">
+          <span class="pref-text">
+            <strong>Movimento e vagas</strong>
+            <span class="muted small">Favorito ficou tranquilo ou abriu vaga onde estava cheio.</span>
+          </span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="prefs.movement"
+            [disabled]="savingNotificationPrefs()"
+            (change)="toggleNotificationPref('movement', $event)" />
+        </label>
+        <label class="pref-row">
+          <span class="pref-text">
+            <strong>Eventos dos favoritos</strong>
+            <span class="muted small">Evento novo na agenda de um local que você favoritou.</span>
+          </span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="prefs.events"
+            [disabled]="savingNotificationPrefs()"
+            (change)="toggleNotificationPref('events', $event)" />
+        </label>
+        <label class="pref-row">
+          <span class="pref-text">
+            <strong>Pontos de fidelidade</strong>
+            <span class="muted small">Quando você ganha pontos ao usar um cupom da sua conta.</span>
+          </span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="prefs.points"
+            [disabled]="savingNotificationPrefs()"
+            (change)="toggleNotificationPref('points', $event)" />
+        </label>
+        <label class="pref-row">
+          <span class="pref-text">
+            <strong>Reservas</strong>
+            <span class="muted small">
+              Pedido novo nos seus locais e confirmação, recusa ou cancelamento
+              das suas reservas.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="prefs.reservations"
+            [disabled]="savingNotificationPrefs()"
+            (change)="toggleNotificationPref('reservations', $event)" />
+        </label>
+        <label class="pref-row">
+          <span class="pref-text">
+            <strong>Decisões da minha conta</strong>
+            <span class="muted small">
+              Aprovações e recusas: acesso de dono e os locais que você cadastrou.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="prefs.decisions"
+            [disabled]="savingNotificationPrefs()"
+            (change)="toggleNotificationPref('decisions', $event)" />
+        </label>
+      </div>
+    } @else if (!notificationPrefsError()) {
+      <p class="muted" role="status">Carregando suas preferências…</p>
+    } @else {
+      <button class="btn btn-ghost" type="button" (click)="loadNotificationPrefs()">
+        Tentar de novo
+      </button>
+    }
+  </section>
+
+  <section class="account-card" aria-labelledby="perfil-titulo">
+    <h2 id="perfil-titulo">Perfil</h2>
+    @if (profileFeedback()) {
+      <p class="alert alert-success" role="status">{{ profileFeedback() }}</p>
+    }
+    @if (profileFormError()) {
+      <p class="alert alert-error" role="alert">{{ profileFormError() }}</p>
+    }
+    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+      <label class="field">
+        <span>Nome</span>
+        <input type="text" formControlName="name" autocomplete="name" maxlength="120" />
+        @if (profileForm.controls.name.touched && profileForm.controls.name.invalid) {
+          <small class="field-error">Informe seu nome (mínimo 2 letras).</small>
+        }
+      </label>
+      <label class="field">
+        <span>E-mail</span>
+        <input type="email" [value]="email()" disabled aria-describedby="email-ajuda" />
+        <small class="muted small" id="email-ajuda">
+          O e-mail é o login da conta e não muda por aqui.
+        </small>
+      </label>
+      <button class="btn btn-primary" type="submit" [disabled]="savingProfile()">
+        @if (savingProfile()) {
+          <span class="spinner" aria-hidden="true"></span> Salvando…
+        } @else {
+          Salvar nome
+        }
+      </button>
+    </form>
+  </section>
+
+  <section class="account-card" aria-labelledby="senha-titulo">
+    <h2 id="senha-titulo">Trocar senha</h2>
+    @if (passwordFeedback()) {
+      <p class="alert alert-success" role="status">{{ passwordFeedback() }}</p>
+    }
+    @if (passwordError()) {
+      <p class="alert alert-error" role="alert">{{ passwordError() }}</p>
+    }
+    <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+      <label class="field">
+        <span>Senha atual</span>
+        <input type="password" formControlName="currentPassword" autocomplete="current-password" />
+        @if (
+          passwordForm.controls.currentPassword.touched &&
+          passwordForm.controls.currentPassword.invalid
+        ) {
+          <small class="field-error">Informe a senha atual.</small>
+        }
+      </label>
+      <label class="field">
+        <span>Nova senha</span>
+        <input
+          type="password"
+          formControlName="newPassword"
+          autocomplete="new-password"
+          placeholder="Mínimo 8 caracteres"
+        />
+        @if (
+          passwordForm.controls.newPassword.touched &&
+          passwordForm.controls.newPassword.hasError('minlength')
+        ) {
+          <small class="field-error">A nova senha precisa de pelo menos 8 caracteres.</small>
+        } @else if (
+          passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid
+        ) {
+          <small class="field-error">Crie a nova senha.</small>
+        }
+      </label>
+      <label class="field">
+        <span>Confirmar nova senha</span>
+        <input type="password" formControlName="confirmPassword" autocomplete="new-password" />
+        @if (
+          passwordForm.controls.confirmPassword.touched &&
+          passwordForm.controls.confirmPassword.invalid
+        ) {
+          <small class="field-error">Repita a nova senha.</small>
+        }
+      </label>
+      <button class="btn btn-primary" type="submit" [disabled]="savingPassword()">
+        @if (savingPassword()) {
+          <span class="spinner" aria-hidden="true"></span> Trocando…
+        } @else {
+          Trocar senha
+        }
+      </button>
+    </form>
+  </section>
+
+  <section class="account-card" aria-labelledby="dados-titulo">
+    <h2 id="dados-titulo">Seus dados e privacidade</h2>
+    <p class="muted">
+      Guardamos o necessário para a conta funcionar: nome, e-mail, seus favoritos, cupons e
+      avaliações — e, se você tiver locais, os dados deles. Métricas dos locais não têm dado
+      pessoal. Sem conta, essas coisas ficam só neste aparelho.
+      <a routerLink="/privacidade">Ler a privacidade em linguagem clara</a>
+    </p>
+    @if (exportError()) {
+      <p class="alert alert-error" role="alert">{{ exportError() }}</p>
+    }
+    <button class="btn btn-ghost" type="button" [disabled]="exporting()" (click)="exportData()">
+      @if (exporting()) {
+        <span class="spinner" aria-hidden="true"></span> Preparando…
+      } @else {
+        Exportar meus dados (JSON)
+      }
+    </button>
+  </section>
+
+  <section class="account-card danger-card" aria-labelledby="excluir-titulo">
+    <h2 id="excluir-titulo">Excluir minha conta</h2>
+    <p class="muted">
+      Apaga a conta e o que está ligado a ela no servidor: favoritos, cupons e avaliações da conta
+      @if (hasPlaces()) {
+        — e, com a confirmação abaixo, também seus
+        {{ placesCount() }} {{ placesCount() === 1 ? 'local' : 'locais' }}
+      }
+      . Não dá para desfazer. O que estiver só neste aparelho (sem conta) continua neste aparelho.
+    </p>
+    @if (deleteError()) {
+      <p class="alert alert-error" role="alert">{{ deleteError() }}</p>
+    }
+    @if (placesBlockingDelete(); as blocking) {
+      @if (blocking > 0) {
+        <p class="alert alert-error" role="alert">
+          Sua conta tem {{ blocking }}
+          {{ blocking === 1 ? 'local cadastrado' : 'locais cadastrados' }}. Excluir a conta apaga
+          {{ blocking === 1 ? 'esse local' : 'esses locais' }} junto — confirme explicitamente
+          abaixo e envie de novo.
+        </p>
+      }
+    }
+    <form [formGroup]="deleteForm" (ngSubmit)="deleteAccount()" novalidate>
+      <label class="field">
+        <span>Sua senha</span>
+        <input type="password" formControlName="password" autocomplete="current-password" />
+      </label>
+      <label class="field">
+        <span>Digite EXCLUIR para confirmar</span>
+        <input type="text" formControlName="confirmText" autocomplete="off" placeholder="EXCLUIR" />
+      </label>
+      @if (hasPlaces() || (placesBlockingDelete() ?? 0) > 0) {
+        <label class="check-field">
+          <input type="checkbox" formControlName="deletePlacesToo" />
+          <span>
+            Apagar também
+            {{ hasPlaces() ? 'meus ' + placesCount() : 'os ' + placesBlockingDelete() }}
+            {{ (placesBlockingDelete() ?? placesCount()) === 1 ? 'local' : 'locais' }}
+            e tudo o que está neles (fotos, cardápio, câmeras, cupons)
+          </span>
+        </label>
+      }
+      <label class="check-field">
+        <input type="checkbox" formControlName="understand" />
+        <span>Entendo que excluir a conta é definitivo e não dá para desfazer.</span>
+      </label>
+      <button class="btn btn-danger" type="submit" [disabled]="deleting()">
+        @if (deleting()) {
+          <span class="spinner" aria-hidden="true"></span> Excluindo…
+        } @else {
+          Excluir minha conta
+        }
+      </button>
+    </form>
+  </section>
+</main>

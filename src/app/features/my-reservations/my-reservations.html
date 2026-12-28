@@ -1,0 +1,141 @@
+<main class="page my-reservations-page">
+  <div class="page-head">
+    <p class="eyebrow">Minha conta</p>
+    <h1>Minhas reservas</h1>
+    <p class="muted">
+      Seus pedidos de mesa e vaga: quem confirma é o local, e a decisão chega
+      aqui e nos seus <a routerLink="/avisos">avisos</a>. Sem pagamento nem
+      sinal pela Maré.
+    </p>
+  </div>
+
+  @if (feedback()) {
+    <p class="alert alert-success" role="status">{{ feedback() }}</p>
+  }
+
+  @if (state() === 'loading') {
+    <div class="reservation-skeletons" aria-label="Carregando suas reservas" aria-busy="true">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h2>Algo deu errado</h2>
+      <p class="muted">{{ error() }}</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+    </section>
+  } @else if (items().length === 0) {
+    <section class="empty">
+      <span class="empty-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          @for (path of calendarPaths; track path) {
+            <path [attr.d]="path" />
+          }
+        </svg>
+      </span>
+      <h2>Nenhuma reserva por aqui...</h2>
+      <p class="muted">
+        Quando você pedir uma mesa num quiosque ou bar, ou uma vaga num
+        estacionamento que aceita reservas, o pedido aparece aqui — com a
+        confirmação do local e o botão de cancelar, se mudar de planos.
+      </p>
+      <a class="btn btn-primary" routerLink="/">Buscar locais perto de você</a>
+    </section>
+  } @else {
+    @if (upcoming().length > 0) {
+      <section class="reservations-section" aria-labelledby="proximas-titulo">
+        <h2 id="proximas-titulo">Próximas</h2>
+        <div class="reservation-list">
+          @for (reservation of upcoming(); track reservation.id) {
+            <ng-container
+              [ngTemplateOutlet]="reservationCard"
+              [ngTemplateOutletContext]="{ $implicit: reservation }" />
+          }
+        </div>
+      </section>
+    }
+
+    @if (history().length > 0) {
+      <section class="reservations-section" aria-labelledby="historico-titulo">
+        <h2 id="historico-titulo">Histórico</h2>
+        <div class="reservation-list">
+          @for (reservation of history(); track reservation.id) {
+            <ng-container
+              [ngTemplateOutlet]="reservationCard"
+              [ngTemplateOutletContext]="{ $implicit: reservation }" />
+          }
+        </div>
+      </section>
+    }
+  }
+
+  <ng-template #reservationCard let-reservation>
+    <article class="reservation-card" [class.is-dim]="reservation.status !== 'pending' && reservation.status !== 'confirmed'">
+      <div class="reservation-top">
+        <h3>
+          <a [routerLink]="['/local', reservation.placeId]">{{ reservation.placeName }}</a>
+        </h3>
+        <span class="status-badge" [class]="'status-badge ' + statusClass(reservation)">
+          {{ statusLabel(reservation) }}
+        </span>
+      </div>
+
+      <p class="reservation-meta">
+        <app-place-type-badge [type]="reservation.placeType" />
+        <span>{{ whenLabel(reservation) }}</span>
+        <span>{{ durationLabel(reservation) }}</span>
+        <span>{{ partyLabel(reservation) }}</span>
+      </p>
+
+      @if (reservation.note) {
+        <p class="muted reservation-note">“{{ reservation.note }}”</p>
+      }
+      @if (reservation.statusReason) {
+        <p class="reservation-reason">
+          <strong>Motivo:</strong> {{ reservation.statusReason }}
+        </p>
+      }
+      <p class="muted small">{{ createdLabel(reservation) }}</p>
+
+      @if (cancelError(reservation.id); as message) {
+        <p class="alert alert-error" role="alert">{{ message }}</p>
+      }
+
+      @if (canCancel(reservation)) {
+        @if (confirmCancelId() === reservation.id) {
+          <div class="confirm-bar">
+            <span>
+              Cancelar a reserva da {{ unitSingular(reservation) }} em
+              {{ reservation.placeName }}?
+            </span>
+            <button
+              type="button"
+              class="btn btn-danger"
+              [disabled]="isCancelling(reservation.id)"
+              (click)="cancel(reservation)">
+              @if (isCancelling(reservation.id)) {
+                <span class="spinner" aria-hidden="true"></span> Cancelando…
+              } @else {
+                Sim, cancelar
+              }
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              [disabled]="isCancelling(reservation.id)"
+              (click)="dismissCancel()">
+              Voltar
+            </button>
+          </div>
+        } @else {
+          <div class="reservation-actions">
+            <button type="button" class="btn btn-ghost btn-danger-text" (click)="askCancel(reservation)">
+              Cancelar reserva
+            </button>
+          </div>
+        }
+      }
+    </article>
+  </ng-template>
+</main>

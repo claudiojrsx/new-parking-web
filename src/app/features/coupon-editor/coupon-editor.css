@@ -1,0 +1,212 @@
+/* Editor de cupons do dono — mesmo tema claro, escala aprovada. */
+
+.coupon-editor { max-width: 920px; }
+
+.back {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  margin-bottom: 1rem; font-weight: 600; text-decoration: none;
+}
+
+.page-head {
+  display: flex; flex-wrap: wrap; gap: 1rem;
+  align-items: flex-end; justify-content: space-between;
+  margin-bottom: 1.35rem;
+}
+.page-head h1 { margin: 0 0 0.35rem; }
+.page-head p { margin: 0; }
+.coupon-subtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+.head-actions { display: flex; gap: 0.55rem; }
+
+.skeleton-coupon-head, .skeleton-coupon-card { margin-bottom: 0.8rem; }
+.skeleton-coupon-head { height: 64px; }
+.skeleton-coupon-card { height: 132px; }
+
+.state-card {
+  padding: 2.2rem 1.4rem; text-align: center;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-lg);
+  background: var(--surface); box-shadow: var(--shadow);
+}
+.state-card h1 { margin: 0 0 0.5rem; font-size: 1.45rem; }
+.state-card p { margin: 0 auto 1.1rem; max-width: 50ch; }
+.state-actions { display: flex; gap: 0.55rem; justify-content: center; }
+
+/* validar no balcão */
+.validate-card {
+  padding: 1.15rem 1.2rem 1.2rem; margin-bottom: 1rem;
+  border: 1px solid #d7e3eb; border-top: 3px solid var(--primary);
+  border-radius: var(--radius); background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.validate-card h2 { margin: 0 0 0.3rem; font-size: 1.12rem; }
+.validate-hint { margin: 0 0 0.9rem; max-width: 62ch; }
+.validate-row { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: flex-end; }
+.validate-field { flex: 1 1 220px; margin: 0; }
+.validate-field input {
+  font-size: 1.12rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; font-variant-numeric: tabular-nums;
+}
+.validate-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.scan-box { margin-top: 0.9rem; }
+.scan-video {
+  display: block; width: 100%; max-width: 420px; aspect-ratio: 4 / 3;
+  object-fit: cover; border-radius: var(--radius);
+  border: 1px solid var(--border-strong); background: var(--primary-dark);
+}
+.scan-box p { margin: 0.45rem 0 0; }
+
+.validate-result {
+  margin-top: 1rem; padding: 1rem 1.1rem;
+  border-radius: var(--radius); border: 1px solid;
+}
+.validate-result.is-valid {
+  background: var(--success-soft); border-color: var(--success-border); color: #1e4d37;
+}
+.validate-result.is-warning {
+  background: var(--accent-soft); border-color: #e4d4b2; color: #5a4520;
+}
+.validate-result.is-invalid {
+  background: var(--danger-soft); border-color: var(--danger-border); color: #82303a;
+}
+.validate-headline {
+  display: flex; align-items: center; gap: 0.55rem;
+  margin: 0; font-size: 1.22rem; font-weight: 800; letter-spacing: -0.01em;
+}
+.validate-title { margin: 0.45rem 0 0; font-weight: 700; font-size: 1.02rem; }
+.validate-message { margin: 0.3rem 0 0; }
+.validate-meta { margin: 0.55rem 0 0; font-size: 0.9rem; opacity: 0.85; }
+
+/* resumo */
+.coupon-summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem;
+  padding: 0.8rem 1rem; margin-bottom: 1rem;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow); color: var(--text-2);
+}
+.coupon-summary strong { color: var(--primary-dark); font-size: 1.05rem; }
+.summary-hint { margin-left: auto; }
+
+/* formulário */
+.coupon-form {
+  padding: 1.15rem 1.2rem 1.2rem; margin-bottom: 1rem;
+  border: 1px solid #e4d4b2; border-top: 3px solid var(--accent);
+  border-radius: var(--radius); background: var(--surface);
+  box-shadow: var(--shadow-hover); scroll-margin-top: 84px;
+}
+.coupon-form-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.8rem; margin-bottom: 0.9rem;
+}
+.coupon-form-head h2 { margin: 0; }
+.coupon-form-row { display: grid; gap: 0 0.9rem; }
+@media (min-width: 560px) {
+  .coupon-form-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.field-hint { display: block; margin-top: 0.35rem; }
+
+.toggle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.toggle-chip, .quick-toggle {
+  display: inline-flex; align-items: center; gap: 0.42rem;
+  min-height: 38px; padding: 0.45rem 0.95rem;
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--surface); color: var(--muted);
+  font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.toggle-chip:hover, .quick-toggle:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.toggle-chip.is-on, .quick-toggle.is-on {
+  background: var(--success-soft); border-color: var(--success-border); color: var(--success);
+}
+.toggle-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
+.quick-toggle { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.84rem; }
+.quick-toggle:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.coupon-form-actions {
+  display: flex; flex-wrap: wrap; gap: 0.55rem; justify-content: flex-end;
+  margin-top: 1rem; padding-top: 0.95rem; border-top: 1px solid var(--border);
+}
+
+/* vazio */
+.empty-coupons {
+  text-align: center; padding: 2.6rem 1.5rem;
+  background: var(--surface); border: 1px dashed var(--border-strong);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.empty-art { width: min(220px, 70vw); }
+.empty-coupons h2 { margin: 0.4rem 0 0.35rem; font-size: 1.3rem; }
+.empty-coupons p { margin: 0 auto 1.1rem; max-width: 54ch; }
+
+/* lista de campanhas */
+.campaign-list { display: grid; gap: 0.8rem; }
+.campaign-card {
+  padding: 1rem 1.15rem 1.05rem;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow);
+}
+.campaign-card.is-dim .campaign-title h2,
+.campaign-card.is-dim .campaign-description,
+.campaign-card.is-dim .campaign-dates { opacity: 0.72; }
+.campaign-head { display: flex; align-items: flex-start; gap: 0.7rem; }
+.campaign-title { flex: 1; min-width: 0; }
+.campaign-title h2 { margin: 0; font-size: 1.08rem; overflow-wrap: anywhere; }
+.campaign-description { margin: 0.2rem 0 0; overflow-wrap: anywhere; }
+.campaign-dates { margin: 0.25rem 0 0; font-variant-numeric: tabular-nums; }
+
+.campaign-chips {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; flex: none;
+}
+.status-chip {
+  display: inline-flex; align-items: center; gap: 0.32rem;
+  flex: none; padding: 0.22rem 0.7rem; border-radius: 999px;
+  font-size: 0.83rem; font-weight: 700; border: 1px solid;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.status-chip.is-reward { background: var(--accent); border-color: #b08d4f; color: var(--primary-dark); }
+.status-chip.is-active { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+.status-chip.is-scheduled { background: var(--primary-soft); border-color: #d7e3eb; color: var(--primary); }
+.status-chip.is-exhausted { background: var(--accent-soft); border-color: #e4d4b2; color: #5a4520; }
+.status-chip.is-paused, .status-chip.is-expired {
+  background: var(--surface-2); border-color: var(--border); color: var(--muted);
+}
+
+.campaign-counters {
+  display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem;
+  margin: 0.85rem 0 0; padding: 0.75rem 0.95rem;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.campaign-counters div { display: grid; gap: 0.05rem; }
+.campaign-counters dt {
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.campaign-counters dd {
+  margin: 0; font-size: 1.18rem; font-weight: 800;
+  color: var(--primary-dark); font-variant-numeric: tabular-nums;
+}
+
+.claimed-bar {
+  height: 7px; margin-top: 0.7rem; overflow: hidden;
+  border-radius: 999px; background: var(--border);
+}
+.claimed-bar span {
+  display: block; height: 100%; border-radius: 999px;
+  background: var(--accent); transition: width 0.35s var(--ease-out);
+}
+
+.campaign-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 0.8rem; }
+.btn-small { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.86rem; }
+
+.confirm-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  background: var(--danger-soft); border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm); padding: 0.7rem 0.9rem;
+  font-size: 0.92rem; font-weight: 600; color: #82303a; margin-top: 0.8rem;
+}
+.confirm-bar span { margin-right: auto; }
+
+@media (max-width: 560px) {
+  .head-actions { flex-wrap: wrap; }
+  .head-actions, .head-actions .btn { flex: 1 1 auto; }
+  .validate-actions, .validate-actions .btn { flex: 1 1 auto; }
+}
