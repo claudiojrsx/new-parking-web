@@ -374,6 +374,8 @@ src/app/
               CouponsService (cupons do dono/público + Meus cupons aparelho/conta),
               EventsService (agenda de eventos do dono e pública),
               NotificationsService (central de avisos + badge do sino),
+              PushService (avisos push neste aparelho: SwPush + registro
+              na API; exibição/toque no public/mare-sw.js),
               PointsService (saldo de fidelidade p/ menus e detalhe),
               ReservationsService (pedir reserva, Minhas reservas e
               decisões/configuração do dono),
@@ -564,6 +566,14 @@ Espelha os DTOs reais de `Parking.Application/Dtos`:
   `POST /me/notifications/{id}/read` e `POST /me/notifications/read-all`
   (os três devolvem `{ unreadCount }`), `GET/PUT
   /me/notification-preferences` → `{ coupons, movement, decisions }`.
+- Avisos push (`/me/push-subscriptions`, sempre com JWT; ver seção
+  própria): `GET /me/push-subscriptions/config` →
+  `{ enabled, publicKey }`, `POST /me/push-subscriptions`
+  (`{ endpoint, keys: { p256dh, auth }, userAgent }` → 204, upsert por
+  endpoint) e `DELETE /me/push-subscriptions` (`{ endpoint }` → 204).
+  O payload enviado ao aparelho é
+  `{ title, body, url, notificationId, category, tag }`, com `url`
+  sendo rota interna do app.
 - Tempo real (hub SignalR `/hubs/realtime`, só logado; ver seção
   própria): JWT como `access_token` na negociação/WebSocket e três
   eventos do servidor para a conta — `notificationCreated`
@@ -1081,12 +1091,58 @@ os já recebidos continuam na central.
 `/me` (e `/admin-api`, `/hubs`) estão fora dos `dataGroups` e das
 `navigationUrls` do `ngsw-config.json`, como o resto da API.
 
-**Push fica para depois**: esta etapa é a central interna (sino +
-página + preferências). Web Push/VAPID entraria por cima dela — o
-service worker já existe (PWA), faltariam a permissão no aparelho, a
-assinatura guardada no servidor e o envio a partir dos mesmos
-eventos que hoje geram o aviso na central; as preferências por
-categoria já são o interruptor que o push respeitaria.
+**Push no celular**: por cima desta central, o interruptor
+**Avisos neste aparelho** (em `/avisos` e na seção Avisos de
+`/conta`) liga o Web Push — ver a seção seguinte. As preferências
+por categoria valem para os dois canais.
+
+## Avisos push no celular
+
+Quem está logado pode ligar **Avisos neste aparelho** em `/avisos`
+(cartão no topo) ou em `/conta` → **Avisos** (acima das categorias) —
+é o mesmo interruptor, por aparelho/navegador. Ligado, os avisos das
+categorias escolhidas chegam como notificação do celular mesmo com a
+Maré fechada; tocar na notificação abre a rota do aviso (local,
+cupons, reservas...), nunca um site externo. A **permissão do
+navegador só é pedida no toque de ligar**, nunca ao abrir o app.
+Desligar remove o registro no servidor e cancela a assinatura local.
+Sair da conta também remove o registro do servidor (a assinatura
+local fica para religar rápido; sem registro, nenhum aviso chega) e,
+se a remoção falhar ou a sessão cair, a assinatura local é cancelada
+para aviso da conta anterior não chegar neste aparelho. Trocar de
+conta e ligar de novo reassocia o mesmo aparelho à conta nova.
+
+Estados que a tela mostra com honestidade, sem fingir que ligou:
+navegador sem suporte a push; permissão bloqueada (com o caminho
+para reativar nas configurações do site/aparelho); **servidor sem
+push configurado** (sem as chaves VAPID na API, o interruptor fica
+desabilitado com explicação e os avisos seguem no sino/central); e
+**iPhone/iPad**, onde push só funciona com a Maré instalada na tela
+de início (Safari → Compartilhar → Adicionar à Tela de Início, abrir
+pelo ícone, iOS 16.4+). No `npm start` (desenvolvimento) o push fica
+desligado porque não há service worker — teste no site publicado ou
+com `npm run start:pwa`.
+
+Por dentro (`core/push.service.ts` + `shared/push-toggle.ts`): a
+assinatura usa o `SwPush` do Angular com a chave pública que a API
+entrega em `GET /me/push-subscriptions/config`; ligar registra em
+`POST /me/push-subscriptions` e desligar remove em
+`DELETE /me/push-subscriptions` (sempre autenticado). Quem mostra a
+notificação é o **`public/mare-sw.js`**, o service worker registrado:
+ele importa o `ngsw-worker.js` (cache da casca, PWA e atualizações
+continuam como sempre) e acrescenta a exibição/toque do payload da
+API (`{ title, body, url, notificationId, category, tag }`), que o
+ngsw sozinho não mostraria — ele só exibe o formato
+`{ notification: { title } }` dele. O `mare-sw.js` sai no build sem
+hash, fora do cache da casca (`ngsw-config.json`) e com `no-cache`
+no `public/_headers`, no `nginx.conf` e no `tools/serve-pwa.mjs`,
+igual ao ngsw.
+
+Para testar no aparelho: publique front e API (com VAPID
+configurado no servidor), instale/atualize o PWA, entre na conta,
+ligue **Avisos neste aparelho** e aceite a permissão; depois gere um
+aviso (ex.: cupom novo num favorito de outra conta, ou decisão de
+reserva) com o app fechado e toque na notificação.
 
 ## Agenda de eventos e happy hour
 
@@ -1411,16 +1467,20 @@ depois 1x/minuto) enquanto estiver logado; se a negociação for
 **recusada** (401/403 — token inválido/expirado — ou 404 — backend
 ainda sem o hub), o front **para de tentar com aquele token**, sem
 loop: volta a tentar ao entrar de novo ou recarregar a página. Com a
-aba fechada ou o celular bloqueado, nada chega na hora — ao reabrir,
-sino e telas conferem pela API como sempre (push continua sendo
-etapa futura, por cima da central de avisos).
+aba fechada ou o celular bloqueado, o tempo real não chega — quem
+cobre esse caso é o **push no celular** (seção Avisos push), para
+quem ligou o interruptor neste aparelho; sem push, ao reabrir sino e
+telas conferem pela API como sempre.
 
 ## PWA — instalar no celular
 
 O Maré é um **PWA**: dá para instalar no celular como aplicativo, com ícone
 na tela inicial e abertura em tela cheia, sem loja de aplicativos. O
 `manifest.webmanifest` (nome, cores do tema e ícones "P" em `public/icons/`) e
-o **service worker** do Angular (`ngsw-config.json`) já estão prontos.
+o **service worker** já estão prontos: o registrado é o
+`public/mare-sw.js`, que importa o service worker do Angular
+(`ngsw-worker.js`/`ngsw-config.json`, cache da casca e atualizações) e
+cuida dos avisos push (seção Avisos push no celular).
 
 Detalhe importante: o service worker **só existe no build de produção** — no
 `npm start` (desenvolvimento) ele fica desligado de propósito, porque cache
@@ -1541,7 +1601,8 @@ npm run build
 
 A saída é a pasta **`dist/parking-frontend/browser`** — é ela (o conteúdo
 dela) que vai para a Pages. Dentro já saem o `index.html`, os JS/CSS com
-hash, `manifest.webmanifest`, ícones, `ngsw-worker.js`/`ngsw.json` e os
+hash, `manifest.webmanifest`, ícones, `mare-sw.js` (service worker
+registrado), `ngsw-worker.js`/`ngsw.json` e os
 arquivos `public/_redirects` e `public/_headers` (abaixo). Não há
 `404.html` na raiz — e não crie um (ver fallback de SPA abaixo).
 
@@ -1585,7 +1646,7 @@ o caminho A é o recomendado. Quem preferir terminal pode usar o Wrangler:
   coisa que quebra o fallback é criar um `404.html` na raiz do build — não
   crie.
 - **Cache** (`public/_headers`): `index.html` (inclusive via fallback),
-  `ngsw.json`, `ngsw-worker.js`, `safety-worker.js` e `manifest.webmanifest`
+  `mare-sw.js`, `ngsw.json`, `ngsw-worker.js`, `safety-worker.js` e `manifest.webmanifest`
   com `no-cache` (revalidam sempre, para o PWA nunca ficar preso numa versão
   antiga); JS/CSS/media com hash no nome imutáveis por um ano; ícones por
   uma semana.

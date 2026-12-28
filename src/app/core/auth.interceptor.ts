@@ -1,4 +1,9 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import {
+  HttpContextToken,
+  HttpErrorResponse,
+  HttpInterceptorFn,
+  HttpRequest,
+} from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
@@ -43,6 +48,14 @@ const OPTIONAL_AUTH_PUBLIC: ReadonlyArray<{ method: string; pattern: RegExp }> =
   { method: 'GET', pattern: /^\/public\/parking-lots\/[^/]+\/reviews\/mine$/ },
   { method: 'DELETE', pattern: /^\/public\/parking-lots\/[^/]+\/reviews\/mine$/ },
 ];
+
+/**
+ * Chamada de limpeza no logout (remover a assinatura push do
+ * servidor, em core/push.service.ts): o token vai junto, mas um 401
+ * ali NÃO desloga nem redireciona para o login — quem chamou já está
+ * saindo e decide o que fazer com a falha.
+ */
+export const SKIP_SESSION_EXPIRED_HANDLING = new HttpContextToken<boolean>(() => false);
 
 /** Escritas públicas que exigem JWT (reserva de mesa/vaga). */
 const REQUIRED_AUTH_PUBLIC: ReadonlyArray<{ method: string; pattern: RegExp }> = [
@@ -99,7 +112,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(request).pipe(
     catchError((error: unknown) => {
       const is401 = error instanceof HttpErrorResponse && error.status === 401;
-      if (is401 && isApiCall && !isAuthEndpoint && !isPasswordCheck) {
+      if (
+        is401 &&
+        isApiCall &&
+        !isAuthEndpoint &&
+        !isPasswordCheck &&
+        !req.context.get(SKIP_SESSION_EXPIRED_HANDLING)
+      ) {
         if (isOptionalAuthPublic && shouldAttach) {
           // Sessão vencida numa ação opcional: desloga e repete anônimo
           // uma única vez (next() direto não reentra no interceptor).

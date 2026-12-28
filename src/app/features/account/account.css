@@ -156,6 +156,15 @@
   gap: 0.55rem;
 }
 
+/* Avisos push neste aparelho (shared/push-toggle), acima das categorias. */
+.push-row-host {
+  display: block;
+  max-width: 560px;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.4rem;
+}
+
 /* Preferências de avisos: linhas com interruptor (checkbox estilizado). */
 .pref-list {
   display: grid;

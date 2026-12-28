@@ -37,6 +37,12 @@
 
 # O service worker e o manifesto dele casam com /*.js acima, mas NUNCA
 # podem ficar imutáveis: são eles que apontam para a versão atual.
+# O mare-sw.js é o service worker registrado (importa o ngsw-worker.js
+# e cuida dos avisos push); o ngsw-worker.js continua sendo importado.
+/mare-sw.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
 /ngsw-worker.js
   ! Cache-Control
   Cache-Control: no-cache

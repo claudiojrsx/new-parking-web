@@ -8,6 +8,7 @@ import { CouponsService } from './core/coupons.service';
 import { FavoritesService } from './core/favorites.service';
 import { NotificationsService } from './core/notifications.service';
 import { PointsService } from './core/points.service';
+import { PushService } from './core/push.service';
 import { RealtimeService } from './core/realtime.service';
 import { formatPoints } from './shared/points';
 import { PwaPrompts } from './shared/pwa-prompts';
@@ -31,6 +32,12 @@ export class App {
   private readonly points = inject(PointsService);
   /** Tempo real (instancia o serviço: conecta só logado, sem UI própria). */
   private readonly realtime = inject(RealtimeService);
+  /**
+   * Avisos push (instancia o serviço: escuta o toque na notificação
+   * e cuida da assinatura na troca de conta; permissão só no toque
+   * de ligar, em /avisos ou /conta — nunca ao abrir).
+   */
+  private readonly push = inject(PushService);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -170,8 +177,11 @@ export class App {
     }
   }
 
-  logout(): void {
+  async logout(): Promise<void> {
     this.closeMenu();
+    // Remove o registro push do servidor ainda com o token (com teto
+    // de tempo no serviço): aviso desta conta não chega deslogado.
+    await this.push.beforeLogout();
     this.auth.logout();
     void this.router.navigate(['/']);
   }

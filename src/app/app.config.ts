@@ -18,9 +18,16 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     // Service worker só no build de produção: no ng serve de
     // desenvolvimento ele fica desligado (cache atrapalharia o dev).
-    provideServiceWorker('ngsw-worker.js', {
+    // O script é o mare-sw.js (public/): ele importa o ngsw-worker.js
+    // (cache/PWA e atualizações, como sempre) e acrescenta a
+    // exibição/toque dos avisos push, que o ngsw sozinho não faz com
+    // o payload plano da API. Ver o cabeçalho do mare-sw.js.
+    provideServiceWorker('mare-sw.js', {
       enabled: environment.production,
       registrationStrategy: 'registerWhenStable:30000',
+      // Sempre revalidar mare-sw.js e o ngsw-worker.js importado:
+      // nenhum dos dois pode ficar preso em cache HTTP antigo.
+      updateViaCache: 'none',
     }),
   ],
 };

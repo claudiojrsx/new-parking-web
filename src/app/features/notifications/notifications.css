@@ -19,6 +19,12 @@
   max-width: 62ch;
 }
 
+/* Interruptor de avisos push neste aparelho (shared/push-toggle). */
+.push-card {
+  display: block;
+  margin-bottom: 1rem;
+}
+
 .list-actions {
   display: flex;
   flex-wrap: wrap;

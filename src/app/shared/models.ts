@@ -1042,6 +1042,30 @@ export interface NotificationPreferencesResponse {
   reservations: boolean;
 }
 
+// ----- Avisos push no celular (Web Push/VAPID) -----
+
+/**
+ * GET /me/push-subscriptions/config (autenticado): o servidor tem
+ * push configurado? Sem VAPID no servidor, enabled=false e
+ * publicKey=null — o interruptor do aparelho fica desabilitado.
+ */
+export interface PushConfigResponse {
+  enabled: boolean;
+  /** Chave pública VAPID (base64url) para assinar neste aparelho. */
+  publicKey: string | null;
+}
+
+/**
+ * POST /me/push-subscriptions: registra a assinatura deste aparelho
+ * na conta (upsert por endpoint; trocar de conta reassocia).
+ * DELETE /me/push-subscriptions manda só { endpoint } (idempotente).
+ */
+export interface PushSubscriptionRequest {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  userAgent: string | null;
+}
+
 // ----- Agenda de eventos e happy hour -----
 
 /** Categoria do evento da agenda (rótulos em shared/events.ts). */

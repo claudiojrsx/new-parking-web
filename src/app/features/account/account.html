@@ -171,8 +171,10 @@
     <h2 id="avisos-titulo">Avisos</h2>
     <p class="muted">
       Escolha o que a Maré te avisa na <a routerLink="/avisos">central de avisos</a> (o sino no
-      topo). Desligar uma categoria para os avisos novos dela — os que já chegaram continuam lá.
+      topo) e, se quiser, neste aparelho mesmo com a Maré fechada. Desligar uma categoria para os
+      avisos novos dela — os que já chegaram continuam lá.
     </p>
+    <app-push-toggle class="push-row-host" />
     @if (notificationPrefsFeedback()) {
       <p class="alert alert-success" role="status">{{ notificationPrefsFeedback() }}</p>
     }

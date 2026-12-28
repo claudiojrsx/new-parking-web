@@ -13,6 +13,7 @@ import { NotificationsService } from '../../core/notifications.service';
 import { PointsService } from '../../core/points.service';
 import { NotificationPreferencesResponse } from '../../shared/models';
 import { formatPoints } from '../../shared/points';
+import { PushToggle } from '../../shared/push-toggle';
 import {
   OWNER_ACCESS_META,
   OwnerAccessBadge,
@@ -37,7 +38,7 @@ import {
  */
 @Component({
   selector: 'app-account',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, OwnerAccessBadge, OwnerRequestFields, OwnerRequestSummary],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, OwnerAccessBadge, OwnerRequestFields, OwnerRequestSummary, PushToggle],
   templateUrl: './account.html',
   styleUrl: './account.css',
 })

@@ -53,7 +53,13 @@ const MIME = {
 
 // Arquivos que nunca podem ficar presos em cache do navegador:
 // são eles que apontam para a versão atual do app.
-const NO_CACHE = new Set(['/index.html', '/ngsw-worker.js', '/ngsw.json', '/manifest.webmanifest']);
+const NO_CACHE = new Set([
+  '/index.html',
+  '/mare-sw.js',
+  '/ngsw-worker.js',
+  '/ngsw.json',
+  '/manifest.webmanifest',
+]);
 
 function isApiPath(pathname) {
   return API_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

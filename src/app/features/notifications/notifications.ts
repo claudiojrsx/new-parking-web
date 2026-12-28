@@ -4,6 +4,7 @@ import { apiErrorMessage } from '../../core/api-error';
 import { NotificationsService } from '../../core/notifications.service';
 import { RealtimeService } from '../../core/realtime.service';
 import { NotificationItemResponse } from '../../shared/models';
+import { PushToggle } from '../../shared/push-toggle';
 
 type NotificationsState = 'loading' | 'ready' | 'error';
 
@@ -26,7 +27,7 @@ type NotificationsState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-notifications',
-  imports: [RouterLink],
+  imports: [RouterLink, PushToggle],
   templateUrl: './notifications.html',
   styleUrl: './notifications.css',
 })

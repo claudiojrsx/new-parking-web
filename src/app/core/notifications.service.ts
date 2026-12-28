@@ -23,7 +23,8 @@ import { RealtimeService } from './realtime.service';
  * Alertas da Maré — central de avisos da conta (/me/notifications,
  * sempre autenticado; o interceptor anexa o JWT). É a base interna
  * dos alertas: sino no header, página /avisos e preferências em
- * /conta. Push (Web Push/VAPID) entra depois, por cima disto.
+ * /conta. O push no celular (Web Push/VAPID) fica por cima disto,
+ * em core/push.service.ts, respeitando as mesmas preferências.
  *
  * Contrato:
  * - GET /me/notifications?take=50 → { items, unreadCount }
