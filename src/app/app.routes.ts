@@ -17,6 +17,18 @@ export const routes: Routes = [
     title: 'Local · Maré',
   },
   {
+    // Roteiro "Noite completa" do bar/quiosque (público, sem login):
+    // destino + estacionamentos perto. F5/deep-link funciona pelo
+    // fallback de SPA (wrangler.jsonc) e pelo ngsw (navigationUrls
+    // cobre /local/**); a rota não colide com o proxy (que só repassa
+    // /auth, /parking-lots, /public, ^/me(/.*)?$, /uploads,
+    // /admin-api e /hubs) — a API do roteiro é /public/**, sem cache.
+    path: 'local/:id/noite-completa',
+    loadComponent: () =>
+      import('./features/night-plan/night-plan').then((m) => m.NightPlan),
+    title: 'Noite completa · Maré',
+  },
+  {
     // Alias legado: links antigos de estacionamento continuam funcionando.
     path: 'estacionamento/:id',
     loadComponent: () =>

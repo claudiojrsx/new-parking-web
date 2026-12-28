@@ -1609,3 +1609,18 @@ o caminho A é o recomendado. Quem preferir terminal pode usar o Wrangler:
    tela do visitante atualiza sem F5): valida REST + SignalR cross-origin e
    o CORS dos dois.
 5. Instale o **PWA** pelo Chrome do celular a partir do domínio da Pages.
+
+## Noite completa (28/12/2026)
+
+Na página pública de bar ou quiosque de praia, o cartão **Montar noite
+completa** leva a `/local/:id/noite-completa`: destino, resumo "Sua noite"
+e estacionamentos próximos sugeridos pela API
+(`GET /public/parking-lots/{id}/night-plan`, sem login), com distância,
+caminhada estimada, vagas/aberto/cupom/reserva em estado honesto, seletor
+de raio 1/2/5 km e compartilhamento do roteiro (Web Share ou copiar).
+Pegar cupom e reservar vaga continuam no detalhe do estacionamento.
+Sem migration e sem variável nova. Para publicar esta etapa: substitua a
+pasta preservando `src/environments/environment.ts` (URL real da API) e
+`wrangler.jsonc`, commit e push em `new-parking-web` (e o backend em
+`new-parking-api`); teste abrindo um bar/quiosque aprovado, montando o
+roteiro e dando F5 na rota `/noite-completa`.

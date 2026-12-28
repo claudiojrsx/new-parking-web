@@ -120,6 +120,44 @@
   margin-bottom: 1rem;
 }
 
+/* chamada do roteiro "Noite completa" (só bar/quiosque) */
+.night-plan-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.1rem;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid #e4d4b2;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--accent-soft), var(--surface) 75%);
+}
+
+.night-plan-cta h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.night-plan-cta h2 svg {
+  color: var(--accent-ink);
+}
+
+.night-plan-cta p {
+  margin: 0;
+  max-width: 52ch;
+}
+
+@media (max-width: 480px) {
+  .night-plan-cta .btn {
+    flex: 1 1 auto;
+  }
+}
+
 .share-row {
   display: flex;
   flex-wrap: wrap;

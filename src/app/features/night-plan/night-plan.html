@@ -1,0 +1,261 @@
+<main class="page night-page">
+  <a class="back" [routerLink]="['/local', destinationId()]">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+    </svg>
+    Voltar ao local
+  </a>
+
+  @if (state() === 'loading') {
+    <div class="skeleton skeleton-destination" aria-label="Montando sua noite completa"></div>
+    <div class="skeleton skeleton-summary" aria-hidden="true"></div>
+    <div class="skeleton skeleton-suggestion" aria-hidden="true"></div>
+    <div class="skeleton skeleton-suggestion" aria-hidden="true"></div>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h1>Não deu para montar a noite</h1>
+      <p class="muted">{{ error() }}</p>
+      <div class="state-actions">
+        <a class="btn btn-primary" [routerLink]="['/local', destinationId()]">Voltar ao local</a>
+        <button type="button" class="btn btn-ghost" (click)="retry()">Tentar de novo</button>
+        <a class="btn btn-ghost" routerLink="/">Ver locais perto de você</a>
+      </div>
+    </section>
+  } @else if (data(); as plan) {
+    <header class="night-header">
+      <p class="eyebrow">Noite completa</p>
+      <h1>Sua noite no {{ plan.destination.name }}</h1>
+      <p class="muted">
+        Estacionamentos perto do destino, com vaga, cupom ou reserva quando houver.
+        @if (generatedLabel(); as generated) {
+          <span class="small">· {{ generated }}</span>
+        }
+      </p>
+    </header>
+
+    @if (error()) {
+      <p class="alert alert-error" role="alert">
+        {{ error() }}
+        <button type="button" class="btn btn-ghost" (click)="retry()">Tentar de novo</button>
+      </p>
+    }
+
+    <!-- destino em destaque -->
+    <article class="destination-card">
+      <app-parking-photo
+        class="destination-photo"
+        [photoUrl]="plan.destination.photoUrl"
+        [name]="plan.destination.name" />
+      <div class="destination-body">
+        <p class="type-row">
+          <app-place-type-badge [type]="plan.destination.type" />
+          @if (plan.destination.isVerified) {
+            <app-verified-badge />
+          }
+          @if (plan.destination.neighborhood) {
+            <span class="muted small">{{ plan.destination.neighborhood }}</span>
+          }
+        </p>
+        <h2>{{ plan.destination.name }}</h2>
+        <p class="muted destination-address">
+          {{ plan.destination.address }}@if (plan.destination.neighborhood) { · {{ plan.destination.neighborhood }} }
+        </p>
+        <p class="destination-rating">
+          <app-rating-stars
+            [averageRating]="plan.destination.averageRating"
+            [reviewCount]="plan.destination.reviewCount"
+            [size]="16" />
+        </p>
+        <div class="status-row">
+          <app-opening-badge
+            [isOpenNow]="plan.destination.isOpenNow"
+            [label]="plan.destination.openingStatusLabel" />
+          @if (plan.destination.isOpenNow === null) {
+            <span class="muted small">Horário não informado</span>
+          }
+          <app-live-status-chip
+            [status]="plan.destination.liveStatus"
+            [updatedAt]="plan.destination.liveStatusUpdatedAt" />
+          @if (destinationPriceLevel(); as level) {
+            <span class="muted small">Faixa de preço <strong class="price-level">{{ level }}</strong></span>
+          }
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-ghost" [routerLink]="['/local', plan.destination.id]">Ver local</a>
+          <a class="btn btn-ghost" [href]="directionsUrl(plan.destination)" target="_blank" rel="noopener">Como chegar</a>
+          @if (whatsAppUrl(plan.destination); as whatsApp) {
+            <a class="btn btn-ghost" [href]="whatsApp" target="_blank" rel="noopener">WhatsApp</a>
+          }
+          @if (phoneUrl(plan.destination); as phone) {
+            <a class="btn btn-ghost" [href]="phone">Ligar</a>
+          }
+        </div>
+      </div>
+    </article>
+
+    <!-- roteiro montado -->
+    @if (selected(); as chosen) {
+      <section class="summary-card" aria-label="Resumo da sua noite">
+        <h2>Sua noite</h2>
+        <ol class="summary-steps">
+          <li>
+            <span class="step-number" aria-hidden="true">1</span>
+            <span>
+              Estacione no <strong>{{ chosen.place.name }}</strong>
+              <span class="muted">
+                · {{ distanceLabel(chosen) }} do destino · {{ walkingLabel(chosen) }}
+              </span>
+            </span>
+          </li>
+          <li>
+            <span class="step-number" aria-hidden="true">2</span>
+            <span>Curta o <strong>{{ plan.destination.name }}</strong> sem se preocupar com o carro.</span>
+          </li>
+        </ol>
+        <div class="summary-actions">
+          <button type="button" class="btn btn-primary" (click)="share()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+              <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+            </svg>
+            Compartilhar roteiro
+          </button>
+          @if (copied()) {
+            <span class="copied" role="status">Roteiro copiado</span>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- sugestões -->
+    <section class="suggestions" aria-label="Estacionamentos sugeridos">
+      <div class="suggestions-header">
+        <h2>Onde estacionar</h2>
+        <div class="radius-selector" role="group" aria-label="Raio de busca">
+          @for (radius of radiusOptions; track radius) {
+            <button
+              type="button"
+              class="radius-option"
+              [class.is-active]="radiusKm() === radius"
+              [attr.aria-pressed]="radiusKm() === radius"
+              [disabled]="reloading()"
+              (click)="setRadius(radius)">
+              {{ radius }} km
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (reloading()) {
+        <p class="muted small reloading" role="status">Atualizando sugestões…</p>
+      }
+
+      @if (plan.suggestions.length === 0) {
+        <div class="empty-card">
+          <h3>Nenhum estacionamento por aqui</h3>
+          <p class="muted">
+            Não encontramos estacionamentos num raio de {{ radiusKm() }} km do
+            {{ plan.destination.name }}.
+            @if (radiusKm() < 5) {
+              Quer procurar um pouco mais longe?
+            }
+          </p>
+          @if (radiusKm() < 5) {
+            <button type="button" class="btn btn-primary" [disabled]="reloading()" (click)="setRadius(5)">
+              Ampliar para 5 km
+            </button>
+          }
+        </div>
+      } @else {
+        <ul class="suggestion-list">
+          @for (suggestion of plan.suggestions; track suggestion.place.id) {
+            <li>
+              <article class="suggestion-card" [class.is-selected]="isSelected(suggestion)">
+                <app-parking-photo
+                  class="suggestion-photo"
+                  [photoUrl]="suggestion.place.photoUrl"
+                  [name]="suggestion.place.name" />
+                <div class="suggestion-body">
+                  <div class="suggestion-top">
+                    <h3>{{ suggestion.place.name }}</h3>
+                    @if (isSelected(suggestion)) {
+                      <span class="chosen-badge">Na sua noite</span>
+                    }
+                  </div>
+                  <p class="muted small suggestion-address">
+                    {{ suggestion.place.address }}@if (suggestion.place.neighborhood) { · {{ suggestion.place.neighborhood }} }
+                  </p>
+                  <p class="suggestion-distance">
+                    <strong>{{ distanceLabel(suggestion) }}</strong>
+                    <span class="muted">· {{ walkingLabel(suggestion) }}</span>
+                  </p>
+
+                  @if (suggestion.reasons.length > 0) {
+                    <p class="reason-row">
+                      @for (reason of suggestion.reasons; track reason) {
+                        <span class="reason-badge">{{ reasonLabel(reason) }}</span>
+                      }
+                    </p>
+                  }
+
+                  <p class="spots" [class.is-available]="spots(suggestion.place).tone === 'available'" [class.is-full]="spots(suggestion.place).tone === 'full'" [class.is-unknown]="spots(suggestion.place).tone === 'unknown'">
+                    {{ spots(suggestion.place).text }}
+                    @if (suggestion.place.availability; as availability) {
+                      @if (availability.totalSpots > 0) {
+                        <span class="muted small">· {{ updatedLabel(availability.updatedAt) }}</span>
+                      }
+                    }
+                  </p>
+
+                  <div class="status-row">
+                    <app-opening-badge
+                      [isOpenNow]="suggestion.place.isOpenNow"
+                      [label]="suggestion.place.openingStatusLabel" />
+                    @if (suggestion.place.isOpenNow === null) {
+                      <span class="muted small">Horário não informado</span>
+                    }
+                  </div>
+
+                  @if (suggestion.place.priceTable; as priceTable) {
+                    <p class="price-row">
+                      <span class="price-chip">1ª hora {{ formatMoney(priceTable.firstHour) }}</span>
+                      @if (priceTable.dailyRate !== null) {
+                        <span class="price-chip">Diária {{ formatMoney(priceTable.dailyRate) }}</span>
+                      }
+                    </p>
+                  }
+
+                  <div class="card-actions">
+                    <button
+                      type="button"
+                      class="btn"
+                      [class.btn-primary]="!isSelected(suggestion)"
+                      [class.btn-secondary]="isSelected(suggestion)"
+                      [attr.aria-pressed]="isSelected(suggestion)"
+                      (click)="choose(suggestion)">
+                      {{ isSelected(suggestion) ? 'Escolhido' : 'Escolher este' }}
+                    </button>
+                    <a class="btn btn-ghost" [routerLink]="['/local', suggestion.place.id]">Ver local</a>
+                    <a class="btn btn-ghost" [href]="directionsUrl(suggestion.place)" target="_blank" rel="noopener">Como chegar</a>
+                    @if (suggestion.place.hasCoupon) {
+                      <a class="btn btn-secondary" [routerLink]="['/local', suggestion.place.id]">Pegar cupom</a>
+                    }
+                    @if (suggestion.place.reservationsEnabled) {
+                      <a class="btn btn-secondary" [routerLink]="['/local', suggestion.place.id]">Reservar vaga</a>
+                    }
+                    @if (whatsAppUrl(suggestion.place); as whatsApp) {
+                      <a class="btn btn-ghost" [href]="whatsApp" target="_blank" rel="noopener">WhatsApp</a>
+                    }
+                    @if (phoneUrl(suggestion.place); as phone) {
+                      <a class="btn btn-ghost" [href]="phone">Ligar</a>
+                    }
+                  </div>
+                </div>
+              </article>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</main>

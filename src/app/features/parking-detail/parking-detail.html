@@ -112,6 +112,26 @@
           <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
         </div>
 
+        @if (lot.type === 'bar' || lot.type === 'beachKiosk') {
+          <section class="night-plan-cta" aria-label="Noite completa">
+            <div class="night-plan-cta-text">
+              <h2>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+                </svg>
+                Noite completa
+              </h2>
+              <p class="muted">
+                Veja estacionamentos perto daqui — com vaga, cupom ou reserva
+                quando houver — e monte seu roteiro.
+              </p>
+            </div>
+            <a class="btn btn-primary" [routerLink]="['/local', lot.id, 'noite-completa']">
+              Montar noite completa
+            </a>
+          </section>
+        }
+
         <div class="share-row">
           <span class="share-label">Compartilhar</span>
           <button type="button" class="btn btn-ghost" (click)="share()">

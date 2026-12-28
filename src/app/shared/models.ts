@@ -1274,3 +1274,45 @@ export interface PlaceWeatherResponse {
   /** Atribuição da fonte ("Open-Meteo", CC BY 4.0) — exibir no rodapé. */
   source: string;
 }
+
+/**
+ * Motivo de um estacionamento entrar no roteiro da "Noite completa":
+ * nearby = pertinho do destino, spotsAvailable = com vagas agora,
+ * openNow = aberto agora, coupon = tem cupom, reservation = aceita
+ * reserva de vaga.
+ */
+export type NightPlanReason =
+  | 'nearby'
+  | 'spotsAvailable'
+  | 'openNow'
+  | 'coupon'
+  | 'reservation';
+
+/** Um estacionamento sugerido no roteiro, já na ordem da API. */
+export interface NightPlanSuggestion {
+  /** O estacionamento, na mesma visão pública do detalhe/busca. */
+  place: PublicParkingLotResponse;
+  /** Distância em linha reta até o destino, em km. */
+  distanceKm: number;
+  /** Tempo a pé estimado, em minutos (estimativa, não trajeto real). */
+  walkingMinutes: number;
+  /** Selos do porquê ele foi sugerido; vazio = sem selo. */
+  reasons: NightPlanReason[];
+}
+
+/**
+ * Roteiro da "Noite completa"
+ * (GET /public/parking-lots/{id}/night-plan?radiusKm=2&limit=5, sem
+ * login): o destino (bar/quiosque) e os estacionamentos sugeridos
+ * perto dele. Destino estacionamento = 400; inexistente/não aprovado
+ * = 404 genérico, sempre com mensagem pt-BR no corpo.
+ */
+export interface NightPlanResponse {
+  destination: PublicParkingLotResponse;
+  /** Quando o roteiro foi gerado (ISO UTC). */
+  generatedAtUtc: string;
+  /** Raio de busca usado, em km. */
+  radiusKm: number;
+  /** Sugestões na ordem recebida (a tela não reordena). */
+  suggestions: NightPlanSuggestion[];
+}
