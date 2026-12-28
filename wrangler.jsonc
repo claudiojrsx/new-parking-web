@@ -1,0 +1,12 @@
+{
+  // Maré na Cloudflare (Workers com arquivos estáticos).
+  // O deploy roda `npm run build` e depois `npx wrangler deploy`:
+  // este arquivo diz onde estão os arquivos do site e que rota
+  // interna (F5 em /meus-pontos etc.) deve cair no index.html.
+  "name": "new-parking-web",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./dist/parking-frontend/browser",
+    "not_found_handling": "single-page-application"
+  }
+}
