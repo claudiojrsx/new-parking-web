@@ -24,6 +24,9 @@
 .state-card h2{margin:0 0 .4rem;font-size:1.25rem}
 .state-card p{margin:0 auto 1.2rem;max-width:46ch}
 .queue-intro{margin:0 0 1rem}
+.queue-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:1rem}
+.queue-head .queue-intro{margin:0;flex:1 1 260px}
+.queue-head .approve-all{flex:none}
 .filters{display:flex;flex-wrap:wrap;gap:.8rem;align-items:flex-end;margin-bottom:1.2rem}
 .filters .field{margin:0}
 .filter-search{flex:1 1 260px}
@@ -69,6 +72,7 @@
 .admin-tabs button{flex:1 1 44%}
 .place-head{flex-direction:column}
 .place-actions .btn{flex:1 1 auto}
+.queue-head .approve-all{flex:1 1 auto}
 .user-card{flex-wrap:wrap}
 .filters .field{flex:1 1 100%}
 }

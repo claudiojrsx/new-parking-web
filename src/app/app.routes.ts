@@ -116,6 +116,13 @@ export const routes: Routes = [
     title: 'Minhas reservas · Maré',
   },
   {
+    // Planos e preços, pública (vitrine: sem pagamento online ainda;
+    // a rota não colide com o proxy nem com o ngsw, como /privacidade).
+    path: 'planos',
+    loadComponent: () => import('./features/plans/plans').then((m) => m.Plans),
+    title: 'Planos · Maré',
+  },
+  {
     // Privacidade em linguagem clara, pública.
     path: 'privacidade',
     loadComponent: () =>

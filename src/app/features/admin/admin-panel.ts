@@ -7,6 +7,7 @@ import { AdminService } from '../../core/admin.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import {
+  AdminApproveAllResponse,
   AdminOwnerRequestResponse,
   AdminPlaceResponse,
   AdminSummaryResponse,
@@ -24,19 +25,32 @@ import { knownPrices, spotsState } from '../../shared/parking-info';
 import { PlaceTags, PlaceTypeBadge, liveStatusLabel, menuLabel, placeTypeMeta, priceLevelLabel } from '../../shared/place-type';
 
 type AdminTab = 'overview' | 'owners' | 'queue' | 'places' | 'users';
-type DialogKind = 'reject' | 'suspend' | 'block' | 'unblock' | 'rejectOwner' | 'deleteUser';
+type DialogKind =
+  | 'reject'
+  | 'suspend'
+  | 'block'
+  | 'unblock'
+  | 'rejectOwner'
+  | 'deleteUser'
+  | 'approveAllPlaces'
+  | 'approveAllOwners';
 
 interface AdminDialog {
   kind: DialogKind;
   place?: AdminPlaceResponse;
   user?: AdminUserResponse;
   ownerRequest?: AdminOwnerRequestResponse;
+  /** Quantidade na fila ao abrir a confirmação de "Aprovar todos". */
+  count?: number;
 }
 
 /**
  * Painel da administração (/admin, só isAdmin — guard na rota e 403
  * na API): visão geral, solicitações de dono (aprovar/recusar com
- * motivo), fila de aprovação de locais com prévia completa, locais
+ * motivo), fila de aprovação de locais com prévia completa — as duas
+ * filas têm "Aprovar todos" com confirmação mostrando a quantidade
+ * e, se restar item (remainingCount/falha), o botão continua para
+ * aprovar o restante —, locais
  * (busca/filtro/decisões) e usuários (bloquear/desbloquear e excluir
  * conta digitando o e-mail — irreversível, com resumo do que vai
  * embora; conta administradora e a própria não têm o botão).
@@ -119,6 +133,8 @@ export class AdminPanel implements OnInit {
 
   /** Ação em andamento (aprovar/reativar/decisão do diálogo). */
   readonly actingId = signal<string | null>(null);
+  /** "Aprovar todos" em andamento, por fila (botão desabilitado). */
+  readonly approvingAll = signal<'queue' | 'owners' | null>(null);
   readonly dialog = signal<AdminDialog | null>(null);
   readonly dialogReason = signal('');
   /** E-mail digitado para confirmar a exclusão de conta. */
@@ -352,7 +368,7 @@ export class AdminPanel implements OnInit {
     call: () => ReturnType<AdminService['approve']>,
     success: string,
   ): void {
-    if (this.actingId()) return;
+    if (this.actingId() || this.approvingAll()) return;
     this.actingId.set(place.id);
     this.error.set(null);
     this.feedback.set(null);
@@ -397,7 +413,7 @@ export class AdminPanel implements OnInit {
   // ----- decisões sobre solicitações de dono -----
 
   approveOwner(request: AdminOwnerRequestResponse): void {
-    if (this.actingOwnerId()) return;
+    if (this.actingOwnerId() || this.approvingAll()) return;
     this.actingOwnerId.set(request.userId);
     this.error.set(null);
     this.feedback.set(null);
@@ -441,6 +457,93 @@ export class AdminPanel implements OnInit {
     this.admin.notePendingOwnerRequests(this.ownerRequests().length);
     this.admin.refreshPendingCount(true);
     if (this.summary()) this.loadSummaryQuiet();
+  }
+
+  // ----- aprovação em lote ("Aprovar todos") -----
+
+  /** Abre a confirmação com a quantidade atual da fila. */
+  openApproveAll(kind: 'approveAllPlaces' | 'approveAllOwners'): void {
+    if (this.approvingAll()) return;
+    const count = kind === 'approveAllPlaces' ? this.queue().length : this.ownerRequests().length;
+    if (count === 0) return;
+    this.dialog.set({ kind, count });
+    this.dialogReason.set('');
+    this.dialogConfirmEmail.set('');
+    this.dialogError.set(null);
+  }
+
+  /**
+   * Confirmou no diálogo: fecha, o botão da fila fica "Aprovando…"
+   * desabilitado e, ao voltar, lista + números/badge recarregam. Se
+   * restar item aguardando, a lista recarregada traz o botão de novo
+   * para aprovar o restante; falha de item vira aviso, sem travar.
+   */
+  private approveAll(kind: 'approveAllPlaces' | 'approveAllOwners'): void {
+    const queueKind = kind === 'approveAllPlaces';
+    this.dialog.set(null);
+    this.approvingAll.set(queueKind ? 'queue' : 'owners');
+    this.error.set(null);
+    this.feedback.set(null);
+    const call = queueKind ? this.admin.approveAllPlaces() : this.admin.approveAllOwnerRequests();
+    call.subscribe({
+      next: (result) => {
+        this.approvingAll.set(null);
+        // A outra lista que reflete a decisão busca de novo ao abrir.
+        if (queueKind) this.placesLoaded = false;
+        else this.usersLoaded = false;
+        if (queueKind) this.loadQueue();
+        else this.loadOwnerRequests();
+        this.admin.refreshPendingCount(true);
+        if (this.summary()) this.loadSummaryQuiet();
+        this.feedback.set(this.approveAllFeedback(queueKind, result));
+        // A mensagem do servidor já conta as falhas; o alerta separado
+        // só entra se ela não mencionar (sem duplicar a informação).
+        if (result.failedCount > 0 && !/não pôde|não puderam/.test(result.message ?? '')) {
+          this.error.set(
+            result.failedCount === 1
+              ? '1 item não pôde ser aprovado e continua aguardando na fila.'
+              : `${result.failedCount} itens não puderam ser aprovados e continuam aguardando na fila.`,
+          );
+        }
+      },
+      error: (err: unknown) => {
+        this.approvingAll.set(null);
+        if (!this.handleForbidden(err)) {
+          this.error.set(
+            apiErrorMessage(
+              err,
+              queueKind
+                ? 'Não foi possível aprovar os locais. Tente de novo.'
+                : 'Não foi possível aprovar as solicitações. Tente de novo.',
+            ),
+          );
+        }
+      },
+    });
+  }
+
+  /** Mensagem do servidor + o que restou, se restou. */
+  private approveAllFeedback(queueKind: boolean, result: AdminApproveAllResponse): string {
+    const fallback =
+      result.approvedCount === 1
+        ? queueKind
+          ? '1 local foi aprovado e já está no ar.'
+          : '1 solicitação de dono foi aprovada.'
+        : queueKind
+          ? `${result.approvedCount} locais foram aprovados e já estão no ar.`
+          : `${result.approvedCount} solicitações de dono foram aprovadas.`;
+    const base = result.message?.trim() || fallback;
+    // A mensagem do servidor já diz quantos restaram; não repetir.
+    if (result.remainingCount <= 0 || /[Rr]est(ou|aram|am)\b/.test(base)) return base;
+    const rest =
+      result.remainingCount === 1
+        ? queueKind
+          ? 'Restou 1 local aguardando aprovação'
+          : 'Restou 1 solicitação de dono aguardando'
+        : queueKind
+          ? `Restaram ${result.remainingCount} locais aguardando aprovação`
+          : `Restaram ${result.remainingCount} solicitações de dono aguardando`;
+    return `${base} ${rest} — toque em “Aprovar todos” de novo para aprovar o restante.`;
   }
 
   private loadSummaryQuiet(): void {
@@ -502,6 +605,11 @@ export class AdminPanel implements OnInit {
       this.dialogError.set(
         'Escreva o motivo da recusa — é ele que a pessoa vai ler para corrigir e reenviar.',
       );
+      return;
+    }
+    if (dialog.kind === 'approveAllPlaces' || dialog.kind === 'approveAllOwners') {
+      // Fecha o diálogo: o carregando fica no botão "Aprovar todos".
+      this.approveAll(dialog.kind);
       return;
     }
     this.dialogBusy.set(true);

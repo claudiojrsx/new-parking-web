@@ -1,0 +1,262 @@
+/* Planos — vitrine pública, mesmo tema e escala da Maré. */
+
+.plans-page .page-head {
+  max-width: 720px;
+  margin-bottom: 1.8rem;
+}
+
+.plans-page .page-head h1 {
+  margin: 0 0 0.55rem;
+}
+
+.plans-page .page-head p {
+  margin: 0;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+  margin-bottom: 2rem;
+}
+
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.35rem 1.3rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.plan-card.is-featured {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-hover);
+}
+
+.plan-badge {
+  position: absolute;
+  top: -0.72rem;
+  right: 1rem;
+  margin: 0;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.plan-audience {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.plan-card h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.plan-price {
+  margin: 0.7rem 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.2rem;
+}
+
+.plan-price strong {
+  font-size: 2rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--primary-dark);
+}
+
+.plan-period {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.plan-price-note {
+  margin: 0.15rem 0 0;
+}
+
+.plan-tagline {
+  margin: 0.85rem 0 0;
+  color: var(--text-2);
+}
+
+.plan-highlights {
+  list-style: none;
+  margin: 1rem 0 1.25rem;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+  color: var(--text-2);
+}
+
+.plan-highlights li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.plan-highlights svg {
+  flex: none;
+  margin-top: 0.22rem;
+  color: var(--success);
+}
+
+.plan-cta {
+  margin-top: auto;
+  justify-content: center;
+  text-align: center;
+}
+
+.plan-cta.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.plan-contact-note {
+  margin: 0.55rem 0 0;
+  text-align: center;
+}
+
+.plans-compare,
+.plans-faq,
+.plans-final {
+  margin-bottom: 2rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.plans-compare h2,
+.plans-faq h2,
+.plans-final h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.plans-table-wrap {
+  overflow-x: auto;
+}
+
+.plans-table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+}
+
+.plans-table th,
+.plans-table td {
+  padding: 0.6rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.plans-table thead th {
+  color: var(--primary-dark);
+  font-weight: 700;
+  border-bottom: 2px solid var(--border-strong);
+}
+
+.plans-table tbody th {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.plans-table td {
+  text-align: center;
+  width: 6.5rem;
+}
+
+.plans-table thead th:not(:first-child) {
+  text-align: center;
+}
+
+.plan-check {
+  color: var(--success);
+  vertical-align: middle;
+}
+
+.plan-dash {
+  color: var(--faint);
+}
+
+.plan-soon {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.plans-compare > p {
+  margin: 0.9rem 0 0;
+}
+
+.plan-faq-item {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.plan-faq-item:first-of-type {
+  padding-top: 0;
+}
+
+.plan-faq-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.plan-faq-item h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.plan-faq-item p {
+  margin: 0;
+  color: var(--text-2);
+  max-width: 68ch;
+}
+
+.plans-final p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.plans-final-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.1rem !important;
+}
+
+@media (max-width: 900px) {
+  .plans-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+  }
+}

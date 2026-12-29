@@ -951,6 +951,20 @@ export interface AdminUserResponse {
   createdAtUtc?: string | null;
 }
 
+/**
+ * POST /admin-api/places/approve-all e
+ * POST /admin-api/owner-requests/approve-all — aprovação em lote da
+ * fila pendente inteira. remainingCount > 0 = ainda restou item
+ * aguardando (ex.: entrou durante a operação ou falhou); o botão
+ * continua na tela para aprovar o restante.
+ */
+export interface AdminApproveAllResponse {
+  approvedCount: number;
+  failedCount: number;
+  remainingCount: number;
+  message: string;
+}
+
 /** Filtro da fila de solicitações de dono (omitido na API = pending). */
 export type OwnerRequestStatusFilter = 'pending' | 'approved' | 'rejected';
 

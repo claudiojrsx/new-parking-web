@@ -132,11 +132,22 @@
           <button type="button" class="btn btn-ghost" (click)="loadOwnerRequests()">Atualizar a fila</button>
         </section>
       } @else {
-        <p class="muted queue-intro">
-          {{ ownerRequests().length }}
-          {{ ownerRequests().length === 1 ? 'solicitação aguardando' : 'solicitações aguardando' }}
-          a sua análise. Aprovando, a pessoa já pode cadastrar o local.
-        </p>
+        <div class="queue-head">
+          <p class="muted queue-intro">
+            {{ ownerRequests().length }}
+            {{ ownerRequests().length === 1 ? 'solicitação aguardando' : 'solicitações aguardando' }}
+            a sua análise. Aprovando, a pessoa já pode cadastrar o local.
+          </p>
+          <button type="button" class="btn btn-primary approve-all"
+            [disabled]="approvingAll() !== null"
+            (click)="openApproveAll('approveAllOwners')">
+            @if (approvingAll() === 'owners') {
+              <span class="spinner" aria-hidden="true"></span> Aprovando…
+            } @else {
+              Aprovar todos
+            }
+          </button>
+        </div>
         <section class="place-list">
           @for (request of ownerRequests(); track request.userId) {
             <article class="place-card">
@@ -181,7 +192,7 @@
 
               <footer class="place-actions">
                 <button type="button" class="btn btn-primary"
-                  [disabled]="actingOwnerId() === request.userId"
+                  [disabled]="actingOwnerId() === request.userId || approvingAll() !== null"
                   (click)="approveOwner(request)">
                   @if (actingOwnerId() === request.userId) {
                     <span class="spinner" aria-hidden="true"></span> Aprovando…
@@ -219,10 +230,21 @@
           <button type="button" class="btn btn-ghost" (click)="loadQueue()">Atualizar a fila</button>
         </section>
       } @else {
-        <p class="muted queue-intro">
-          {{ queue().length }} {{ queue().length === 1 ? 'local aguardando' : 'locais aguardando' }}
-          a sua análise. Abra a prévia completa antes de decidir.
-        </p>
+        <div class="queue-head">
+          <p class="muted queue-intro">
+            {{ queue().length }} {{ queue().length === 1 ? 'local aguardando' : 'locais aguardando' }}
+            a sua análise. Abra a prévia completa antes de decidir.
+          </p>
+          <button type="button" class="btn btn-primary approve-all"
+            [disabled]="approvingAll() !== null"
+            (click)="openApproveAll('approveAllPlaces')">
+            @if (approvingAll() === 'queue') {
+              <span class="spinner" aria-hidden="true"></span> Aprovando…
+            } @else {
+              Aprovar todos
+            }
+          </button>
+        </div>
         <section class="place-list">
           @for (place of queue(); track place.id) {
             <ng-container [ngTemplateOutlet]="placeCard" [ngTemplateOutletContext]="{ $implicit: place }" />
@@ -402,7 +424,7 @@
       </button>
       @switch (place.approvalStatus) {
         @case ('pending') {
-          <button type="button" class="btn btn-primary" [disabled]="actingId() === place.id" (click)="approve(place)">
+          <button type="button" class="btn btn-primary" [disabled]="actingId() === place.id || approvingAll() !== null" (click)="approve(place)">
             @if (actingId() === place.id) { <span class="spinner" aria-hidden="true"></span> Aprovando… }
             @else { Aprovar e colocar no ar }
           </button>
@@ -411,7 +433,7 @@
           </button>
         }
         @case ('rejected') {
-          <button type="button" class="btn btn-primary" [disabled]="actingId() === place.id" (click)="approve(place)">
+          <button type="button" class="btn btn-primary" [disabled]="actingId() === place.id || approvingAll() !== null" (click)="approve(place)">
             @if (actingId() === place.id) { <span class="spinner" aria-hidden="true"></span> Aprovando… }
             @else { Aprovar mesmo assim }
           </button>
@@ -422,7 +444,7 @@
           </button>
         }
         @case ('suspended') {
-          <button type="button" class="btn btn-primary" [disabled]="actingId() === place.id" (click)="reactivate(place)">
+          <button type="button" class="btn btn-primary" [disabled]="actingId() === place.id || approvingAll() !== null" (click)="reactivate(place)">
             @if (actingId() === place.id) { <span class="spinner" aria-hidden="true"></span> Reativando… }
             @else { Reativar e voltar ao ar }
           </button>
@@ -544,7 +566,7 @@
 @if (dialog(); as dialog) {
   <div class="dialog-backdrop" (click)="closeDialog()">
     <div class="dialog" role="dialog" aria-modal="true"
-      [attr.aria-label]="dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação de dono' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear usuário' : dialog.kind === 'deleteUser' ? 'Excluir conta do usuário' : 'Desbloquear usuário'"
+      [attr.aria-label]="dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação de dono' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear usuário' : dialog.kind === 'deleteUser' ? 'Excluir conta do usuário' : dialog.kind === 'approveAllPlaces' ? 'Aprovar todos os locais aguardando' : dialog.kind === 'approveAllOwners' ? 'Aprovar todas as solicitações de dono' : 'Desbloquear usuário'"
       (click)="$event.stopPropagation()">
       @switch (dialog.kind) {
         @case ('reject') {
@@ -587,6 +609,30 @@
               placeholder="Ex.: denúncias de preço divergente do anunciado."
               [ngModel]="dialogReason()" (ngModelChange)="dialogReason.set($event)"></textarea>
           </label>
+        }
+        @case ('approveAllPlaces') {
+          <h2>
+            @if ((dialog.count ?? 0) === 1) { Aprovar 1 local aguardando? }
+            @else { Aprovar os {{ dialog.count }} locais aguardando? }
+          </h2>
+          <p class="muted">
+            Todos os locais que estão aguardando aprovação entram no ar de uma
+            vez, com o selo de local verificado, sem passar pela prévia de cada
+            um. Se algum não puder ser aprovado, ele continua na fila e você
+            fica sabendo quantos restaram.
+          </p>
+        }
+        @case ('approveAllOwners') {
+          <h2>
+            @if ((dialog.count ?? 0) === 1) { Aprovar 1 solicitação de dono? }
+            @else { Aprovar as {{ dialog.count }} solicitações de dono? }
+          </h2>
+          <p class="muted">
+            Todas as solicitações de dono aguardando são aprovadas de uma vez e
+            cada pessoa já pode cadastrar o local dela, sem análise uma a uma.
+            Se alguma não puder ser aprovada, ela continua na fila e você fica
+            sabendo quantas restaram.
+          </p>
         }
         @case ('block') {
           <h2>Bloquear {{ dialog.user?.name }}?</h2>
@@ -646,13 +692,13 @@
         </button>
         <button type="button" class="btn"
           [class.btn-danger]="dialog.kind === 'reject' || dialog.kind === 'rejectOwner' || dialog.kind === 'suspend' || dialog.kind === 'block' || dialog.kind === 'deleteUser'"
-          [class.btn-primary]="dialog.kind === 'unblock'"
+          [class.btn-primary]="dialog.kind === 'unblock' || dialog.kind === 'approveAllPlaces' || dialog.kind === 'approveAllOwners'"
           [disabled]="dialogBusy() || (dialog.kind === 'deleteUser' && !deleteConfirmMatches(dialog.user))"
           (click)="confirmDialog()">
           @if (dialogBusy()) {
             <span class="spinner" aria-hidden="true"></span> Confirmando…
           } @else {
-            {{ dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear conta' : dialog.kind === 'deleteUser' ? 'Excluir conta para sempre' : 'Desbloquear conta' }}
+            {{ dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear conta' : dialog.kind === 'deleteUser' ? 'Excluir conta para sempre' : dialog.kind === 'approveAllPlaces' ? 'Aprovar todos os locais' : dialog.kind === 'approveAllOwners' ? 'Aprovar todas as solicitações' : 'Desbloquear conta' }}
           }
         </button>
       </div>

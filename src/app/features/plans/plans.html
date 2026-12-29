@@ -1,0 +1,127 @@
+<main class="page plans-page">
+  <div class="page-head">
+    <p class="eyebrow">Planos</p>
+    <h1>Quanto custa usar a Maré?</h1>
+    <p class="muted">
+      Para quem usa a cidade, <strong>nada — grátis para sempre</strong>. Para o dono do local,
+      começar também é grátis; o <strong>Pro</strong> é a mensalidade opcional de quem quer
+      cupons, reservas, agenda, câmeras e métricas trabalhando pelo negócio.
+    </p>
+  </div>
+
+  <div class="plans-grid">
+    @for (card of cards; track card.id) {
+      <article class="plan-card" [class.is-featured]="card.featured">
+        @if (card.featured) {
+          <p class="plan-badge">Para vender mais</p>
+        }
+        <p class="plan-audience">{{ card.audience }}</p>
+        <h2>{{ card.name }}</h2>
+        <p class="plan-price">
+          <strong>{{ priceLabel(card.monthlyPriceBrl) }}</strong>
+          @if (card.monthlyPriceBrl > 0) {
+            <span class="plan-period">/mês</span>
+          }
+        </p>
+        <p class="muted small plan-price-note">{{ card.priceNote }}</p>
+        <p class="plan-tagline">{{ card.tagline }}</p>
+        <ul class="plan-highlights">
+          @for (item of card.highlights; track item) {
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11" /></svg>
+              <span>{{ item }}</span>
+            </li>
+          }
+        </ul>
+        @if (card.id === 'visitor') {
+          <a class="btn btn-ghost plan-cta" routerLink="/">Explorar a cidade</a>
+        } @else if (card.id === 'essential') {
+          @if (isAuthenticated()) {
+            <a class="btn btn-secondary plan-cta" routerLink="/conta">Cadastrar meu local</a>
+          } @else {
+            <a class="btn btn-secondary plan-cta" routerLink="/register">Cadastrar meu local</a>
+          }
+        } @else if (contactUrl) {
+          <a class="btn btn-primary plan-cta" [href]="contactUrl" target="_blank" rel="noopener">
+            Quero o Pro
+          </a>
+        } @else {
+          <span class="btn btn-primary plan-cta is-disabled" aria-disabled="true">Quero o Pro</span>
+          <p class="muted small plan-contact-note">
+            Canal de contato do Pro a definir — a ativação será feita pela equipe da Maré.
+          </p>
+        }
+      </article>
+    }
+  </div>
+
+  <section class="plans-compare" aria-labelledby="comparativo-titulo">
+    <h2 id="comparativo-titulo">Comparando os planos</h2>
+    <div class="plans-table-wrap">
+      <table class="plans-table">
+        <thead>
+          <tr>
+            <th scope="col">Recurso</th>
+            <th scope="col">Visitante</th>
+            <th scope="col">Essencial</th>
+            <th scope="col">Pro</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of features; track row.label) {
+            <tr>
+              <th scope="row">{{ row.label }}</th>
+              @for (value of [row.visitor, row.essential, row.pro]; track $index) {
+                <td>
+                  @if (value === true) {
+                    <svg class="plan-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="m4.5 12.5 5 5 10-11" /></svg>
+                  } @else if (value === false) {
+                    <span class="plan-dash" role="img" aria-label="Não incluído">—</span>
+                  } @else {
+                    <span class="plan-soon">{{ value }}</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">
+      O destaque na busca da região ainda está em construção e será um opcional à parte —
+      não está incluído no Pro por enquanto.
+    </p>
+  </section>
+
+  <section class="plans-faq" aria-labelledby="duvidas-titulo">
+    <h2 id="duvidas-titulo">Perguntas frequentes</h2>
+    @for (faq of faqs; track faq.question) {
+      <article class="plan-faq-item">
+        <h3>{{ faq.question }}</h3>
+        <p>{{ faq.answer }}</p>
+      </article>
+    }
+  </section>
+
+  <section class="plans-final">
+    <h2>Seu local, na maré da cidade.</h2>
+    <p class="muted">
+      Comece grátis no Essencial e suba para o Pro quando fizer sentido.
+      @if (contactUrl) {
+        Para ativar o Pro, fale com a equipe — a ativação é manual, sem cobrança automática
+        dentro do aplicativo por enquanto.
+      }
+    </p>
+    <p class="plans-final-actions">
+      @if (isAuthenticated()) {
+        <a class="btn btn-primary" routerLink="/conta">Cadastrar meu local</a>
+      } @else {
+        <a class="btn btn-primary" routerLink="/register">Cadastrar meu local</a>
+      }
+      @if (contactUrl) {
+        <a class="btn btn-ghost" [href]="contactUrl" target="_blank" rel="noopener">Quero o Pro</a>
+      }
+      <a class="btn btn-ghost" routerLink="/">Voltar para a busca</a>
+    </p>
+  </section>
+</main>

@@ -1808,3 +1808,58 @@ backend). Teste: como admin, pedir acesso de dono com outra conta e
 cadastrar um local novo; conferir o aviso na central e no celular,
 tocar e cair na aba certa do painel, dar F5 em `/admin?aba=queue` e
 desligar/religar **Avisos de administração** em `/conta`.
+
+## Aprovar todos no painel admin (29/12/2026)
+
+Botão **Aprovar todos** nas abas **Aguardando aprovação** e
+**Solicitações de dono** do `/admin`, visível só quando a fila tem
+itens. O clique abre confirmação com a quantidade ("Aprovar os N
+locais aguardando?"); confirmando, o botão vira "Aprovando…"
+desabilitado (decisões individuais também travam durante o lote),
+chama `POST /admin-api/places/approve-all` ou
+`POST /admin-api/owner-requests/approve-all`, recarrega a lista e o
+badge e mostra a mensagem do servidor com a contagem. Se restarem
+itens (teto de 200 por chamada no backend) ou algum falhar, a tela
+avisa e o botão continua para aprovar o restante.
+
+Sem variável nova. Publicação junto do backend dos endpoints acima;
+preservar `src/environments/environment.ts` (URL real da API) e
+`wrangler.jsonc`, commit/push no repositório do front (e do
+backend). Teste: com itens nas duas filas, aprovar todos em cada
+aba e conferir confirmação com quantidade, lista esvaziando, badge
+zerando e mensagem de sucesso.
+
+## Página de planos (29/12/2026)
+
+Rota pública **`/planos`** (vitrine, só front — sem backend, sem
+migration, sem variável nova): Visitante grátis para sempre, dono
+**Essencial** grátis e dono **Pro** mensal por local (valor inicial
+de referência **R$ 39/mês**), com cards, comparativo de recursos
+(destaque na busca como "em breve", opcional à parte) e perguntas
+frequentes. Links para a página: rodapé, cadastro de dono
+(`/register` com "Tenho um estabelecimento"), seção "Meu
+estabelecimento" da conta e menu da conta (desktop e mobile) de
+quem tem local.
+
+**Preço, contato e textos** ficam num único arquivo comentado em
+pt-BR: `src/app/shared/plans.config.ts` — é só editar
+`PRO_MONTHLY_PRICE_BRL` e `PLANS_CONTACT` (WhatsApp só dígitos com
+DDI+DDD, ou e-mail) e publicar o front de novo. Enquanto o contato
+estiver vazio, o botão "Quero o Pro" aparece desabilitado com o
+aviso honesto de canal a definir (nenhum número inventado); com o
+contato preenchido, ele vira link de WhatsApp/e-mail com mensagem
+pronta e a ativação é manual pela equipe.
+
+Ainda **não há pagamento online nem trava de recursos por plano**:
+todo local aprovado usa tudo. Quando a cobrança existir, a trava
+entraria no backend (plano por local, conferido nos endpoints de
+cupons/reservas/agenda/câmeras/métricas) e o CTA passaria a apontar
+para o checkout — o desenho está comentado no topo do
+`plans.config.ts`.
+
+Publicação: preservar `src/environments/environment.ts` (URL real
+da API) e `wrangler.jsonc`, commit/push no repositório do front.
+Antes de divulgar, preencher o contato real em `PLANS_CONTACT` e
+confirmar o preço do Pro. Teste: abrir `/planos` direto (F5
+funciona), conferir os três cards e o comparativo no celular, e os
+links do rodapé, do cadastro de dono e da conta.

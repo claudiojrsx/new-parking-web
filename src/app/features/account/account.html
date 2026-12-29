@@ -102,6 +102,11 @@
       <p class="alert alert-error" role="alert">{{ ownerError() }}</p>
     }
 
+    <p class="muted small">
+      Começar é grátis no plano Essencial; o Pro é opcional.
+      <a routerLink="/planos">Ver planos e preços</a>
+    </p>
+
     @if (isAdmin() || ownerStatus() === 'approved') {
       <p class="muted">
         @if (isAdmin()) {

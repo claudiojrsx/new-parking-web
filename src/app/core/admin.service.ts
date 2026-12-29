@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
+  AdminApproveAllResponse,
   AdminOwnerRequestResponse,
   AdminPlaceResponse,
   AdminSummaryResponse,
@@ -28,6 +29,10 @@ import {
  * - GET /admin-api/owner-requests?status=pending|approved|rejected
  *   (omitido = pending), POST .../owner-requests/{userId}/approve |
  *   /reject {reason} (motivo obrigatório)
+ * - POST /admin-api/places/approve-all e
+ *   POST /admin-api/owner-requests/approve-all → aprovação em lote
+ *   da fila pendente: { approvedCount, failedCount, remainingCount,
+ *   message } (remainingCount > 0 = restou item aguardando)
  */
 @Injectable({ providedIn: 'root' })
 export class AdminService {
@@ -73,6 +78,11 @@ export class AdminService {
 
   approve(id: string): Observable<AdminPlaceResponse> {
     return this.http.post<AdminPlaceResponse>(`${this.baseUrl}/places/${id}/approve`, {});
+  }
+
+  /** Aprova de uma vez todos os locais aguardando aprovação. */
+  approveAllPlaces(): Observable<AdminApproveAllResponse> {
+    return this.http.post<AdminApproveAllResponse>(`${this.baseUrl}/places/approve-all`, {});
   }
 
   reject(id: string, reason: string): Observable<AdminPlaceResponse> {
@@ -129,6 +139,14 @@ export class AdminService {
   approveOwnerRequest(userId: string): Observable<AdminOwnerRequestResponse> {
     return this.http.post<AdminOwnerRequestResponse>(
       `${this.baseUrl}/owner-requests/${userId}/approve`,
+      {},
+    );
+  }
+
+  /** Aprova de uma vez todas as solicitações de dono pendentes. */
+  approveAllOwnerRequests(): Observable<AdminApproveAllResponse> {
+    return this.http.post<AdminApproveAllResponse>(
+      `${this.baseUrl}/owner-requests/approve-all`,
       {},
     );
   }

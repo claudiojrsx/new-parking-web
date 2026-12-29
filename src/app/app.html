@@ -85,6 +85,7 @@
                 <a class="account-menu-link" role="menuitem" routerLink="/minhas-avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Minhas avaliações</a>
                 @if (showMyPlacesLink()) {
                   <a class="account-menu-link" role="menuitem" routerLink="/meus-locais" routerLinkActive="is-active" (click)="closeMenu()">Meus locais</a>
+                  <a class="account-menu-link" role="menuitem" routerLink="/planos" routerLinkActive="is-active" (click)="closeMenu()">Planos</a>
                 }
                 @if (isAdmin()) {
                   <a class="account-menu-link" role="menuitem" routerLink="/admin" routerLinkActive="is-active" (click)="closeMenu()">Administração
@@ -217,6 +218,7 @@
           <a class="topbar-menu-link" routerLink="/minhas-avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Minhas avaliações</a>
           @if (showMyPlacesLink()) {
             <a class="topbar-menu-link" routerLink="/meus-locais" routerLinkActive="is-active" (click)="closeMenu()">Meus locais</a>
+            <a class="topbar-menu-link" routerLink="/planos" routerLinkActive="is-active" (click)="closeMenu()">Planos</a>
           }
           @if (showOwnerToolsLinks()) {
             <a class="topbar-menu-link" routerLink="/metricas" routerLinkActive="is-active" (click)="closeMenu()">Métricas</a>
@@ -278,6 +280,7 @@
   <footer class="app-footer">
     <span>Maré<span class="brand-dot">.</span> Veja como a cidade está agora.</span>
     <nav aria-label="Rodapé">
+      <a routerLink="/planos">Planos</a>
       <a routerLink="/privacidade">Privacidade</a>
       @if (isAuthenticated()) {
         <a routerLink="/conta">Minha conta</a>
