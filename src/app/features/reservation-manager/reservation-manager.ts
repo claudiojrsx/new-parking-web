@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AccountSyncService } from '../../core/account-sync.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { ParkingLotsService } from '../../core/parking-lots.service';
 import { RealtimeService } from '../../core/realtime.service';
@@ -15,6 +16,7 @@ import {
   ReservationResponse,
   ReservationStatus,
 } from '../../shared/models';
+import { PlanLock } from '../../shared/plan-lock';
 import { PlaceTypeBadge, placeTypeMeta } from '../../shared/place-type';
 import {
   RESERVATION_STATUS_FILTERS,
@@ -55,11 +57,12 @@ type DialogKind = 'reject' | 'cancel' | 'noShow';
  */
 @Component({
   selector: 'app-reservation-manager',
-  imports: [FormsModule, RouterLink, PlaceTypeBadge, NgTemplateOutlet],
+  imports: [FormsModule, RouterLink, PlaceTypeBadge, NgTemplateOutlet, PlanLock],
   templateUrl: './reservation-manager.html',
   styleUrl: './reservation-manager.css',
 })
 export class ReservationManager implements OnInit, OnDestroy {
+  private readonly accountSync = inject(AccountSyncService);
   private readonly parkingLots = inject(ParkingLotsService);
   private readonly reservations = inject(ReservationsService);
   private readonly realtime = inject(RealtimeService);
@@ -109,6 +112,16 @@ export class ReservationManager implements OnInit, OnDestroy {
     const status = this.lot()?.approvalStatus;
     return !!status && status !== 'approved';
   });
+  /**
+   * Cadeado de plano: reservas são do Plus para cima. Travado, a
+   * configuração (ligar/capacidade) não salva, mas os pedidos que já
+   * chegaram continuam visíveis e confirmar/recusar/cancelar/
+   * concluir seguem liberados — cliente que já reservou não fica
+   * sem resposta. 403 do servidor mostra a mensagem pt-BR dele.
+   */
+  readonly reservationsLocked = computed(() =>
+    this.accountSync.isPlanLocked('reservations'),
+  );
   readonly hasFilters = computed(
     () => this.statusFilter() !== '' || this.dateFilter() !== '',
   );
@@ -141,7 +154,7 @@ export class ReservationManager implements OnInit, OnDestroy {
   // ----- configuração -----
 
   saveSettings(): void {
-    if (this.settingsSaving()) return;
+    if (this.settingsSaving() || this.reservationsLocked()) return;
     const capacityText = String(this.settingsCapacity() ?? '').trim();
     const capacity = Number(capacityText);
     if (!capacityText || !Number.isInteger(capacity) || capacity < 1 || capacity > 200) {

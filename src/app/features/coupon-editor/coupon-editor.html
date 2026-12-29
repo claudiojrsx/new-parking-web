@@ -54,12 +54,14 @@
       </div>
       <div class="head-actions">
         <a class="btn btn-ghost" [routerLink]="['/local', lot.id]">Ver página pública</a>
-        <button type="button" class="btn btn-primary" (click)="openNew()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Novo cupom
-        </button>
+        @if (!couponsLocked()) {
+          <button type="button" class="btn btn-primary" (click)="openNew()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Novo cupom
+          </button>
+        }
       </div>
     </div>
 
@@ -70,6 +72,12 @@
         </svg>
         <span>{{ error() }}</span>
       </p>
+    }
+
+    @if (couponsLocked()) {
+      <app-plan-lock
+        feature="coupons"
+        note="Seus cupons atuais continuam aqui: dá para validar no balcão, pausar e excluir. Criar ou editar campanha é que pede o upgrade — e cupom já criado vale até expirar." />
     }
 
     <!-- Validar no balcão: o uso do dia a dia fica no topo. -->
@@ -172,7 +180,7 @@
       <span class="muted small summary-hint">Campanha ativa aparece na página pública do local.</span>
     </section>
 
-    @if (formOpen()) {
+    @if (formOpen() && !couponsLocked()) {
       <section #couponForm class="coupon-form" aria-label="Formulário do cupom">
         <div class="coupon-form-head">
           <h2>{{ editingId() ? 'Editar cupom' : 'Novo cupom' }}</h2>
@@ -288,6 +296,7 @@
               [ngModel]="formPointsCost()"
               (ngModelChange)="formPointsCost.set($event)"
               [ngModelOptions]="{ standalone: true }"
+              [disabled]="pointsLocked()"
             />
             <small class="muted field-hint">
               Vazio = cupom normal, qualquer pessoa pega. Preenchido (10 a
@@ -296,6 +305,13 @@
             </small>
           </label>
         </div>
+
+        @if (pointsLocked()) {
+          <app-plan-lock
+            feature="points"
+            [compact]="true"
+            note="Cupom normal continua liberado no seu plano; só a recompensa com custo em pontos pede o upgrade." />
+        }
 
         <div class="coupon-form-actions">
           <button type="button" class="btn btn-ghost" [disabled]="formSaving()" (click)="closeForm()">Cancelar</button>
@@ -324,7 +340,9 @@
           aparece na página pública do local com o selo “Tem cupom” na busca.
           O cliente pega no celular e mostra o código ou o QR aqui no balcão.
         </p>
-        <button type="button" class="btn btn-primary" (click)="openNew()">Criar o primeiro cupom</button>
+        @if (!couponsLocked()) {
+          <button type="button" class="btn btn-primary" (click)="openNew()">Criar o primeiro cupom</button>
+        }
       </section>
     } @else {
       <section class="campaign-list" aria-label="Campanhas de cupom do local">
@@ -392,12 +410,14 @@
                 [class.is-on]="campaign.isActive"
                 [attr.aria-pressed]="campaign.isActive"
                 [attr.aria-label]="(campaign.isActive ? 'Pausar ' : 'Ativar ') + campaign.title"
-                [disabled]="isBusy('campaign:' + campaign.id) || campaign.status === 'expired'"
+                [disabled]="isBusy('campaign:' + campaign.id) || campaign.status === 'expired' || (couponsLocked() && !campaign.isActive)"
                 (click)="toggleActive(campaign)">
                 <span class="toggle-dot" aria-hidden="true"></span>
                 {{ campaign.isActive ? 'Ativa · pausar' : 'Pausada · ativar' }}
               </button>
-              <button type="button" class="btn btn-ghost btn-small" (click)="openEdit(campaign)">Editar</button>
+              @if (!couponsLocked()) {
+                <button type="button" class="btn btn-ghost btn-small" (click)="openEdit(campaign)">Editar</button>
+              }
               <button type="button" class="btn btn-ghost btn-small btn-danger-text" (click)="askDelete(campaign.id)">Excluir</button>
             </div>
 

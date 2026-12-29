@@ -54,12 +54,14 @@
       </div>
       <div class="head-actions">
         <a class="btn btn-ghost" [routerLink]="['/local', lot.id]">Ver página pública</a>
-        <button type="button" class="btn btn-primary" (click)="openNew()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Novo evento
-        </button>
+        @if (!eventsLocked()) {
+          <button type="button" class="btn btn-primary" (click)="openNew()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Novo evento
+          </button>
+        }
       </div>
     </div>
 
@@ -72,6 +74,12 @@
       </p>
     }
 
+    @if (eventsLocked()) {
+      <app-plan-lock
+        feature="events"
+        note="Sua agenda atual continua aqui: dá para pausar e excluir eventos. Criar ou editar evento é que pede o upgrade." />
+    }
+
     <section class="event-summary" aria-label="Resumo da agenda">
       <span><strong>{{ events().length }}</strong> {{ events().length === 1 ? 'evento' : 'eventos' }}</span>
       <span><strong>{{ activeCount() }}</strong> {{ activeCount() === 1 ? 'ativo' : 'ativos' }}</span>
@@ -80,7 +88,7 @@
       </span>
     </section>
 
-    @if (formOpen()) {
+    @if (formOpen() && !eventsLocked()) {
       <section #eventForm class="event-form" aria-label="Formulário do evento">
         <div class="event-form-head">
           <h2>{{ editingId() ? 'Editar evento' : 'Novo evento' }}</h2>
@@ -267,7 +275,9 @@
           sábado, feijoada, jogo na TV. O evento aparece na página pública —
           e quem busca na Maré vê o selo “Hoje” quando é dia de evento.
         </p>
-        <button type="button" class="btn btn-primary" (click)="openNew()">Criar o primeiro evento</button>
+        @if (!eventsLocked()) {
+          <button type="button" class="btn btn-primary" (click)="openNew()">Criar o primeiro evento</button>
+        }
       </section>
     } @else {
       <section class="event-list" aria-label="Eventos do local">
@@ -308,12 +318,14 @@
                 [class.is-on]="event.isActive"
                 [attr.aria-pressed]="event.isActive"
                 [attr.aria-label]="(event.isActive ? 'Pausar ' : 'Ativar ') + event.title"
-                [disabled]="isBusy('event:' + event.id)"
+                [disabled]="isBusy('event:' + event.id) || (eventsLocked() && !event.isActive)"
                 (click)="toggleActive(event)">
                 <span class="toggle-dot" aria-hidden="true"></span>
                 {{ event.isActive ? 'Ativo · pausar' : 'Pausado · ativar' }}
               </button>
-              <button type="button" class="btn btn-ghost btn-small" (click)="openEdit(event)">Editar</button>
+              @if (!eventsLocked()) {
+                <button type="button" class="btn btn-ghost btn-small" (click)="openEdit(event)">Editar</button>
+              }
               <button type="button" class="btn btn-ghost btn-small btn-danger-text" (click)="askDelete(event.id)">Excluir</button>
             </div>
 

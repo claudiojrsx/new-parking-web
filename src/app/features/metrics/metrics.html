@@ -12,6 +12,14 @@
     </div>
   </div>
 
+  @if (metricsLocked()) {
+    @if (error()) {
+      <p class="alert alert-error" role="alert">{{ error() }}</p>
+    }
+    <app-plan-lock
+      feature="metrics"
+      note="Seus locais continuam no ar normalmente; os números de visitas e cliques é que ficam para o upgrade." />
+  } @else {
   <section class="metrics-controls" aria-label="Filtros das métricas">
     <div class="period-toggle" role="group" aria-label="Período">
       <button type="button" [class.is-active]="days() === 7" (click)="setDays(7)">
@@ -119,5 +127,6 @@
         leia como tendência, não como auditoria.
       </p>
     </section>
+  }
   }
 </main>

@@ -64,6 +64,12 @@
       </p>
     }
 
+    @if (reservationsLocked()) {
+      <app-plan-lock
+        feature="reservations"
+        note="Os pedidos que já chegaram continuam aqui embaixo, e você segue confirmando, recusando e cancelando normalmente. Ligar os pedidos novos é que pede o upgrade." />
+    }
+
     <section class="settings-card" aria-labelledby="config-titulo">
       <h2 id="config-titulo">Pedidos de reserva</h2>
       <p class="muted">
@@ -88,6 +94,7 @@
               class="toggle-chip"
               [class.is-on]="settingsEnabled()"
               [attr.aria-pressed]="settingsEnabled()"
+              [disabled]="reservationsLocked()"
               (click)="settingsEnabled.set(true)">
               Ligadas
             </button>
@@ -96,6 +103,7 @@
               class="toggle-chip"
               [class.is-on]="!settingsEnabled()"
               [attr.aria-pressed]="!settingsEnabled()"
+              [disabled]="reservationsLocked()"
               (click)="settingsEnabled.set(false)">
               Desligadas
             </button>
@@ -115,14 +123,15 @@
             step="1"
             [ngModel]="settingsCapacity()"
             (ngModelChange)="settingsCapacity.set($event)"
-            [ngModelOptions]="{ standalone: true }" />
+            [ngModelOptions]="{ standalone: true }"
+            [disabled]="reservationsLocked()" />
           <small class="muted field-hint">{{ unit().capacityHint }} De 1 a 200.</small>
         </label>
 
         <button
           type="button"
           class="btn btn-primary settings-save"
-          [disabled]="settingsSaving()"
+          [disabled]="settingsSaving() || reservationsLocked()"
           (click)="saveSettings()">
           @if (settingsSaving()) {
             <span class="spinner" aria-hidden="true"></span> Salvando…

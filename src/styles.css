@@ -422,6 +422,90 @@ input[type="number"] {
   color: #24553f;
 }
 
+/* cadeado de plano das telas do dono (shared/plan-lock.ts):
+   convite de upgrade, sem esconder o que já existe na tela */
+.plan-lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  margin: 0 0 1.1rem;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid #e4d4b2;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  box-shadow: var(--shadow);
+}
+
+.plan-lock-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid #e4d4b2;
+  color: var(--accent-ink);
+}
+
+.plan-lock-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-lock-text h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--primary-dark);
+}
+
+.plan-lock-text p {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.plan-lock-meta {
+  margin-top: 0.45rem !important;
+  font-size: 0.92rem;
+}
+
+.plan-lock-note {
+  display: block;
+  margin-top: 0.3rem;
+}
+
+.plan-lock-cta {
+  flex: none;
+  align-self: center;
+}
+
+.plan-lock.is-compact {
+  padding: 0.85rem 1rem;
+  margin-bottom: 0;
+}
+
+.plan-lock.is-compact .plan-lock-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.plan-lock.is-compact .plan-lock-text h2 {
+  font-size: 1rem;
+}
+
+@media (max-width: 640px) {
+  .plan-lock {
+    flex-wrap: wrap;
+  }
+
+  .plan-lock-cta {
+    width: 100%;
+  }
+}
+
 /* feedback flutuante: pílula azul-marinho, check champanhe */
 .toast {
   position: fixed;

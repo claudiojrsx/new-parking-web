@@ -1829,37 +1829,77 @@ backend). Teste: com itens nas duas filas, aprovar todos em cada
 aba e conferir confirmação com quantidade, lista esvaziando, badge
 zerando e mensagem de sucesso.
 
-## Página de planos (29/12/2026)
+## Planos e gating de recursos (29/12/2026)
 
-Rota pública **`/planos`** (vitrine, só front — sem backend, sem
-migration, sem variável nova): Visitante grátis para sempre, dono
-**Essencial** grátis e dono **Pro** mensal por local (valor inicial
-de referência **R$ 39/mês**), com cards, comparativo de recursos
-(destaque na busca como "em breve", opcional à parte) e perguntas
-frequentes. Links para a página: rodapé, cadastro de dono
-(`/register` com "Tenho um estabelecimento"), seção "Meu
-estabelecimento" da conta e menu da conta (desktop e mobile) de
-quem tem local.
+Planos do dono (o plano é da **conta**): **Essencial** grátis,
+**Plus** R$ 29,90/mês por local (cupons, agenda de eventos e
+reservas), **Pro** R$ 49,90/mês por local (tudo do Plus + pontos/
+recompensa, câmeras, métricas e avisos push de divulgação) e
+**Multi** R$ 99,90/mês na conta (o Pro em até 10 locais da mesma
+conta; acima disso, contato com a equipe). Visitante continua
+grátis para sempre (faixa separada no topo de `/planos`, sem card).
 
-**Preço, contato e textos** ficam num único arquivo comentado em
-pt-BR: `src/app/shared/plans.config.ts` — é só editar
-`PRO_MONTHLY_PRICE_BRL` e `PLANS_CONTACT` (WhatsApp só dígitos com
-DDI+DDD, ou e-mail) e publicar o front de novo. Enquanto o contato
-estiver vazio, o botão "Quero o Pro" aparece desabilitado com o
-aviso honesto de canal a definir (nenhum número inventado); com o
-contato preenchido, ele vira link de WhatsApp/e-mail com mensagem
-pronta e a ativação é manual pela equipe.
+**Preço, contato, limite do Multi e textos** ficam num único arquivo
+comentado em pt-BR: `src/app/shared/plans.config.ts`
+(`PLUS/PRO/MULTI_MONTHLY_PRICE_BRL`, `MULTI_PLACE_LIMIT`,
+`PLANS_CONTACT` — WhatsApp com DDD, o DDI 55 entra na hora de montar
+o link `wa.me`; e-mail é o fallback). É só editar ali e publicar o
+front de novo.
 
-Ainda **não há pagamento online nem trava de recursos por plano**:
-todo local aprovado usa tudo. Quando a cobrança existir, a trava
-entraria no backend (plano por local, conferido nos endpoints de
-cupons/reservas/agenda/câmeras/métricas) e o CTA passaria a apontar
-para o checkout — o desenho está comentado no topo do
-`plans.config.ts`.
+**Contrato com o backend:** o perfil (`GET /me`) traz `plan`
+(`essential`/`plus`/`pro`/`multi`), `planExpiresAtUtc` e
+`planFeatures` (`coupons`, `events`, `reservations`, `points`,
+`cameras`, `metrics`, `pushMarketing`). O front lê isso via
+`AccountSyncService` (`plan`, `planExpiresAtUtc`, `planFeatures`,
+`isPlanLocked`) e mostra o cadeado; o backend confere de novo e
+responde **403 com mensagem em pt-BR**, que as telas exibem como
+recebida. Sem `plan`/`planFeatures` (API antiga ou perfil ainda não
+carregado) nenhuma tela trava — publicar o front antes do backend
+não quebra ninguém. A ativação é **manual**: o CTA de cada plano
+pago abre o WhatsApp da equipe com mensagem pronta do plano, e a
+administração troca o plano na aba **Usuários** do `/admin` (selo
+com o plano e a validade, select Essencial/Plus/Pro/Multi +
+validade opcional, `PUT /admin-api/users/{id}/plan`
+`{plan, planExpiresAtUtc}`; validade vai como fim do dia UTC da
+data escolhida e Essencial vai sem validade). Não há pagamento
+online nesta etapa.
+
+**Cadeado por tela** (componente `src/app/shared/plan-lock.ts`,
+estilo global `.plan-lock` em `src/styles.css` — plano mínimo +
+preço + plano atual, botão para `/planos`). A regra é não esconder
+o que já existe; trava criar/configurar de novo:
+
+- **Cupons** (`/meus-locais/:id/cupons`, Plus): lista, contadores e
+  validar no balcão continuam; pausar e excluir continuam; criar,
+  editar e reativar campanha travam. Cupom já criado vale até
+  expirar. No formulário, o **custo em pontos** (recompensa, Pro)
+  fica desabilitado com cadeado compacto para quem é Plus.
+- **Eventos** (`/meus-locais/:id/eventos`, Plus): agenda existente
+  visível, pausar/excluir liberados; criar/editar/reativar travam.
+- **Reservas** (`/meus-locais/:id/reservas`, Plus): pedidos que já
+  chegaram continuam visíveis e confirmar/recusar/cancelar/
+  concluir seguem liberados; a configuração (ligar/capacidade) não
+  salva.
+- **Câmeras** (`/meus-locais/:id/cameras`, Pro): câmeras existentes
+  visíveis, ocultar/remover/reordenar liberados; adicionar, editar
+  e tornar pública travam.
+- **Métricas** (`/metricas`, Pro): sabendo que está travado, nem
+  chama a API e mostra só o cadeado; se o servidor responder 403, a
+  mensagem dele aparece junto do cadeado.
+- **Push de divulgação** não tem tela própria do dono (é automático
+  ao criar cupom/evento): entra no comparativo e a trava é do
+  backend.
+
+**Conta e menus:** `/conta` mostra o plano atual com a validade
+(se houver) e link para `/planos`; quem está logado vê o card do
+plano atual marcado em `/planos`. Links para `/planos`: rodapé,
+cadastro de dono, seção "Meu estabelecimento" da conta e menu da
+conta (desktop e mobile) de quem tem local.
 
 Publicação: preservar `src/environments/environment.ts` (URL real
-da API) e `wrangler.jsonc`, commit/push no repositório do front.
-Antes de divulgar, preencher o contato real em `PLANS_CONTACT` e
-confirmar o preço do Pro. Teste: abrir `/planos` direto (F5
-funciona), conferir os três cards e o comparativo no celular, e os
-links do rodapé, do cadastro de dono e da conta.
+da API — no zip ele segue placeholder) e `wrangler.jsonc`,
+commit/push no repositório do front, junto do backend com o
+contrato acima. Teste: abrir `/planos` direto (F5 funciona),
+conferir os 4 cards/preços e os CTAs de WhatsApp, entrar com conta
+Essencial/Plus/Pro e conferir os cadeados das telas acima, a conta
+mostrando o plano e a troca de plano na aba Usuários do `/admin`.

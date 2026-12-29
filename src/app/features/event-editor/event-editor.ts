@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AccountSyncService } from '../../core/account-sync.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { EventsService } from '../../core/events.service';
 import { ParkingLotsService } from '../../core/parking-lots.service';
@@ -29,6 +30,7 @@ import {
   eventScheduleLabel,
 } from '../../shared/events';
 import { DAY_NAMES, WEEK_ORDER } from '../../shared/opening-hours';
+import { PlanLock } from '../../shared/plan-lock';
 import { PlaceTypeBadge, placeTypeMeta } from '../../shared/place-type';
 
 type EditorState = 'loading' | 'ready' | 'not-found' | 'error';
@@ -47,11 +49,12 @@ type EditorState = 'loading' | 'ready' | 'not-found' | 'error';
  */
 @Component({
   selector: 'app-event-editor',
-  imports: [FormsModule, RouterLink, PlaceTypeBadge, EventCategoryIcon],
+  imports: [FormsModule, RouterLink, PlaceTypeBadge, EventCategoryIcon, PlanLock],
   templateUrl: './event-editor.html',
   styleUrl: './event-editor.css',
 })
 export class EventEditor implements OnInit, OnDestroy {
+  private readonly accountSync = inject(AccountSyncService);
   private readonly parkingLots = inject(ParkingLotsService);
   private readonly eventsService = inject(EventsService);
   private readonly route = inject(ActivatedRoute);
@@ -75,6 +78,13 @@ export class EventEditor implements OnInit, OnDestroy {
   }));
 
   readonly typeLabel = computed(() => placeTypeMeta(this.lot()?.type).label);
+  /**
+   * Cadeado de plano: agenda é do Plus para cima. Travado não cria/
+   * edita/reativa evento, mas a agenda existente continua visível e
+   * pausar/excluir seguem liberados. 403 do servidor mostra a
+   * mensagem pt-BR dele no erro da tela.
+   */
+  readonly eventsLocked = computed(() => this.accountSync.isPlanLocked('events'));
   /**
    * Ativos primeiro; dentro deles, os semanais (segunda a domingo) e
    * depois os únicos por data — é como o dono lê a própria agenda.
@@ -188,6 +198,7 @@ export class EventEditor implements OnInit, OnDestroy {
   // ----- formulário -----
 
   openNew(): void {
+    if (this.eventsLocked()) return;
     this.editingId.set(null);
     this.formTitle.set('');
     this.formCategory.set('liveMusic');
@@ -206,6 +217,7 @@ export class EventEditor implements OnInit, OnDestroy {
   }
 
   openEdit(event: PlaceEventResponse): void {
+    if (this.eventsLocked()) return;
     this.editingId.set(event.id);
     this.formTitle.set(event.title);
     this.formCategory.set(event.category);

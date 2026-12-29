@@ -1,20 +1,29 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AccountSyncService } from '../../core/account-sync.service';
 import { AuthService } from '../../core/auth.service';
 import {
+  MULTI_PLACE_LIMIT,
   PLAN_CARDS,
   PLAN_FAQS,
   PLAN_FEATURES,
+  PlanId,
+  VISITOR_PLAN,
+  planContactUrl,
   planPriceLabel,
-  proContactUrl,
 } from '../../shared/plans.config';
 
 /**
- * Planos e preços (/planos), pública: visitante grátis, dono
- * Essencial grátis e Pro mensal por local. Página-vitrine — sem
- * pagamento online e sem trava de recursos nesta etapa; o CTA do
- * Pro chama a equipe pelo contato de plans.config.ts (placeholder
- * honesto enquanto o contato real não é preenchido).
+ * Planos e preços (/planos), pública: faixa do visitante (grátis
+ * para sempre) + os 4 planos do dono — Essencial grátis, Plus
+ * (cupons/agenda/reservas), Pro em destaque (tudo do Plus + pontos,
+ * câmeras, métricas e push) e Multi (Pro em até MULTI_PLACE_LIMIT
+ * locais da conta). Preço/contato/textos em plans.config.ts.
+ *
+ * Sem pagamento online: o CTA de cada plano pago chama a equipe no
+ * WhatsApp (fallback e-mail) com mensagem pronta do plano, e a
+ * ativação é manual no painel admin. Quem já está logado vê o plano
+ * atual marcado no card correspondente.
  */
 @Component({
   selector: 'app-plans',
@@ -24,11 +33,22 @@ import {
 })
 export class Plans {
   private readonly auth = inject(AuthService);
+  private readonly accountSync = inject(AccountSyncService);
   readonly isAuthenticated = this.auth.isAuthenticated;
+  /** Plano atual da conta logada (null deslogado/ainda não sabemos). */
+  readonly currentPlan = computed<PlanId | null>(() =>
+    this.isAuthenticated() ? this.accountSync.plan() : null,
+  );
 
   readonly cards = PLAN_CARDS;
+  readonly visitor = VISITOR_PLAN;
   readonly features = PLAN_FEATURES;
   readonly faqs = PLAN_FAQS;
-  readonly contactUrl = proContactUrl();
+  readonly multiPlaceLimit = MULTI_PLACE_LIMIT;
   readonly priceLabel = planPriceLabel;
+
+  /** Link de contato (WhatsApp/e-mail) de cada plano pago. */
+  contactUrl(plan: PlanId): string | null {
+    return planContactUrl(plan);
+  }
 }

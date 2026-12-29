@@ -54,12 +54,14 @@
       </div>
       <div class="head-actions">
         <a class="btn btn-ghost" [routerLink]="['/local', lot.id]">Ver página pública</a>
-        <button type="button" class="btn btn-primary" [disabled]="atCap()" (click)="openNew()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Nova câmera
-        </button>
+        @if (!camerasLocked()) {
+          <button type="button" class="btn btn-primary" [disabled]="atCap()" (click)="openNew()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Nova câmera
+          </button>
+        }
       </div>
     </div>
 
@@ -72,6 +74,12 @@
       </p>
     }
 
+    @if (camerasLocked()) {
+      <app-plan-lock
+        feature="cameras"
+        note="Suas câmeras atuais continuam aqui: dá para ocultar, remover e reordenar. Adicionar, editar ou tornar pública é que pede o upgrade." />
+    }
+
     <section class="camera-summary" aria-label="Resumo das câmeras">
       <span><strong>{{ cameras().length }}</strong> de {{ maxCameras }} câmeras</span>
       <span><strong>{{ publicCount() }}</strong> ao vivo na página pública</span>
@@ -82,7 +90,7 @@
       }
     </section>
 
-    @if (formOpen()) {
+    @if (formOpen() && !camerasLocked()) {
       <section #cameraForm class="camera-form" aria-label="Formulário da câmera">
         <div class="camera-form-head">
           <h2>{{ editingId() ? 'Editar câmera' : 'Nova câmera' }}</h2>
@@ -248,7 +256,9 @@
           (HLS ou snapshot), teste a imagem e publique quando estiver pronto —
           até {{ maxCameras }} câmeras por local.
         </p>
-        <button type="button" class="btn btn-primary" (click)="openNew()">Adicionar a primeira câmera</button>
+        @if (!camerasLocked()) {
+          <button type="button" class="btn btn-primary" (click)="openNew()">Adicionar a primeira câmera</button>
+        }
       </section>
     } @else {
       <section class="camera-list" aria-label="Câmeras do local">
@@ -291,12 +301,14 @@
                 [class.is-on]="camera.isPublic"
                 [attr.aria-pressed]="camera.isPublic"
                 [attr.aria-label]="(camera.isPublic ? 'Ocultar ' : 'Tornar pública ') + camera.name"
-                [disabled]="isBusy('camera:' + camera.id)"
+                [disabled]="isBusy('camera:' + camera.id) || (camerasLocked() && !camera.isPublic)"
                 (click)="togglePublic(camera)">
                 <span class="toggle-dot" aria-hidden="true"></span>
                 {{ camera.isPublic ? 'Pública' : 'Tornar pública' }}
               </button>
-              <button type="button" class="btn btn-ghost btn-small" (click)="openEdit(camera)">Editar</button>
+              @if (!camerasLocked()) {
+                <button type="button" class="btn btn-ghost btn-small" (click)="openEdit(camera)">Editar</button>
+              }
               <button type="button" class="btn btn-ghost btn-small btn-danger-text" (click)="askDelete(camera.id)">Remover</button>
             </div>
 

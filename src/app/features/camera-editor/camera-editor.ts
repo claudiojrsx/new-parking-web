@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AccountSyncService } from '../../core/account-sync.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { CamerasService } from '../../core/cameras.service';
 import { ParkingLotsService } from '../../core/parking-lots.service';
@@ -28,6 +29,7 @@ import {
   streamUrlError,
 } from '../../shared/cameras';
 import { CameraPlayer } from '../../shared/camera-player';
+import { PlanLock } from '../../shared/plan-lock';
 import { PlaceTypeBadge, placeTypeMeta } from '../../shared/place-type';
 
 type EditorState = 'loading' | 'ready' | 'not-found' | 'error';
@@ -55,11 +57,12 @@ export const CAMERA_CONSENT_TEXT =
  */
 @Component({
   selector: 'app-camera-editor',
-  imports: [FormsModule, RouterLink, PlaceTypeBadge, LiveBadge, CameraPlayer],
+  imports: [FormsModule, RouterLink, PlaceTypeBadge, LiveBadge, CameraPlayer, PlanLock],
   templateUrl: './camera-editor.html',
   styleUrl: './camera-editor.css',
 })
 export class CameraEditor implements OnInit, OnDestroy {
+  private readonly accountSync = inject(AccountSyncService);
   private readonly parkingLots = inject(ParkingLotsService);
   private readonly camerasService = inject(CamerasService);
   private readonly route = inject(ActivatedRoute);
@@ -86,6 +89,13 @@ export class CameraEditor implements OnInit, OnDestroy {
     () => this.cameras().filter((camera) => camera.isPublic).length,
   );
   readonly atCap = computed(() => this.cameras().length >= MAX_CAMERAS_PER_LOT);
+  /**
+   * Cadeado de plano: câmeras são do Pro para cima. Travado não
+   * adiciona/edita nem torna pública, mas as câmeras existentes
+   * continuam visíveis aqui e ocultar/remover/reordenar seguem
+   * liberados. 403 do servidor mostra a mensagem pt-BR dele.
+   */
+  readonly camerasLocked = computed(() => this.accountSync.isPlanLocked('cameras'));
 
   // Confirmações inline da lista
   readonly confirmDeleteId = signal<string | null>(null);
@@ -181,7 +191,7 @@ export class CameraEditor implements OnInit, OnDestroy {
   // ----- formulário -----
 
   openNew(): void {
-    if (this.atCap()) return;
+    if (this.camerasLocked() || this.atCap()) return;
     this.editingId.set(null);
     this.formName.set('');
     this.formUrl.set('');
@@ -198,6 +208,7 @@ export class CameraEditor implements OnInit, OnDestroy {
   }
 
   openEdit(camera: ParkingLotCameraResponse): void {
+    if (this.camerasLocked()) return;
     this.editingId.set(camera.id);
     this.formName.set(camera.name);
     this.formUrl.set(camera.streamUrl);

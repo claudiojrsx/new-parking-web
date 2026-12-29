@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AccountSyncService } from '../../core/account-sync.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { CouponsService } from '../../core/coupons.service';
 import { ParkingLotsService } from '../../core/parking-lots.service';
@@ -26,6 +27,7 @@ import {
   couponDateTimeLabel,
   normalizeCouponCode,
 } from '../../shared/coupons';
+import { PlanLock } from '../../shared/plan-lock';
 import { PlaceTypeBadge, placeTypeMeta } from '../../shared/place-type';
 import { pointsLabel } from '../../shared/points';
 
@@ -55,11 +57,12 @@ type BarcodeDetectorCtor = new (options?: { formats?: string[] }) => BarcodeDete
  */
 @Component({
   selector: 'app-coupon-editor',
-  imports: [FormsModule, RouterLink, PlaceTypeBadge],
+  imports: [FormsModule, RouterLink, PlaceTypeBadge, PlanLock],
   templateUrl: './coupon-editor.html',
   styleUrl: './coupon-editor.css',
 })
 export class CouponEditor implements OnInit, OnDestroy {
+  private readonly accountSync = inject(AccountSyncService);
   private readonly parkingLots = inject(ParkingLotsService);
   private readonly couponsService = inject(CouponsService);
   private readonly route = inject(ActivatedRoute);
@@ -79,6 +82,16 @@ export class CouponEditor implements OnInit, OnDestroy {
   readonly busy = signal<ReadonlySet<string>>(new Set());
 
   readonly typeLabel = computed(() => placeTypeMeta(this.lot()?.type).label);
+  /**
+   * Cadeados de plano (planFeatures do /me): cupons são do Plus para
+   * cima; recompensa com custo em pontos é do Pro para cima. Travado
+   * não cria/edita/ativa campanha nova, mas a lista existente continua
+   * visível e validar no balcão, pausar e excluir seguem liberados
+   * (cupom já criado vale até expirar). Se o servidor recusar mesmo
+   * assim (403), a mensagem pt-BR dele aparece no erro da tela.
+   */
+  readonly couponsLocked = computed(() => this.accountSync.isPlanLocked('coupons'));
+  readonly pointsLocked = computed(() => this.accountSync.isPlanLocked('points'));
   /** Ativas primeiro, depois agendadas/pausadas, expiradas/esgotadas por último. */
   readonly sortedCampaigns = computed<CouponCampaignResponse[]>(() => {
     const order = { active: 0, scheduled: 1, paused: 2, exhausted: 3, expired: 4 };
@@ -224,6 +237,7 @@ export class CouponEditor implements OnInit, OnDestroy {
   // ----- formulário -----
 
   openNew(): void {
+    if (this.couponsLocked()) return;
     this.editingId.set(null);
     this.formTitle.set('');
     this.formDescription.set('');
@@ -243,6 +257,7 @@ export class CouponEditor implements OnInit, OnDestroy {
   }
 
   openEdit(campaign: CouponCampaignResponse): void {
+    if (this.couponsLocked()) return;
     this.editingId.set(campaign.id);
     this.formTitle.set(campaign.title);
     this.formDescription.set(campaign.description ?? '');

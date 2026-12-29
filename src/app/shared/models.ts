@@ -2,8 +2,10 @@
 
 import type { AmenityCode } from './amenities';
 import type { LiveStatus, PlaceType } from './place-type';
+import type { PlanFeatures, PlanId } from './plans.config';
 
 export type { AmenityCode, LiveStatus, PlaceType };
+export type { PlanFeatures, PlanId };
 
 /** Como a conta nasce: visitante (na hora) ou dono (passa por análise). */
 export type AccountType = 'visitor' | 'owner';
@@ -80,6 +82,12 @@ export interface UserResponse {
   canCreatePlaces?: boolean;
   /** Solicitação de dono enviada; null/ausente se nunca pediu. */
   ownerRequest?: OwnerRequestResponse | null;
+  /** Plano da conta (essential/plus/pro/multi); ausente em API antiga. */
+  plan?: PlanId;
+  /** Validade do plano pago; null/ausente = sem validade (Essencial). */
+  planExpiresAtUtc?: string | null;
+  /** Recursos que o plano atual libera; ausente em API antiga. */
+  planFeatures?: PlanFeatures;
 }
 
 /**
@@ -100,6 +108,12 @@ export interface MeResponse {
   canCreatePlaces?: boolean;
   /** Solicitação de dono enviada; null/ausente se nunca pediu. */
   ownerRequest?: OwnerRequestResponse | null;
+  /** Plano da conta (essential/plus/pro/multi); ausente em API antiga. */
+  plan?: PlanId;
+  /** Validade do plano pago; null/ausente = sem validade (Essencial). */
+  planExpiresAtUtc?: string | null;
+  /** Recursos que o plano atual libera; ausente em API antiga. */
+  planFeatures?: PlanFeatures;
 }
 
 /** PATCH /me — hoje só o nome é editável (e-mail é a identidade). */
@@ -947,8 +961,21 @@ export interface AdminUserResponse {
   reviewsCount?: number;
   /** Acesso de dono da conta; ausente em API antiga. */
   ownerAccessStatus?: OwnerAccessStatus;
+  /** Plano da conta (essential/plus/pro/multi); ausente em API antiga. */
+  plan?: PlanId;
+  /** Validade do plano pago; null/ausente = sem validade. */
+  planExpiresAtUtc?: string | null;
   createdAt?: string | null;
   createdAtUtc?: string | null;
+}
+
+/**
+ * PUT /admin-api/users/{id}/plan — troca manual do plano da conta
+ * (ativação pela equipe). planExpiresAtUtc null = sem validade.
+ */
+export interface UpdateUserPlanRequest {
+  plan: PlanId;
+  planExpiresAtUtc: string | null;
 }
 
 /**

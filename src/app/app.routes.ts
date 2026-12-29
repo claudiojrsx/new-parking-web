@@ -116,8 +116,9 @@ export const routes: Routes = [
     title: 'Minhas reservas · Maré',
   },
   {
-    // Planos e preços, pública (vitrine: sem pagamento online ainda;
-    // a rota não colide com o proxy nem com o ngsw, como /privacidade).
+    // Planos e preços, pública (Essencial/Plus/Pro/Multi; sem
+    // pagamento online — ativação manual pela equipe; a rota não
+    // colide com o proxy nem com o ngsw, como /privacidade).
     path: 'planos',
     loadComponent: () => import('./features/plans/plans').then((m) => m.Plans),
     title: 'Planos · Maré',

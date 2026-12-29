@@ -4,16 +4,30 @@
     <h1>Quanto custa usar a Maré?</h1>
     <p class="muted">
       Para quem usa a cidade, <strong>nada — grátis para sempre</strong>. Para o dono do local,
-      começar também é grátis; o <strong>Pro</strong> é a mensalidade opcional de quem quer
-      cupons, reservas, agenda, câmeras e métricas trabalhando pelo negócio.
+      começar também é grátis; <strong>Plus</strong>, <strong>Pro</strong> e
+      <strong>Multi</strong> são as mensalidades opcionais de quem quer cupons, agenda, reservas,
+      pontos, câmeras e métricas trabalhando pelo negócio.
     </p>
   </div>
 
+  <section class="visitor-strip" aria-label="Visitante: grátis para sempre">
+    <p>
+      <strong>{{ visitor.name }}: grátis para sempre.</strong>
+      <span class="muted">{{ visitor.text }}</span>
+    </p>
+    <a class="btn btn-ghost visitor-cta" routerLink="/">Explorar a cidade</a>
+  </section>
+
   <div class="plans-grid">
     @for (card of cards; track card.id) {
-      <article class="plan-card" [class.is-featured]="card.featured">
-        @if (card.featured) {
-          <p class="plan-badge">Para vender mais</p>
+      <article
+        class="plan-card"
+        [class.is-featured]="card.featured"
+        [class.is-current]="currentPlan() === card.id">
+        @if (currentPlan() === card.id) {
+          <p class="plan-badge is-current">Seu plano atual</p>
+        } @else if (card.badge) {
+          <p class="plan-badge">{{ card.badge }}</p>
         }
         <p class="plan-audience">{{ card.audience }}</p>
         <h2>{{ card.name }}</h2>
@@ -33,22 +47,28 @@
             </li>
           }
         </ul>
-        @if (card.id === 'visitor') {
-          <a class="btn btn-ghost plan-cta" routerLink="/">Explorar a cidade</a>
-        } @else if (card.id === 'essential') {
+        @if (card.id === 'essential') {
           @if (isAuthenticated()) {
             <a class="btn btn-secondary plan-cta" routerLink="/conta">Cadastrar meu local</a>
           } @else {
             <a class="btn btn-secondary plan-cta" routerLink="/register">Cadastrar meu local</a>
           }
-        } @else if (contactUrl) {
-          <a class="btn btn-primary plan-cta" [href]="contactUrl" target="_blank" rel="noopener">
-            Quero o Pro
+        } @else if (contactUrl(card.id); as url) {
+          <a
+            class="btn plan-cta"
+            [class.btn-primary]="card.featured"
+            [class.btn-secondary]="!card.featured"
+            [href]="url"
+            target="_blank"
+            rel="noopener">
+            Quero o {{ card.name }}
           </a>
         } @else {
-          <span class="btn btn-primary plan-cta is-disabled" aria-disabled="true">Quero o Pro</span>
+          <span class="btn btn-primary plan-cta is-disabled" aria-disabled="true">
+            Quero o {{ card.name }}
+          </span>
           <p class="muted small plan-contact-note">
-            Canal de contato do Pro a definir — a ativação será feita pela equipe da Maré.
+            Canal de contato a definir — a ativação será feita pela equipe da Maré.
           </p>
         }
       </article>
@@ -56,22 +76,23 @@
   </div>
 
   <section class="plans-compare" aria-labelledby="comparativo-titulo">
-    <h2 id="comparativo-titulo">Comparando os planos</h2>
+    <h2 id="comparativo-titulo">Comparando os planos do dono</h2>
     <div class="plans-table-wrap">
       <table class="plans-table">
         <thead>
           <tr>
             <th scope="col">Recurso</th>
-            <th scope="col">Visitante</th>
             <th scope="col">Essencial</th>
+            <th scope="col">Plus</th>
             <th scope="col">Pro</th>
+            <th scope="col">Multi</th>
           </tr>
         </thead>
         <tbody>
           @for (row of features; track row.label) {
             <tr>
               <th scope="row">{{ row.label }}</th>
-              @for (value of [row.visitor, row.essential, row.pro]; track $index) {
+              @for (value of [row.essential, row.plus, row.pro, row.multi]; track $index) {
                 <td>
                   @if (value === true) {
                     <svg class="plan-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="m4.5 12.5 5 5 10-11" /></svg>
@@ -88,8 +109,9 @@
       </table>
     </div>
     <p class="muted small">
-      O destaque na busca da região ainda está em construção e será um opcional à parte —
-      não está incluído no Pro por enquanto.
+      O Multi é o Pro valendo para até {{ multiPlaceLimit }} locais da mesma conta; acima disso,
+      fale com a equipe. O destaque na busca da região ainda está em construção e será um opcional
+      à parte — não está incluído em nenhum plano por enquanto.
     </p>
   </section>
 
@@ -106,11 +128,9 @@
   <section class="plans-final">
     <h2>Seu local, na maré da cidade.</h2>
     <p class="muted">
-      Comece grátis no Essencial e suba para o Pro quando fizer sentido.
-      @if (contactUrl) {
-        Para ativar o Pro, fale com a equipe — a ativação é manual, sem cobrança automática
-        dentro do aplicativo por enquanto.
-      }
+      Comece grátis no Essencial e suba de plano quando fizer sentido. Para ativar o Plus, o Pro
+      ou o Multi, fale com a equipe — a ativação é manual, sem cobrança automática dentro do
+      aplicativo por enquanto.
     </p>
     <p class="plans-final-actions">
       @if (isAuthenticated()) {
@@ -118,8 +138,8 @@
       } @else {
         <a class="btn btn-primary" routerLink="/register">Cadastrar meu local</a>
       }
-      @if (contactUrl) {
-        <a class="btn btn-ghost" [href]="contactUrl" target="_blank" rel="noopener">Quero o Pro</a>
+      @if (contactUrl('pro'); as url) {
+        <a class="btn btn-ghost" [href]="url" target="_blank" rel="noopener">Quero o Pro</a>
       }
       <a class="btn btn-ghost" routerLink="/">Voltar para a busca</a>
     </p>

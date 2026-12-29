@@ -12,6 +12,7 @@ import { FavoritesService } from '../../core/favorites.service';
 import { NotificationsService } from '../../core/notifications.service';
 import { PointsService } from '../../core/points.service';
 import { NotificationPreferencesResponse } from '../../shared/models';
+import { planName } from '../../shared/plans.config';
 import { formatPoints } from '../../shared/points';
 import { PushToggle } from '../../shared/push-toggle';
 import {
@@ -85,6 +86,14 @@ export class Account implements OnInit {
   readonly sendingOwnerRequest = signal(false);
   readonly ownerFeedback = signal<string | null>(null);
   readonly ownerError = signal<string | null>(null);
+
+  /** Plano atual da conta (nome exibido); null = perfil ainda não confirmou. */
+  readonly currentPlanName = computed(() => {
+    const plan = this.accountSync.plan();
+    return plan ? planName(plan) : null;
+  });
+  /** Validade do plano pago (ISO); null = sem validade (Essencial). */
+  readonly planExpiresAtUtc = this.accountSync.planExpiresAtUtc;
 
   readonly name = computed(() => this.profile()?.name ?? this.user()?.name ?? '');
   readonly email = computed(() => this.profile()?.email ?? this.user()?.email ?? '');

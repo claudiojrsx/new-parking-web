@@ -2,6 +2,13 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { MeResponse, OwnerAccessStatus, OwnerRequestResponse } from '../shared/models';
 import { canCreatePlacesOf, ownerAccessStatusOf } from '../shared/owner-access';
+import {
+  PlanFeatureKey,
+  PlanFeatures,
+  PlanId,
+  isPlanId,
+  resolvePlanFeatures,
+} from '../shared/plans.config';
 import { AccountService } from './account.service';
 import { AuthService } from './auth.service';
 import { CouponsService } from './coupons.service';
@@ -84,6 +91,30 @@ export class AccountSyncService {
         this.hasPlaces() ||
         (this.canCreatePlaces() === null && this.placesCount() === null)),
   );
+  /**
+   * Plano da conta (essential/plus/pro/multi): perfil fresco do /me
+   * manda; antes dele, o retrato salvo do login. null = API antiga/
+   * ainda não sabemos — nesse caso nenhuma tela mostra cadeado.
+   */
+  readonly plan = computed<PlanId | null>(() => {
+    const plan = this.profile()?.plan ?? this.auth.user()?.plan;
+    return isPlanId(plan) ? plan : null;
+  });
+  /** Validade do plano pago; null = sem validade (Essencial). */
+  readonly planExpiresAtUtc = computed<string | null>(
+    () => this.profile()?.planExpiresAtUtc ?? this.auth.user()?.planExpiresAtUtc ?? null,
+  );
+  /**
+   * Recursos liberados pelo plano atual (planFeatures do /me; sem ele,
+   * derivado do plan). null = não sabemos: telas do dono não travam
+   * nada e o backend continua sendo a trava de verdade (403 pt-BR).
+   */
+  readonly planFeatures = computed<PlanFeatures | null>(() =>
+    resolvePlanFeatures(
+      this.profile()?.plan ?? this.auth.user()?.plan,
+      this.profile()?.planFeatures ?? this.auth.user()?.planFeatures,
+    ),
+  );
   /** Métricas/Avaliações dos locais: só quem já tem local (ou não sabemos). */
   readonly showOwnerToolsLinks = computed(
     () =>
@@ -131,6 +162,15 @@ export class AccountSyncService {
   }
 
   /**
+   * O recurso está travado pelo plano? Só true quando SABEMOS que o
+   * plano não libera; desconhecido (perfil não carregou/API antiga)
+   * não trava — quem barra de verdade é o backend, com 403 pt-BR.
+   */
+  isPlanLocked(feature: PlanFeatureKey): boolean {
+    return this.planFeatures()?.[feature] === false;
+  }
+
+  /**
    * Para onde ir depois de entrar/criar conta: returnUrl interno se
    * houver; senão quem pode criar locais (dono aprovado/admin) ou já
    * tem locais vai para Meus locais, e visitante/pending/rejected
@@ -175,6 +215,15 @@ export class AccountSyncService {
       ownerAccessStatus: profile.ownerAccessStatus,
       canCreatePlaces: profile.canCreatePlaces,
       ownerRequest: profile.ownerRequest ?? null,
+      // Plano: só sobrescreve o retrato se a API mandou (API antiga
+      // sem o campo não apaga o plano conhecido desta sessão).
+      ...(profile.plan !== undefined ? { plan: profile.plan } : {}),
+      ...(profile.planExpiresAtUtc !== undefined
+        ? { planExpiresAtUtc: profile.planExpiresAtUtc }
+        : {}),
+      ...(profile.planFeatures !== undefined
+        ? { planFeatures: profile.planFeatures }
+        : {}),
     });
   }
 

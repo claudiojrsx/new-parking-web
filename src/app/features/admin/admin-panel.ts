@@ -21,6 +21,7 @@ import { APPROVAL_META, ApprovalBadge, VerifiedBadge } from '../../shared/approv
 import { amenityLabel } from '../../shared/amenities';
 import { DAY_NAMES, WEEK_ORDER, openingDayLabel } from '../../shared/opening-hours';
 import { resolvePhotoUrl } from '../../shared/parking-photo';
+import { PLAN_CARDS, PlanId, isPlanId, planName } from '../../shared/plans.config';
 import { knownPrices, spotsState } from '../../shared/parking-info';
 import { PlaceTags, PlaceTypeBadge, liveStatusLabel, menuLabel, placeTypeMeta, priceLevelLabel } from '../../shared/place-type';
 
@@ -51,7 +52,8 @@ interface AdminDialog {
  * filas têm "Aprovar todos" com confirmação mostrando a quantidade
  * e, se restar item (remainingCount/falha), o botão continua para
  * aprovar o restante —, locais
- * (busca/filtro/decisões) e usuários (bloquear/desbloquear e excluir
+ * (busca/filtro/decisões) e usuários (plano da conta com validade
+ * opcional — ativação manual do Plus/Pro/Multi —, bloquear/desbloquear e excluir
  * conta digitando o e-mail — irreversível, com resumo do que vai
  * embora; conta administradora e a própria não têm o botão).
  *
@@ -124,6 +126,12 @@ export class AdminPanel implements OnInit {
   readonly usersError = signal<string | null>(null);
   readonly usersSearch = signal('');
   private usersLoaded = false;
+  /** Opções do select de plano de cada conta (aba Usuários). */
+  readonly planOptions = PLAN_CARDS;
+  /** Rascunho de plano/validade por usuário, antes de salvar. */
+  readonly planDrafts = signal<Record<string, { plan: PlanId; expiresDate: string }>>({});
+  /** Usuário com troca de plano em andamento. */
+  readonly savingPlanId = signal<string | null>(null);
 
   /** Prévia completa expandida (detalhe buscado por local). */
   readonly expandedId = signal<string | null>(null);
@@ -270,6 +278,103 @@ export class AdminPanel implements OnInit {
         }
       },
     });
+  }
+
+  // ----- plano da conta (aba Usuários) -----
+
+  /** Nome do plano atual da conta (ausente em API antiga = Essencial). */
+  userPlanName(user: AdminUserResponse): string {
+    return planName(user.plan);
+  }
+
+  /** Rascunho do select/data: o editado, ou o plano atual da conta. */
+  planDraft(user: AdminUserResponse): { plan: PlanId; expiresDate: string } {
+    return (
+      this.planDrafts()[user.id] ?? {
+        plan: isPlanId(user.plan) ? user.plan : 'essential',
+        expiresDate: user.planExpiresAtUtc ? user.planExpiresAtUtc.slice(0, 10) : '',
+      }
+    );
+  }
+
+  onPlanDraftChange(user: AdminUserResponse, plan: string): void {
+    if (!isPlanId(plan)) return;
+    const draft = this.planDraft(user);
+    this.planDrafts.update((all) => ({ ...all, [user.id]: { ...draft, plan } }));
+  }
+
+  onPlanExpiresChange(user: AdminUserResponse, expiresDate: string): void {
+    const draft = this.planDraft(user);
+    this.planDrafts.update((all) => ({ ...all, [user.id]: { ...draft, expiresDate } }));
+  }
+
+  /** Rascunho diferente do plano atual? (senão o Salvar nem aparece ativo) */
+  planDraftDirty(user: AdminUserResponse): boolean {
+    const draft = this.planDraft(user);
+    const currentPlan = isPlanId(user.plan) ? user.plan : 'essential';
+    const currentDate = user.planExpiresAtUtc ? user.planExpiresAtUtc.slice(0, 10) : '';
+    const draftDate = draft.plan === 'essential' ? '' : draft.expiresDate;
+    return draft.plan !== currentPlan || draftDate !== currentDate;
+  }
+
+  /**
+   * Salva o plano da conta (PUT /admin-api/users/{id}/plan) — é a
+   * ativação manual do Plus/Pro/Multi. Validade opcional vai como
+   * fim do dia (UTC) da data escolhida; Essencial vai sem validade.
+   * Sucesso/erro no padrão do painel (toast/alerta no topo).
+   */
+  saveUserPlan(user: AdminUserResponse): void {
+    if (this.savingPlanId() || !this.planDraftDirty(user)) return;
+    const draft = this.planDraft(user);
+    this.savingPlanId.set(user.id);
+    this.error.set(null);
+    this.feedback.set(null);
+    this.admin
+      .updateUserPlan(user.id, {
+        plan: draft.plan,
+        planExpiresAtUtc:
+          draft.plan !== 'essential' && draft.expiresDate
+            ? `${draft.expiresDate}T23:59:59Z`
+            : null,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.savingPlanId.set(null);
+          const next: AdminUserResponse = {
+            ...user,
+            ...(updated ?? {}),
+            plan: updated?.plan ?? draft.plan,
+            planExpiresAtUtc:
+              updated && 'planExpiresAtUtc' in updated
+                ? updated.planExpiresAtUtc
+                : draft.plan !== 'essential' && draft.expiresDate
+                  ? `${draft.expiresDate}T23:59:59Z`
+                  : null,
+          };
+          this.users.update((list) =>
+            list.map((item) => (item.id === user.id ? next : item)),
+          );
+          this.planDrafts.update((all) => {
+            const rest = { ...all };
+            delete rest[user.id];
+            return rest;
+          });
+          this.feedback.set(
+            `Plano de ${user.name} agora é o ${planName(next.plan)}` +
+              (next.planExpiresAtUtc
+                ? `, válido até ${formatPlanDate(next.planExpiresAtUtc)}.`
+                : '.'),
+          );
+        },
+        error: (err: unknown) => {
+          this.savingPlanId.set(null);
+          if (!this.handleForbidden(err)) {
+            this.error.set(
+              apiErrorMessage(err, 'Não foi possível trocar o plano. Tente de novo.'),
+            );
+          }
+        },
+      });
   }
 
   loadUsers(): void {
@@ -853,4 +958,10 @@ function nestedCount(value: unknown, listKey: string, itemKey: string): number |
     const items = (entry as Record<string, unknown> | null)?.[itemKey];
     return total + (Array.isArray(items) ? items.length : 0);
   }, 0);
+}
+
+/** "2027-01-31T23:59:59Z" -> "31/01/2027" (data como gravada). */
+function formatPlanDate(iso: string): string {
+  const [year, month, day] = iso.slice(0, 10).split('-');
+  return day && month && year ? `${day}/${month}/${year}` : iso;
 }

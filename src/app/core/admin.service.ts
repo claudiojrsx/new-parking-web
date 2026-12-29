@@ -10,6 +10,7 @@ import {
   AdminUserResponse,
   ApprovalStatus,
   OwnerRequestStatusFilter,
+  UpdateUserPlanRequest,
 } from '../shared/models';
 
 /**
@@ -22,7 +23,10 @@ import {
  * - GET /admin-api/places?status=&search=, GET /admin-api/places/{id}
  * - POST /admin-api/places/{id}/approve | /reject {reason} |
  *   /suspend {reason} | /reactivate
- * - GET /admin-api/users?search=
+ * - GET /admin-api/users?search= (cada conta com plan/planExpiresAtUtc)
+ * - PUT /admin-api/users/{id}/plan {plan, planExpiresAtUtc}
+ *   (troca manual do plano — ativação pela equipe; validade null =
+ *   sem validade)
  * - POST /admin-api/users/{id}/block | /unblock
  * - POST /admin-api/users/{id}/delete {confirmEmail} (irreversível;
  *   o servidor confere o e-mail e recusa excluir admin/a si mesmo)
@@ -105,6 +109,11 @@ export class AdminService {
     let params = new HttpParams();
     if (search?.trim()) params = params.set('search', search.trim());
     return this.http.get<AdminUserResponse[]>(`${this.baseUrl}/users`, { params });
+  }
+
+  /** Troca o plano da conta (ativação manual pela equipe). */
+  updateUserPlan(id: string, request: UpdateUserPlanRequest): Observable<AdminUserResponse> {
+    return this.http.put<AdminUserResponse>(`${this.baseUrl}/users/${id}/plan`, request);
   }
 
   blockUser(id: string): Observable<AdminUserResponse> {

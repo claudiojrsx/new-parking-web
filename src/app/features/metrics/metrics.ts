@@ -1,6 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { AccountSyncService } from '../../core/account-sync.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { ParkingLotsService } from '../../core/parking-lots.service';
 import {
@@ -10,6 +12,7 @@ import {
   OwnerMetricsSummaryResponse,
   ParkingLotMetricsResponse,
 } from '../../shared/models';
+import { PlanLock } from '../../shared/plan-lock';
 
 type MetricsState = 'loading' | 'ready' | 'error';
 
@@ -31,13 +34,25 @@ interface MetricCard {
  */
 @Component({
   selector: 'app-metrics',
-  imports: [RouterLink],
+  imports: [RouterLink, PlanLock],
   templateUrl: './metrics.html',
   styleUrl: './metrics.css',
 })
 export class Metrics implements OnInit {
+  private readonly accountSync = inject(AccountSyncService);
   private readonly parkingLots = inject(ParkingLotsService);
   private subscription: Subscription | null = null;
+
+  /**
+   * Cadeado de plano: métricas são do Pro para cima. Sabendo que
+   * está travado (planFeatures do /me), nem chama a API e mostra o
+   * convite de upgrade. Se o perfil ainda não confirmou e o servidor
+   * responder 403, a mensagem pt-BR dele aparece junto do cadeado.
+   */
+  readonly serverLocked = signal(false);
+  readonly metricsLocked = computed(
+    () => this.serverLocked() || this.accountSync.isPlanLocked('metrics'),
+  );
 
   readonly state = signal<MetricsState>('loading');
   readonly error = signal<string | null>(null);
@@ -157,6 +172,11 @@ export class Metrics implements OnInit {
   }
 
   private load(): void {
+    if (this.accountSync.isPlanLocked('metrics')) {
+      // Travado pelo plano: não busca número nenhum, só o cadeado.
+      this.state.set('ready');
+      return;
+    }
     this.state.set('loading');
     this.error.set(null);
     this.subscription?.unsubscribe();
@@ -187,6 +207,11 @@ export class Metrics implements OnInit {
 
   private fail(err: unknown): void {
     this.state.set('error');
+    // 403 = plano sem métricas: mostra a mensagem do servidor e o
+    // cadeado com o convite de upgrade (não um erro genérico).
+    if (err instanceof HttpErrorResponse && err.status === 403) {
+      this.serverLocked.set(true);
+    }
     this.error.set(apiErrorMessage(err, 'Não foi possível carregar as métricas agora.'));
   }
 

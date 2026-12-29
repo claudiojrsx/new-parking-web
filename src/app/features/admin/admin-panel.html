@@ -337,6 +337,7 @@
                     </span>
                   }
                   @if (user.isBlocked) { <span class="mini-badge is-blocked">Bloqueado</span> }
+                  <span class="mini-badge is-plan">Plano {{ userPlanName(user) }}</span>
                 </p>
                 <p class="muted small user-meta">
                   {{ user.email }}
@@ -346,7 +347,44 @@
                   @if (user.createdAt || user.createdAtUtc) {
                     · desde {{ (user.createdAt || user.createdAtUtc) | date: 'dd/MM/yyyy' }}
                   }
+                  @if (user.planExpiresAtUtc) {
+                    · plano válido até {{ user.planExpiresAtUtc | date: 'dd/MM/yyyy' }}
+                  }
                 </p>
+                <div class="user-plan" [attr.aria-label]="'Plano de ' + user.name">
+                  <label class="field user-plan-field">
+                    <span>Plano</span>
+                    <select
+                      [ngModel]="planDraft(user).plan"
+                      (ngModelChange)="onPlanDraftChange(user, $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                      [disabled]="savingPlanId() === user.id">
+                      @for (option of planOptions; track option.id) {
+                        <option [value]="option.id">{{ option.name }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label class="field user-plan-field">
+                    <span>Validade (opcional)</span>
+                    <input
+                      type="date"
+                      [ngModel]="planDraft(user).expiresDate"
+                      (ngModelChange)="onPlanExpiresChange(user, $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                      [disabled]="savingPlanId() === user.id || planDraft(user).plan === 'essential'" />
+                  </label>
+                  <button
+                    type="button"
+                    class="btn btn-secondary user-plan-save"
+                    [disabled]="!planDraftDirty(user) || savingPlanId() === user.id"
+                    (click)="saveUserPlan(user)">
+                    @if (savingPlanId() === user.id) {
+                      <span class="spinner" aria-hidden="true"></span> Salvando…
+                    } @else {
+                      Salvar plano
+                    }
+                  </button>
+                </div>
               </div>
               <div class="user-actions">
                 @if (user.isBlocked) {
