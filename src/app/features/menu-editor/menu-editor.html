@@ -19,10 +19,10 @@
     <div class="page-head">
       <div>
         <p class="eyebrow">Painel do dono</p>
-        <h1>Cardápio</h1>
+        <h1>{{ phrases().label }}</h1>
       </div>
     </div>
-    <section aria-label="Carregando cardápio" aria-busy="true">
+    <section [attr.aria-label]="'Carregando ' + phrases().lower" aria-busy="true">
       <div class="skeleton skeleton-menu-head"></div>
       <div class="skeleton skeleton-menu-card"></div>
       <div class="skeleton skeleton-menu-card"></div>
@@ -35,15 +35,16 @@
     </section>
   } @else if (state() === 'parking') {
     <section class="state-card">
-      <p class="eyebrow">Cardápio</p>
-      <h1>Cardápio é só para quiosques e bares</h1>
+      <p class="eyebrow">Cardápio e serviços</p>
+      <h1>Estacionamento não tem cardápio nem serviços</h1>
       <p class="muted">
         @if (lot(); as lot) {
           “{{ lot.name }}” é um estacionamento, então não tem cardápio.
         } @else {
           Estacionamentos não têm cardápio.
         }
-        Cadastre um quiosque de praia ou bar para montar o cardápio dele aqui.
+        Quiosques, bares, pizzarias e cafés montam o cardápio aqui; o
+        estúdio de beleza, a lista de serviços.
       </p>
       <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
     </section>
@@ -60,7 +61,7 @@
     <div class="page-head">
       <div>
         <p class="eyebrow">Painel do dono</p>
-        <h1>Cardápio</h1>
+        <h1>{{ phrases().label }}</h1>
         <p class="muted menu-subtitle">
           <app-place-type-badge [type]="lot.type" />
           <span>{{ lot.name }} · {{ typeLabel() }}</span>
@@ -88,7 +89,7 @@
       </p>
     }
 
-    <section class="menu-summary" aria-label="Resumo do cardápio">
+    <section class="menu-summary" [attr.aria-label]="'Resumo ' + phrases().ofThe">
       <span><strong>{{ categories().length }}</strong> {{ categories().length === 1 ? 'categoria' : 'categorias' }}</span>
       <span><strong>{{ totalItems() }}</strong> {{ totalItems() === 1 ? 'item' : 'itens' }}</span>
       <span><strong>{{ featuredCount() }}</strong> {{ featuredCount() === 1 ? 'destaque' : 'destaques' }}</span>
@@ -120,7 +121,7 @@
               <span>Nome do item *</span>
               <input
                 type="text"
-                placeholder="Ex.: Porção de fritas com queijo"
+                [placeholder]="itemNamePlaceholder()"
                 [ngModel]="formName()"
                 (ngModelChange)="formName.set($event)"
                 [ngModelOptions]="{ standalone: true }"
@@ -169,7 +170,7 @@
               <span>Descrição</span>
               <textarea
                 rows="3"
-                placeholder="Ex.: Serve 2 pessoas, acompanha molho da casa"
+                [placeholder]="itemDescriptionPlaceholder()"
                 [ngModel]="formDescription()"
                 (ngModelChange)="formDescription.set($event)"
                 [ngModelOptions]="{ standalone: true }"></textarea>
@@ -229,7 +230,7 @@
             @if (formSaving()) {
               <span class="spinner" aria-hidden="true"></span> Salvando…
             } @else {
-              {{ editingItemId() ? 'Salvar item' : 'Adicionar ao cardápio' }}
+              {{ editingItemId() ? 'Salvar item' : 'Adicionar ' + phrases().toThe }}
             }
           </button>
         </div>
@@ -242,7 +243,7 @@
           <span>Nova categoria</span>
           <input
             type="text"
-            placeholder="Ex.: Bebidas"
+            [placeholder]="'Ex.: ' + categorySuggestions()[0]"
             [ngModel]="newCategoryName()"
             (ngModelChange)="newCategoryName.set($event); newCategoryError.set(null)"
             [ngModelOptions]="{ standalone: true }"
@@ -263,7 +264,7 @@
       @if (categories().length === 0) {
         <div class="suggestions">
           <span class="muted small">Ideias para começar:</span>
-          @for (suggestion of categorySuggestions; track suggestion) {
+          @for (suggestion of categorySuggestions(); track suggestion) {
             <button type="button" class="suggestion-chip" (click)="useSuggestion(suggestion)">{{ suggestion }}</button>
           }
         </div>
@@ -278,15 +279,16 @@
           <circle cx="146" cy="96" r="22" fill="#24506b" />
           <path d="M146 86v20M136 96h20" stroke="#fff" stroke-width="5" stroke-linecap="round" />
         </svg>
-        <h2>Seu cardápio ainda está vazio</h2>
+        <h2>{{ emptyTitle() }}</h2>
         <p class="muted">
-          Crie a primeira categoria aqui em cima — por exemplo “Porções” ou
-          “Bebidas” — e depois adicione os itens com preço, foto e destaques.
-          Quem abrir a página do seu local vai ver o cardápio completo.
+          Crie a primeira categoria aqui em cima — as ideias logo acima
+          ajudam a começar — e depois adicione os itens com preço, foto e
+          destaques. Quem abrir a página do seu local vai ver
+          {{ phrases().whole }}.
         </p>
       </section>
     } @else {
-      <section class="category-list" aria-label="Categorias do cardápio">
+      <section class="category-list" [attr.aria-label]="'Categorias ' + phrases().ofThe">
         @for (category of categories(); track category.id; let ci = $index) {
           <article class="category-card">
             <header class="category-head">
@@ -403,7 +405,7 @@
                       </div>
                       @if (confirmDeleteItemId() === item.id) {
                         <div class="confirm-bar" role="alert">
-                          <span>Remover “{{ item.name }}” do cardápio?</span>
+                          <span>Remover “{{ item.name }}” {{ phrases().ofThe }}?</span>
                           <button type="button" class="btn btn-danger" [disabled]="isBusy('item:' + item.id)" (click)="deleteItem(item)">
                             {{ isBusy('item:' + item.id) ? 'Removendo…' : 'Sim, remover' }}
                           </button>

@@ -1,8 +1,9 @@
 import { PlaceType, ReservationResponse, ReservationStatus } from './models';
 
 /**
- * Peças compartilhadas da reserva de mesa e vaga: rótulos por tipo de
- * local (mesa em quiosque/bar, vaga em estacionamento), selos de status
+ * Peças compartilhadas da reserva de mesa, vaga e horário: rótulos por
+ * tipo de local (mesa em quiosque/bar/pizzaria/café, vaga em
+ * estacionamento, horário no estúdio de beleza), selos de status
  * em pt-BR e formatação de data/hora no fuso America/Sao_Paulo (o
  * mesmo fuso do "aberto agora" e das métricas).
  *
@@ -26,13 +27,21 @@ export const RESERVATION_DURATIONS: { minutes: number; label: string }[] = [
   { minutes: 240, label: '4 horas' },
 ];
 
-/** Rótulos da reserva conforme o tipo: mesa (quiosque/bar) × vaga. */
+/** Rótulos da reserva conforme o tipo: mesa × vaga × horário (estúdio). */
 export interface ReservationUnit {
-  /** "mesa" / "vaga" */
+  /** "mesa" / "vaga" / "horário" */
   singular: string;
-  /** "mesas" / "vagas" */
+  /** "mesas" / "vagas" / "horários" */
   plural: string;
-  /** "Reservar uma mesa" / "Reservar uma vaga" */
+  /** "sua mesa" / "sua vaga" / "seu horário" (gênero certo na frase) */
+  possessive: string;
+  /** "uma mesa" / "uma vaga" / "um horário" */
+  indefinite: string;
+  /** "a mesa" / "a vaga" / "o horário" */
+  definite: string;
+  /** "da mesa" / "da vaga" / "do horário" */
+  ofDefinite: string;
+  /** "Reservar uma mesa" / "Reservar uma vaga" / "Reservar um horário" */
   title: string;
   /** Campo de quantidade: "Pessoas" / "Veículos" */
   partyLabel: string;
@@ -45,14 +54,35 @@ export function reservationUnit(type: PlaceType | null | undefined): Reservation
     return {
       singular: 'vaga',
       plural: 'vagas',
+      possessive: 'sua vaga',
+      indefinite: 'uma vaga',
+      definite: 'a vaga',
+      ofDefinite: 'da vaga',
       title: 'Reservar uma vaga',
       partyLabel: 'Veículos',
       capacityHint: 'Quantas vagas você guarda para reservas ao mesmo tempo.',
     };
   }
+  if (type === 'beautyStudio') {
+    return {
+      singular: 'horário',
+      plural: 'horários',
+      possessive: 'seu horário',
+      indefinite: 'um horário',
+      definite: 'o horário',
+      ofDefinite: 'do horário',
+      title: 'Reservar um horário',
+      partyLabel: 'Pessoas',
+      capacityHint: 'Quantos horários você atende ao mesmo tempo.',
+    };
+  }
   return {
     singular: 'mesa',
     plural: 'mesas',
+    possessive: 'sua mesa',
+    indefinite: 'uma mesa',
+    definite: 'a mesa',
+    ofDefinite: 'da mesa',
     title: 'Reservar uma mesa',
     partyLabel: 'Pessoas',
     capacityHint: 'Quantas mesas você guarda para reservas ao mesmo tempo.',

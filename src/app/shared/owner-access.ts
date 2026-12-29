@@ -50,7 +50,7 @@ export const OWNER_ACCESS_META: Record<OwnerAccessStatus, OwnerAccessMeta> = {
   approved: {
     status: 'approved',
     label: 'Dono aprovado',
-    hint: 'Acesso de dono aprovado: você já pode cadastrar estacionamento, quiosque de praia ou bar em Meus locais.',
+    hint: 'Acesso de dono aprovado: você já pode cadastrar seu local em Meus locais.',
   },
   rejected: {
     status: 'rejected',

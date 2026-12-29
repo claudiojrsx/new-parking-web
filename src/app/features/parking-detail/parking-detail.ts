@@ -48,7 +48,7 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
  * Página pública compartilhável de um local (/local/:id; o alias legado
  * /estacionamento/:id abre a mesma página), sem login: galeria de fotos,
  * aberto agora, horários da semana e ações (como chegar, WhatsApp, ligar,
- * compartilhar). Estacionamento mostra preços e vagas; quiosque/bar
+ * compartilhar). Estacionamento mostra preços e vagas; os demais tipos
  * mostram descrição, tags, faixa de preço e movimento agora.
  */
 @Component({
@@ -76,7 +76,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
 
   /** Selo/rótulo do tipo do local carregado. */
   readonly typeMeta = computed(() => placeTypeMeta(this.lot()?.type));
-  /** Faixa de preço "$"–"$$$$" (quiosque/bar); null = não informada. */
+  /** Faixa de preço "$"–"$$$$" (os demais tipos); null = não informada. */
   readonly priceLevel = computed(() => priceLevelLabel(this.lot()?.priceLevel));
   /** CEP "00000-000" junto ao endereço; null = não informado. */
   readonly postalCodeLabel = computed(() => {

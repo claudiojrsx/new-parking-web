@@ -3,11 +3,20 @@ import { Component, computed, input } from '@angular/core';
 /**
  * Tipos de local da plataforma (espelha o `type` da API). O nome Parking
  * continua sendo a marca; o local pode ser estacionamento, quiosque de
- * praia ou bar. O tipo é escolhido no cadastro e não muda na edição.
+ * praia, bar, pizzaria, café ou estúdio de beleza. O tipo é escolhido
+ * no cadastro e não muda na edição. Só o estacionamento tem vagas e
+ * preço por hora; os demais têm descrição, faixa de preço, movimento
+ * agora, cardápio (no estúdio, "Serviços"), agenda, cupons e reserva.
  */
-export type PlaceType = 'parking' | 'beachKiosk' | 'bar';
+export type PlaceType =
+  | 'parking'
+  | 'beachKiosk'
+  | 'bar'
+  | 'pizzeria'
+  | 'cafe'
+  | 'beautyStudio';
 
-/** Movimento agora (quiosque/bar), atualizado pelo dono em um toque. */
+/** Movimento agora (tipos que não são estacionamento), atualizado pelo dono em um toque. */
 export type LiveStatus = 'unknown' | 'quiet' | 'moderate' | 'busy';
 
 export interface PlaceTypeMeta {
@@ -54,6 +63,33 @@ export const PLACE_TYPES: PlaceTypeMeta[] = [
     hint: 'Faixa de preço, movimento agora, música ao vivo e área externa.',
     namePlaceholder: 'Ex.: Bar do Porto',
   },
+  {
+    type: 'pizzeria',
+    label: 'Pizzaria',
+    plural: 'Pizzarias',
+    pinLetter: 'Pz',
+    pinClass: 'is-pizzeria',
+    hint: 'Faixa de preço, movimento agora, cardápio e reserva de mesa.',
+    namePlaceholder: 'Ex.: Pizzaria Forno Alto',
+  },
+  {
+    type: 'cafe',
+    label: 'Café',
+    plural: 'Cafés',
+    pinLetter: 'C',
+    pinClass: 'is-cafe',
+    hint: 'Faixa de preço, movimento agora, cardápio e reserva de mesa.',
+    namePlaceholder: 'Ex.: Café da Praça',
+  },
+  {
+    type: 'beautyStudio',
+    label: 'Estúdio de beleza',
+    plural: 'Estúdios de beleza',
+    pinLetter: 'E',
+    pinClass: 'is-beauty',
+    hint: 'Faixa de preço, movimento agora, serviços e reserva de horário.',
+    namePlaceholder: 'Ex.: Estúdio Bella',
+  },
 ];
 
 export function placeTypeMeta(type: PlaceType | null | undefined): PlaceTypeMeta {
@@ -61,7 +97,66 @@ export function placeTypeMeta(type: PlaceType | null | undefined): PlaceTypeMeta
 }
 
 export function isPlaceType(value: string | null | undefined): value is PlaceType {
-  return value === 'parking' || value === 'beachKiosk' || value === 'bar';
+  return PLACE_TYPES.some((meta) => meta.type === value);
+}
+
+/**
+ * Rótulo da lista de itens do local: "Cardápio" nos tipos de comida e
+ * bebida, "Serviços" no estúdio de beleza (mesma estrutura na API —
+ * categorias e itens —, só o nome na tela muda, para dono e visitante).
+ */
+export function menuLabel(type: PlaceType | null | undefined): string {
+  return type === 'beautyStudio' ? 'Serviços' : 'Cardápio';
+}
+
+/** O mesmo rótulo em minúsculas, para o meio da frase ("ver os serviços"). */
+export function menuLabelLower(type: PlaceType | null | undefined): string {
+  return menuLabel(type).toLowerCase();
+}
+
+/**
+ * Frases prontas com o rótulo do cardápio/serviços, já com artigo e
+ * preposição certos ("no cardápio" × "nos serviços"), para as telas
+ * não montarem concordância na mão.
+ */
+export interface MenuPhrases {
+  /** "Cardápio" / "Serviços" */
+  label: string;
+  /** "cardápio" / "serviços" */
+  lower: string;
+  /** "o cardápio" / "os serviços" */
+  the: string;
+  /** "no cardápio" / "nos serviços" */
+  inThe: string;
+  /** "do cardápio" / "dos serviços" */
+  ofThe: string;
+  /** "ao cardápio" / "aos serviços" */
+  toThe: string;
+  /** "o cardápio inteiro" / "todos os serviços" */
+  whole: string;
+}
+
+export function menuPhrases(type: PlaceType | null | undefined): MenuPhrases {
+  if (type === 'beautyStudio') {
+    return {
+      label: 'Serviços',
+      lower: 'serviços',
+      the: 'os serviços',
+      inThe: 'nos serviços',
+      ofThe: 'dos serviços',
+      toThe: 'aos serviços',
+      whole: 'todos os serviços',
+    };
+  }
+  return {
+    label: 'Cardápio',
+    lower: 'cardápio',
+    the: 'o cardápio',
+    inThe: 'no cardápio',
+    ofThe: 'do cardápio',
+    toThe: 'ao cardápio',
+    whole: 'o cardápio inteiro',
+  };
 }
 
 /** Rótulos do movimento agora (unknown = não informado, não polui a tela). */
@@ -117,6 +212,21 @@ export function timeLabelSaoPaulo(isoDate: string | null | undefined): string | 
         @case ('bar') {
           <path d="M5 3h14l-1.6 7a5.5 5.5 0 0 1-10.8 0L5 3Z" />
           <path d="M12 15.5V20M8.5 21h7" />
+        }
+        @case ('pizzeria') {
+          <path d="M4 5.5A15 15 0 0 1 20 5.5L12 20 4 5.5Z" />
+          <path d="M4 5.5a15 15 0 0 1 16 0" />
+          <circle cx="10" cy="9.5" r="1.1" /><circle cx="14.5" cy="11" r="1.1" />
+          <circle cx="12" cy="14.5" r="1.1" />
+        }
+        @case ('cafe') {
+          <path d="M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9Z" />
+          <path d="M16 10.5h1.8a3 3 0 0 1 0 6H16" />
+          <path d="M8.5 3.5c0 1.2-1 1.6-1 2.8M12.5 3.5c0 1.2-1 1.6-1 2.8" />
+        }
+        @case ('beautyStudio') {
+          <circle cx="6" cy="7" r="2.6" /><circle cx="6" cy="17" r="2.6" />
+          <path d="M8.2 8.8 20 19M8.2 15.2 20 5" />
         }
         @default {
           <path d="M5 16 6.6 9.5A2 2 0 0 1 8.5 8h7a2 2 0 0 1 1.9 1.5L19 16" />
@@ -177,6 +287,24 @@ export class PlaceTypeIcon {
       background: #e8ecf0;
       border-color: #ccd5dd;
       color: var(--primary-dark);
+    }
+
+    .type-badge.is-pizzeria {
+      background: #f7ece7;
+      border-color: #e3c8ba;
+      color: #7e3c22;
+    }
+
+    .type-badge.is-cafe {
+      background: #f3ece4;
+      border-color: #ddcbb6;
+      color: #5d4126;
+    }
+
+    .type-badge.is-beauty {
+      background: #f5eaf0;
+      border-color: #e0c6d4;
+      color: #653d52;
     }
   `,
 })

@@ -17,7 +17,8 @@ import {
 /**
  * Seção "Reservar" do detalhe público — só aparece quando o local
  * ligou as reservas (reservationsEnabled no DTO público) e está
- * aprovado/no ar. Mesa em quiosque/bar, vaga em estacionamento.
+ * aprovado/no ar. Mesa em quiosque/bar/pizzaria/café, vaga em
+ * estacionamento, horário no estúdio de beleza.
  *
  * Reserva exige conta: deslogado vê o convite para entrar (login com
  * retorno para este local, sem bloquear a navegação); logado pede com
@@ -52,6 +53,18 @@ export class ReservationSection {
   protected readonly durations = RESERVATION_DURATIONS;
 
   readonly unit = computed(() => reservationUnit(this.placeType()));
+
+  /** Exemplo da observação conforme o tipo de local. */
+  readonly notePlaceholder = computed(() => {
+    switch (this.placeType()) {
+      case 'parking':
+        return 'Ex.: carro grande, vaga coberta';
+      case 'beautyStudio':
+        return 'Ex.: corte e escova, primeira vez';
+      default:
+        return 'Ex.: mesa perto da janela, aniversário';
+    }
+  });
 
   // Formulário (sinais + ngModel, padrão do editor de cupons).
   readonly formStartsAt = signal(defaultStartsAt());

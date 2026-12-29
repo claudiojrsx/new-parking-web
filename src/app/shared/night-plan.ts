@@ -1,6 +1,6 @@
 /**
  * "Noite completa" — formatação pt-BR e textos honestos da tela do
- * roteiro (bar/quiosque + estacionamento perto). Funções puras, sem
+ * roteiro (destino + estacionamento perto). Funções puras, sem
  * estado: a tela (features/night-plan) só monta o layout.
  */
 

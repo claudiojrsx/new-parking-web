@@ -11,7 +11,7 @@ import {
 } from '../shared/models';
 
 /**
- * Cardápio de quiosques e bares.
+ * Cardápio/serviços dos tipos que não são estacionamento.
  *
  * Dono (autenticado, o interceptor anexa o token):
  * /parking-lots/{id}/menu/... — categorias, itens, ordem, toggles e foto.

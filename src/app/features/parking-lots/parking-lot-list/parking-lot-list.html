@@ -81,11 +81,11 @@
         <a class="btn btn-primary" routerLink="/conta">Corrigir e reenviar na minha conta</a>
       } @else if (canCreatePlaces() === false) {
         <h2>Quer cadastrar seu estabelecimento?</h2>
-        <p class="muted">Para cadastrar estacionamento, quiosque de praia ou bar, primeiro peça acesso de dono nesta mesma conta. A administração faz uma análise rápida e libera o cadastro.</p>
+        <p class="muted">Para cadastrar seu local, primeiro peça acesso de dono nesta mesma conta. A administração faz uma análise rápida e libera o cadastro.</p>
         <a class="btn btn-primary" routerLink="/conta">Solicitar acesso de dono</a>
       } @else {
         <h2>Nenhum local ainda</h2>
-        <p class="muted">Cadastre o primeiro — estacionamento, quiosque de praia ou bar — para começar a controlar preço, vagas e movimento. Depois do cadastro, o local aguarda a aprovação da administração antes de aparecer na busca pública.</p>
+        <p class="muted">Cadastre o primeiro — estacionamento, quiosque, bar, pizzaria, café ou estúdio de beleza — para começar a controlar preço, vagas e movimento. Depois do cadastro, o local aguarda a aprovação da administração antes de aparecer na busca pública.</p>
         <a class="btn btn-primary" routerLink="/parking-lots/new">Cadastrar o primeiro</a>
       }
     </section>
@@ -399,7 +399,7 @@
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
                   </svg>
-                  Cardápio@if (lot.hasMenu && lot.menuItemCount > 0) { ({{ lot.menuItemCount }}) }
+                  {{ menuLabel(lot.type) }}@if (lot.hasMenu && lot.menuItemCount > 0) { ({{ lot.menuItemCount }}) }
                 </a>
               }
               <a class="btn btn-secondary" [routerLink]="['/meus-locais', lot.id, 'cameras']">

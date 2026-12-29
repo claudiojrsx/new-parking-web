@@ -2,7 +2,7 @@ import { Component, computed, effect, input, signal } from '@angular/core';
 import { resolvePhotoUrl } from './parking-photo';
 
 /**
- * Helpers e miniatura do cardápio (quiosque/bar), compartilhados entre
+ * Helpers e miniatura do cardápio/serviços, compartilhados entre
  * o editor do dono e a seção pública do detalhe.
  */
 

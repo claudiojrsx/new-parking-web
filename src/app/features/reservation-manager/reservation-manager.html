@@ -67,7 +67,7 @@
     <section class="settings-card" aria-labelledby="config-titulo">
       <h2 id="config-titulo">Pedidos de reserva</h2>
       <p class="muted">
-        Ligado, quem tem conta pede uma {{ unit().singular }} na página do local
+        Ligado, quem tem conta pede {{ unit().indefinite }} na página do local
         e você confirma ou recusa por aqui. Sem pagamento pela Maré — qualquer
         sinal é acertado direto com o cliente.
       </p>
@@ -148,8 +148,8 @@
       </h2>
       @if (pending().length === 0) {
         <p class="empty-note muted">
-          Nenhum pedido aguardando agora. Quando alguém pedir uma
-          {{ unit().singular }}, o pedido aparece aqui e chega um aviso para você.
+          Nenhum pedido aguardando agora. Quando alguém pedir
+          {{ unit().indefinite }}, o pedido aparece aqui e chega um aviso para você.
         </p>
       } @else {
         <div class="reservation-list">

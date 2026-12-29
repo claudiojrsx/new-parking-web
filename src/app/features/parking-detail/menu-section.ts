@@ -16,11 +16,13 @@ import { MenuService } from '../../core/menu.service';
 import { MetricsService } from '../../core/metrics.service';
 import { MenuCategoryResponse, MenuItemResponse, MenuResponse } from '../../shared/models';
 import { MenuItemThumb, formatMenuPrice, normalizeMenuSearch } from '../../shared/menu';
+import { PlaceType, menuPhrases } from '../../shared/place-type';
 
 type MenuState = 'hidden' | 'loading' | 'ready' | 'error';
 
 /**
- * Seção "Cardápio" do detalhe público (quiosque/bar): destaques da casa
+ * Seção "Cardápio" do detalhe público (quiosque/bar/pizzaria/café;
+ * "Serviços" no estúdio de beleza): destaques da casa
  * primeiro, chips de categorias com rolagem suave, busca dentro do
  * cardápio (nome/descrição, sem acento/caixa) e itens com miniatura,
  * preço em pt-BR (0 = "Consultar") e selos Destaque/Esgotado.
@@ -45,6 +47,10 @@ export class MenuSection implements OnInit, OnDestroy {
   readonly lotId = input.required<string>();
   /** Do DTO do detalhe; false = sem cardápio (nem busca), undefined = busca e decide. */
   readonly hasMenu = input<boolean | undefined>(undefined);
+  /** Tipo do local: decide o rótulo da seção (Cardápio × Serviços). */
+  readonly placeType = input<PlaceType>('bar');
+  /** Rótulos da seção já com artigo/preposição ("nos serviços"...). */
+  readonly phrases = computed(() => menuPhrases(this.placeType()));
 
   private readonly sectionEl = viewChild<ElementRef<HTMLElement>>('menuSection');
   private observer: IntersectionObserver | null = null;

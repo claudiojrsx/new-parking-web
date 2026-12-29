@@ -205,17 +205,17 @@ export interface UpsertParkingLotRequest {
    */
   description?: string | null;
   /**
-   * Faixa de preço 1–4 ($–$$$$), só quiosque/bar. Na edição,
+   * Faixa de preço 1–4 ($–$$$$), só nos tipos que não são estacionamento. Na edição,
    * omitido/null preserva; 0 limpa.
    */
   priceLevel?: number | null;
-  /** Movimento agora inicial/atual (quiosque/bar); omitido/null preserva. */
+  /** Movimento agora inicial/atual (tipos que não são estacionamento); omitido/null preserva. */
   liveStatus?: LiveStatus | null;
   /** Tags (máx. 8, 2–30 caracteres). Na edição, omitido/null preserva; [] limpa. */
   tags?: string[] | null;
-  /** Só estacionamento; quiosque/bar enviam null. */
+  /** Só estacionamento; os demais tipos enviam null. */
   priceTable: PriceTableRequest | null;
-  /** Só estacionamento; quiosque/bar enviam null. */
+  /** Só estacionamento; os demais tipos enviam null. */
   totalSpots: number | null;
   availableSpots: number | null;
 }
@@ -262,7 +262,7 @@ export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export interface ParkingLotResponse {
   id: string;
   ownerId: string;
-  /** Tipo do local: estacionamento, quiosque de praia ou bar. */
+  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café ou estúdio de beleza. */
   type: PlaceType;
   name: string;
   address: string;
@@ -284,18 +284,18 @@ export interface ParkingLotResponse {
   amenities: AmenityCode[];
   /** Descrição do local; null = não informada. */
   description: string | null;
-  /** Faixa de preço 1–4 ($–$$$$), só quiosque/bar; null = não informada. */
+  /** Faixa de preço 1–4 ($–$$$$), só nos tipos que não são estacionamento; null = não informada. */
   priceLevel: number | null;
-  /** Movimento agora (quiosque/bar); unknown = não informado. */
+  /** Movimento agora (tipos que não são estacionamento); unknown = não informado. */
   liveStatus: LiveStatus;
   /** Quando o movimento foi atualizado; null = nunca. */
   liveStatusUpdatedAt: string | null;
   /** Tags do local (máx. 8); vazio = nenhuma. */
   tags: string[];
   isActive: boolean;
-  /** Só estacionamento; null em quiosque/bar. */
+  /** Só estacionamento; null nos demais tipos. */
   priceTable: PriceTableResponse | null;
-  /** Só estacionamento; null em quiosque/bar. */
+  /** Só estacionamento; null nos demais tipos. */
   availability: AvailabilityResponse | null;
   /** Horário estruturado (segunda a domingo); vazio = não informado. */
   weeklyHours: OpeningHourResponse[];
@@ -307,7 +307,7 @@ export interface ParkingLotResponse {
   averageRating: number | null;
   /** Quantidade de avaliações visíveis. */
   reviewCount: number;
-  /** Tem cardápio com itens (só quiosque/bar; estacionamento sempre false). */
+  /** Tem cardápio/serviços com itens (estacionamento sempre false). */
   hasMenu: boolean;
   /** Quantidade de itens do cardápio. */
   menuItemCount: number;
@@ -321,9 +321,9 @@ export interface ParkingLotResponse {
   couponCount?: number;
   /** Quantidade de eventos da agenda (ativos e pausados); ausente em API antiga. */
   eventCount?: number;
-  /** Reserva de mesa/vaga ligada neste local; ausente em API antiga = desligada. */
+  /** Reserva de mesa/vaga/horário ligada neste local; ausente em API antiga = desligada. */
   reservationsEnabled?: boolean;
-  /** Capacidade simultânea de reservas (mesas/vagas); ausente em API antiga. */
+  /** Capacidade simultânea de reservas (mesas/vagas/horários); ausente em API antiga. */
   reservationCapacity?: number;
   /** Pedidos de reserva aguardando decisão do dono (badge em Meus locais). */
   pendingReservationsCount?: number;
@@ -344,7 +344,7 @@ export interface ParkingLotResponse {
 /** Visão pública de um local (GET /public/parking-lots) — sem dados do dono. */
 export interface PublicParkingLotResponse {
   id: string;
-  /** Tipo do local: estacionamento, quiosque de praia ou bar. */
+  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café ou estúdio de beleza. */
   type: PlaceType;
   name: string;
   address: string;
@@ -366,17 +366,17 @@ export interface PublicParkingLotResponse {
   amenities: AmenityCode[];
   /** Descrição do local; null = não informada. */
   description: string | null;
-  /** Faixa de preço 1–4 ($–$$$$), só quiosque/bar; null = não informada. */
+  /** Faixa de preço 1–4 ($–$$$$), só nos tipos que não são estacionamento; null = não informada. */
   priceLevel: number | null;
-  /** Movimento agora (quiosque/bar); unknown = não informado. */
+  /** Movimento agora (tipos que não são estacionamento); unknown = não informado. */
   liveStatus: LiveStatus;
   /** Quando o movimento foi atualizado; null = nunca. */
   liveStatusUpdatedAt: string | null;
   /** Tags do local (máx. 8); vazio = nenhuma. */
   tags: string[];
-  /** Só estacionamento; null em quiosque/bar. */
+  /** Só estacionamento; null nos demais tipos. */
   priceTable: PriceTableResponse | null;
-  /** Só estacionamento; null em quiosque/bar. */
+  /** Só estacionamento; null nos demais tipos. */
   availability: AvailabilityResponse | null;
   /** Horário estruturado (segunda a domingo); vazio = não informado. */
   weeklyHours: OpeningHourResponse[];
@@ -392,7 +392,7 @@ export interface PublicParkingLotResponse {
   averageRating: number | null;
   /** Quantidade de avaliações visíveis. */
   reviewCount: number;
-  /** Tem cardápio com itens (só quiosque/bar; estacionamento sempre false). */
+  /** Tem cardápio/serviços com itens (estacionamento sempre false). */
   hasMenu: boolean;
   /** Quantidade de itens do cardápio. */
   menuItemCount: number;
@@ -415,9 +415,9 @@ export interface PublicParkingLotResponse {
   todayEvent?: TodayEventResponse | null;
   /** Aprovado pela administração = selo "Local verificado" no público. */
   isVerified?: boolean;
-  /** Aceita pedidos de reserva (mesa/vaga); ausente em API antiga = não. */
+  /** Aceita pedidos de reserva (mesa/vaga/horário); ausente em API antiga = não. */
   reservationsEnabled?: boolean;
-  /** Capacidade simultânea de reservas (mesas/vagas); ausente em API antiga. */
+  /** Capacidade simultânea de reservas (mesas/vagas/horários); ausente em API antiga. */
   reservationCapacity?: number;
   /**
    * Câmeras públicas ordenadas — só no detalhe (GET /public/parking-lots/{id});
@@ -520,7 +520,7 @@ export interface MetricsTotalsResponse {
   callClicks: number;
   shareClicks: number;
   favoriteClicks: number;
-  /** Visualizações da seção Cardápio no detalhe (quiosque/bar). */
+  /** Visualizações da seção Cardápio/Serviços no detalhe. */
   menuViews: number;
   /** Visualizações da seção Ao vivo (câmeras) no detalhe. */
   cameraViews: number;
@@ -596,7 +596,7 @@ export interface ParkingLotMetricsResponse {
   daily: MetricsDailyResponse[];
 }
 
-/** Item do cardápio (quiosque/bar). price 0 = exibir "Consultar". */
+/** Item do cardápio/serviços. price 0 = exibir "Consultar". */
 export interface MenuItemResponse {
   id: string;
   categoryId: string;
@@ -1223,7 +1223,7 @@ export interface ReservationResponse {
   endsAtUtc: string;
   /** 60, 120, 180 ou 240. */
   durationMinutes: number;
-  /** Pessoas (quiosque/bar) ou veículos (estacionamento), 1–20. */
+  /** Pessoas (mesa/horário) ou veículos (estacionamento), 1–20. */
   partySize: number;
   phone: string | null;
   note: string | null;
@@ -1327,7 +1327,7 @@ export interface NightPlanSuggestion {
 /**
  * Roteiro da "Noite completa"
  * (GET /public/parking-lots/{id}/night-plan?radiusKm=2&limit=5, sem
- * login): o destino (bar/quiosque) e os estacionamentos sugeridos
+ * login): o destino (tipo que não é estacionamento) e os estacionamentos sugeridos
  * perto dele. Destino estacionamento = 400; inexistente/não aprovado
  * = 404 genérico, sempre com mensagem pt-BR no corpo.
  */

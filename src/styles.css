@@ -732,13 +732,32 @@ input[type="number"] {
 }
 
 /* pinos por tipo: estacionamento petróleo, quiosque champanhe escuro,
-   bar azul-marinho (legenda sob o mapa da busca) */
+   bar azul-marinho, pizzaria terracota, café marrom, estúdio ameixa
+   (legenda sob o mapa da busca) */
 .parking-pin.is-kiosk {
   background: #8a6a33;
 }
 
 .parking-pin.is-bar {
   background: var(--primary-dark);
+}
+
+.parking-pin.is-pizzeria {
+  background: #9c4a2f;
+}
+
+.parking-pin.is-cafe {
+  background: #6b4a2f;
+}
+
+.parking-pin.is-beauty {
+  background: #7a4a63;
+}
+
+/* "Pz" da pizzaria: duas letras no mesmo pino, um degrau menor */
+.parking-pin.is-pizzeria > span {
+  font-size: 0.82rem;
+  letter-spacing: -0.02em;
 }
 
 .parking-pin.is-selected {
@@ -913,6 +932,9 @@ input[type="number"] {
 .type-card-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--primary-soft);color:var(--primary)}
 .type-card-icon.is-kiosk{background:var(--accent-soft);color:var(--accent-ink)}
 .type-card-icon.is-bar{background:#e8ecf0;color:var(--primary-dark)}
+.type-card-icon.is-pizzeria{background:#f7ece7;color:#7e3c22}
+.type-card-icon.is-cafe{background:#f3ece4;color:#5d4126}
+.type-card-icon.is-beauty{background:#f5eaf0;color:#653d52}
 .type-card-label{font-size:1.05rem;font-weight:700;letter-spacing:-.02em;color:var(--primary-dark)}
 .type-card-hint{font-size:.9rem;line-height:1.5}
 .type-chooser-note{margin:0}

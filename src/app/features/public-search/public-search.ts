@@ -89,11 +89,29 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           subtitle:
             'Faixa de preço, movimento agora e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
+      case 'pizzeria':
+        return {
+          title: 'Pizzarias perto de você',
+          subtitle:
+            'Faixa de preço, movimento agora, cardápio e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+        };
+      case 'cafe':
+        return {
+          title: 'Cafés perto de você',
+          subtitle:
+            'Faixa de preço, movimento agora, cardápio e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+        };
+      case 'beautyStudio':
+        return {
+          title: 'Estúdios de beleza perto de você',
+          subtitle:
+            'Faixa de preço, movimento agora, serviços e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+        };
       default:
         return {
           title: 'O que você procura perto de você?',
           subtitle:
-            'Estacionamentos, quiosques de praia e bares com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
+            'Estacionamentos, quiosques, bares, pizzarias, cafés e estúdios de beleza com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
     }
   });
@@ -108,6 +126,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return count === 1 ? 'quiosque' : 'quiosques';
       case 'bar':
         return count === 1 ? 'bar' : 'bares';
+      case 'pizzeria':
+        return count === 1 ? 'pizzaria' : 'pizzarias';
+      case 'cafe':
+        return count === 1 ? 'café' : 'cafés';
+      case 'beautyStudio':
+        return count === 1 ? 'estúdio de beleza' : 'estúdios de beleza';
       default:
         return count === 1 ? 'local' : 'locais';
     }
@@ -123,6 +147,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return { asc: 'Menor preço', desc: 'Maior preço' };
       case 'beachKiosk':
       case 'bar':
+      case 'pizzeria':
+      case 'cafe':
+      case 'beautyStudio':
         return { asc: 'Menor faixa de preço ($)', desc: 'Maior faixa de preço ($$$)' };
       default:
         return { asc: 'Menor preço / faixa ($)', desc: 'Maior preço / faixa ($$$)' };
@@ -237,6 +264,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(this.map);
     this.markersLayer = L.layerGroup().addTo(this.map);
+    // Aba vinda da URL (?tipo=cafe) pode estar fora da vista no celular.
+    this.scrollActiveTabIntoView();
     this.load(true);
   }
 
@@ -253,7 +282,22 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   selectTypeTab(type: PlaceType | null): void {
     if (type === this.typeTab()) return;
     this.applyTypeTab(type, true);
+    this.scrollActiveTabIntoView();
     this.load(true);
+  }
+
+  /**
+   * Com 7 abas, no celular a fileira rola na horizontal: garante a aba
+   * ativa visível dentro da própria fileira (sem rolar a página).
+   */
+  private scrollActiveTabIntoView(): void {
+    requestAnimationFrame(() => {
+      const tab = document.getElementById(`type-tab-${this.typeTab() ?? 'todos'}`);
+      const strip = tab?.parentElement;
+      if (!tab || !strip) return;
+      const left = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
+      strip.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    });
   }
 
   private applyTypeTab(type: PlaceType | null, updateUrl: boolean): void {

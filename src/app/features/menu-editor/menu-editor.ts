@@ -27,7 +27,7 @@ import {
   formatMenuPriceInput,
   parseMenuPriceInput,
 } from '../../shared/menu';
-import { PlaceTypeBadge, placeTypeMeta } from '../../shared/place-type';
+import { PlaceTypeBadge, menuPhrases, placeTypeMeta } from '../../shared/place-type';
 
 type EditorState = 'loading' | 'ready' | 'parking' | 'not-found' | 'error';
 
@@ -35,8 +35,8 @@ const PHOTO_ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 /**
- * Editor de cardápio do dono (/meus-locais/:id/cardapio), só para
- * quiosque/bar: categorias (adicionar, renomear inline, remover com
+ * Editor de cardápio do dono (/meus-locais/:id/cardapio; "Serviços"
+ * no estúdio de beleza), para todo tipo menos estacionamento: categorias (adicionar, renomear inline, remover com
  * confirmação, reordenar com setas) e itens (formulário com preço
  * pt-BR, foto com preview/trocar/remover, destaque, disponível e
  * categoria destino; remover com confirmação; reordenar com setas;
@@ -69,6 +69,32 @@ export class MenuEditor implements OnInit, OnDestroy {
   readonly busy = signal<ReadonlySet<string>>(new Set());
 
   readonly typeLabel = computed(() => placeTypeMeta(this.lot()?.type).label);
+  /** Rótulos da tela: Cardápio × Serviços (estúdio), com artigo certo. */
+  readonly phrases = computed(() => menuPhrases(this.lot()?.type));
+  /** Título do estado vazio, com concordância ("Seus serviços..."). */
+  readonly emptyTitle = computed(() =>
+    this.lot()?.type === 'beautyStudio'
+      ? 'Seus serviços ainda estão vazios'
+      : 'Seu cardápio ainda está vazio',
+  );
+  /** Exemplos do formulário conforme o tipo de local. */
+  readonly itemNamePlaceholder = computed(() => {
+    switch (this.lot()?.type) {
+      case 'pizzeria':
+        return 'Ex.: Pizza de calabresa (grande)';
+      case 'cafe':
+        return 'Ex.: Cappuccino com canela';
+      case 'beautyStudio':
+        return 'Ex.: Corte feminino';
+      default:
+        return 'Ex.: Porção de fritas com queijo';
+    }
+  });
+  readonly itemDescriptionPlaceholder = computed(() =>
+    this.lot()?.type === 'beautyStudio'
+      ? 'Ex.: Inclui lavagem e escova, cerca de 1h'
+      : 'Ex.: Serve 2 pessoas, acompanha molho da casa',
+  );
   readonly categories = computed<MenuCategoryResponse[]>(() =>
     [...(this.menu()?.categories ?? [])]
       .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -96,7 +122,19 @@ export class MenuEditor implements OnInit, OnDestroy {
   // Nova categoria
   readonly newCategoryName = signal('');
   readonly newCategoryError = signal<string | null>(null);
-  readonly categorySuggestions = ['Entradas', 'Pratos principais', 'Porções', 'Bebidas', 'Sobremesas'];
+  /** Ideias de categoria conforme o tipo de local. */
+  readonly categorySuggestions = computed<string[]>(() => {
+    switch (this.lot()?.type) {
+      case 'pizzeria':
+        return ['Pizzas salgadas', 'Pizzas doces', 'Bordas e adicionais', 'Bebidas', 'Sobremesas'];
+      case 'cafe':
+        return ['Cafés', 'Bebidas geladas', 'Salgados', 'Doces', 'Combos'];
+      case 'beautyStudio':
+        return ['Cabelo', 'Unhas', 'Sobrancelha e cílios', 'Depilação', 'Estética'];
+      default:
+        return ['Entradas', 'Pratos principais', 'Porções', 'Bebidas', 'Sobremesas'];
+    }
+  });
 
   // Renomear categoria inline
   readonly editingCategoryId = signal<string | null>(null);
@@ -180,7 +218,7 @@ export class MenuEditor implements OnInit, OnDestroy {
           },
           error: (err: unknown) => {
             this.state.set('error');
-            this.error.set(apiErrorMessage(err, 'Não foi possível carregar o cardápio agora.'));
+            this.error.set(apiErrorMessage(err, `Não foi possível carregar ${this.phrases().the} agora.`));
           },
         });
       },
@@ -459,7 +497,7 @@ export class MenuEditor implements OnInit, OnDestroy {
       this.formSaving.set(false);
       this.closeForm();
       this.showFeedback(
-        editingId ? `“${saved.name}” atualizado.` : `“${saved.name}” entrou no cardápio.`,
+        editingId ? `“${saved.name}” atualizado.` : `“${saved.name}” entrou ${this.phrases().inThe}.`,
       );
     } catch (err: unknown) {
       this.formSaving.set(false);
@@ -572,7 +610,7 @@ export class MenuEditor implements OnInit, OnDestroy {
         if (this.editingItemId() === item.id) this.closeForm();
         this.confirmDeleteItemId.set(null);
         this.setBusy(key, false);
-        this.showFeedback(`“${item.name}” removido do cardápio.`);
+        this.showFeedback(`“${item.name}” removido ${this.phrases().ofThe}.`);
       },
       error: (err: unknown) => {
         this.setBusy(key, false);

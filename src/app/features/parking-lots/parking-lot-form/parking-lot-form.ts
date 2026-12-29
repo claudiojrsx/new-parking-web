@@ -196,14 +196,31 @@ export class ParkingLotForm implements OnInit, OnDestroy {
   readonly editingId = signal<string | null>(null);
 
   /**
-   * Tipo do local. Cadastro novo começa sem tipo: a tela abre nos três
-   * cartões de escolha e o formulário adapta ao tipo escolhido. Na
+   * Tipo do local. Cadastro novo começa sem tipo: a tela abre nos
+   * cartões de escolha (6 tipos) e o formulário adapta ao tipo. Na
    * edição o tipo vem do cadastro e fica travado (imutável na API).
    */
   readonly placeType = signal<PlaceType | null>(null);
   readonly placeTypes = PLACE_TYPES;
   readonly typeMeta = computed(() => placeTypeMeta(this.placeType()));
   readonly isParking = computed(() => this.placeType() === 'parking');
+  /** Exemplos de tag conforme o tipo escolhido. */
+  readonly tagExamples = computed(() => {
+    switch (this.placeType()) {
+      case 'pizzeria':
+        return 'rodízio, borda recheada, delivery';
+      case 'cafe':
+        return 'brunch, wi-fi rápido, bolos';
+      case 'beautyStudio':
+        return 'corte, coloração, unhas em gel';
+      case 'beachKiosk':
+        return 'pé na areia, porções, música ao vivo';
+      case 'bar':
+        return 'música ao vivo, área externa, porções';
+      default:
+        return 'coberto, mensalista, 24h';
+    }
+  });
   readonly approvalHint = computed(() => {
     const status = this.approvalStatus();
     return status ? APPROVAL_META[status].ownerHint : null;
@@ -261,7 +278,7 @@ export class ParkingLotForm implements OnInit, OnDestroy {
   readonly locationFeedback = signal<LocationFeedback | null>(null);
   readonly manualCoordsOpen = signal(false);
 
-  // Busca por CEP (passo 1, vale para os três tipos): ao completar os 8
+  // Busca por CEP (passo 1, vale para todos os tipos): ao completar os 8
   // dígitos (ou no botão) consulta ViaCEP/BrasilAPI, preenche endereço e
   // bairro e posiciona o pino pela busca de endereço existente. Cidade/UF
   // não têm campo próprio no modelo: aparecem no aviso e entram na
@@ -1285,7 +1302,7 @@ export class ParkingLotForm implements OnInit, OnDestroy {
       // "" limpa a descrição e [] limpa as tags na edição (contrato da API).
       description: this.description().trim(),
       tags: [...this.tags()],
-      // Faixa de preço e movimento só em quiosque/bar. Na edição,
+      // Faixa de preço e movimento só nos tipos que não são estacionamento. Na edição,
       // priceLevel 0 limpa; em estacionamento, null preserva (nunca teve).
       priceLevel:
         type === 'parking' ? null : (this.priceLevel() ?? (isEditing ? 0 : null)),

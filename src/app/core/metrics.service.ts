@@ -48,7 +48,7 @@ export class MetricsService {
   }
 
   /**
-   * Seção Cardápio entrou na tela do detalhe (quiosque/bar).
+   * Seção Cardápio/Serviços entrou na tela do detalhe.
    * Mesmo padrão do detailView: deduplicado por sessão/janela e o
    * dono logado não conta nos próprios locais.
    */

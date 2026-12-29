@@ -54,7 +54,7 @@ export class ParkingLotsService {
   }
 
   /**
-   * Controle rápido do movimento agora (quiosque/bar). A resposta pode
+   * Controle rápido do movimento agora (tipos que não são estacionamento). A resposta pode
    * trazer o local inteiro ou só os campos de movimento — o chamador
    * mescla o que vier sobre o estado atual.
    */

@@ -36,8 +36,8 @@
       </span>
       <h2>Nenhuma reserva por aqui...</h2>
       <p class="muted">
-        Quando você pedir uma mesa num quiosque ou bar, ou uma vaga num
-        estacionamento que aceita reservas, o pedido aparece aqui — com a
+        Quando você pedir uma mesa, uma vaga ou um horário num local que
+        aceita reservas, o pedido aparece aqui — com a
         confirmação do local e o botão de cancelar, se mudar de planos.
       </p>
       <a class="btn btn-primary" routerLink="/">Buscar locais perto de você</a>
@@ -106,7 +106,7 @@
         @if (confirmCancelId() === reservation.id) {
           <div class="confirm-bar">
             <span>
-              Cancelar a reserva da {{ unitSingular(reservation) }} em
+              Cancelar a reserva {{ unitOfDefinite(reservation) }} em
               {{ reservation.placeName }}?
             </span>
             <button

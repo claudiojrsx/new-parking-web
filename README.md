@@ -3,13 +3,13 @@
 > **Marca:** o produto se chama **Maré** — *Veja como a cidade está agora* (antes, Parking). Internamente o código mantém os nomes históricos Parking (projetos, rotas `/parking-lots`, tabelas, pastas e zips) de propósito, para não quebrar banco nem instalações existentes; renomear o código é etapa separada e opcional.
 
 Front-end Angular do **Maré**, plataforma de locais para várias cidades —
-**estacionamentos, quiosques de praia e bares**: **busca pública com mapa**
+**estacionamentos, quiosques de praia, bares, pizzarias, cafés e estúdios de beleza**: **busca pública com mapa**
 na página inicial (sem login, com abas por tipo), **página pública
 compartilhável** de cada local (`/local/:id`, com **galeria de fotos** em
 carrossel e badge **"Aberto agora"**; o alias legado `/estacionamento/:id`
 continua funcionando) e **área do dono** com cadastro/login, **recuperação
 de senha**, CRUD dos locais (**Meus locais**), controle de vagas livres
-(estacionamento), do **movimento agora** e do **cardápio** (quiosque/bar),
+(estacionamento), do **movimento agora** e do **cardápio/serviços** (demais tipos),
 **câmeras ao vivo** (qualquer tipo), **cupons** com validação no balcão
 (qualquer tipo), **métricas** e **avaliações** (moderação). Local novo
 **aguarda aprovação** da administração antes de entrar no ar (selo
@@ -133,28 +133,39 @@ npm run build    # gera dist/parking-frontend
 ## Tipos de local (multi-tipo)
 
 O nome **Maré** continua sendo a marca; o local cadastrado pode ser
-**estacionamento** (`parking`), **quiosque de praia** (`beachKiosk`) ou
-**bar** (`bar`). O tipo é escolhido no cadastro — a tela **Novo local**
-começa em três cartões (Estacionamento / Quiosque de praia / Bar) — e
-**não pode ser alterado** na edição (a tela mostra o tipo travado).
+**estacionamento** (`parking`), **quiosque de praia** (`beachKiosk`),
+**bar** (`bar`), **pizzaria** (`pizzeria`), **café** (`cafe`) ou
+**estúdio de beleza** (`beautyStudio`). O tipo é escolhido no cadastro —
+a tela **Novo local** começa nos seis cartões de tipo — e **não pode ser
+alterado** na edição (a tela mostra o tipo travado). Na busca, as abas
+são **Todos + os 6 tipos** (no celular a fileira rola na horizontal e a
+aba ativa é trazida para a vista; `?tipo=` sincroniza com a URL). Pinos:
+**P** petróleo, **Q** champanhe escuro, **B** azul-marinho, **Pz**
+terracota, **C** marrom e **E** ameixa, com legenda sob o mapa.
 
 - **Estacionamento**: como sempre — tabela de preços, total/vagas livres e
   controle de vagas +/- em **Meus locais**.
-- **Quiosque/bar**: sem tabela de preços nem vagas. No lugar, **faixa de
+- **Demais tipos** (quiosque, bar, pizzaria, café, estúdio de beleza):
+  sem tabela de preços nem vagas. No lugar, **faixa de
   preço** ($ a $$$$, ou não informado), **movimento agora**
   (Tranquilo/Moderado/Cheio, ou não informado) com **controle rápido em um
   toque** no card de Meus locais (otimista, com rollback em erro), além de
   **descrição** (até 600 caracteres) e **tags** (até 8, de 2 a 30
   caracteres; editor com adicionar/remover) — descrição e tags valem para
-  os três tipos.
+  todos os tipos.
 - **Comodidades por tipo**: estacionamento tem as 8 de sempre (coberto,
   câmeras, manobrista, aceita moto, carregador elétrico, acessível, Pix,
   cartão); quiosque tem atendimento na areia, ducha, Wi-Fi, música ao vivo,
-  área externa, aceita pets, espaço kids, acessível, Pix e cartão; bar tem
-  Wi-Fi, música ao vivo, área externa, aceita pets, espaço kids, TV com
-  jogos, acessível, Pix e cartão. Ícones SVG inline no padrão do app.
+  área externa, pet friendly, espaço kids, acessível, Pix e cartão; bar tem
+  Wi-Fi, música ao vivo, área externa, pet friendly, espaço kids, TV com
+  jogos, acessível, Pix e cartão; pizzaria tem delivery, rodízio, forno a
+  lenha, Wi-Fi, área externa, pet friendly, espaço kids, acessível, Pix e
+  cartão; café tem Wi-Fi, bom para trabalhar, pet friendly, área externa,
+  espaço kids, acessível, Pix e cartão; estúdio de beleza tem agendamento
+  online, estacionamento no local, acessível, Wi-Fi, Pix e cartão. Ícones
+  SVG inline no padrão do app.
 - Galeria de fotos, horários/aberto agora, avaliações, favoritos e
-  métricas funcionam igual nos três tipos. Tipos, rótulos, pinos e chips
+  métricas funcionam igual nos seis tipos. Tipos, rótulos, pinos e chips
   vivem em `src/app/shared/place-type.ts`.
 
 ## Página do local (compartilhável)
@@ -293,7 +304,7 @@ no PWA, as fotos já vistas ficam em cache (`/uploads/**`, 30 dias).
 
 | Rota | Tela |
 |---|---|
-| `/` | **Busca pública com mapa** (sem login; `?tipo=parking\|beachKiosk\|bar` abre na aba do tipo; `?hoje=1` abre com o filtro **Acontecendo hoje** ligado) |
+| `/` | **Busca pública com mapa** (sem login; `?tipo=parking\|beachKiosk\|bar\|pizzeria\|cafe\|beautyStudio` abre na aba do tipo; `?hoje=1` abre com o filtro **Acontecendo hoje** ligado) |
 | `/local/:id` | **Página pública do local** (compartilhável, sem login) |
 | `/estacionamento/:id` | Alias legado da página do local |
 | `/favoritos` | **Favoritos** (conta logado, aparelho deslogado; ordenação recentes/nome) |
@@ -310,7 +321,7 @@ no PWA, as fotos já vistas ficam em cache (`/uploads/**`, 30 dias).
 | `/redefinir-senha?token=...` | Criar nova senha a partir do link do e-mail |
 | `/meus-locais`, `/metricas`, `/avaliacoes` | Meus locais (cards + vagas +/- ou movimento em um toque) |
 | `/meus-estacionamentos` | Alias legado de Meus locais |
-| `/meus-locais/:id/cardapio` | **Editor de cardápio** do local (só quiosque/bar) |
+| `/meus-locais/:id/cardapio` | **Editor de cardápio/serviços** do local (estacionamento vê aviso) |
 | `/meus-locais/:id/cameras` | **Editor de câmeras** do local (qualquer tipo) |
 | `/meus-locais/:id/cupons` | **Editor de cupons** do local + validação no balcão (qualquer tipo) |
 | `/meus-locais/:id/eventos` | **Editor da agenda de eventos** e happy hour do local (qualquer tipo) |
@@ -759,13 +770,15 @@ Sem CORS e sem trocar URL quando o ngrok reinicia. Os hosts
 `allowedHosts` do `angular.json`. Não exponha a API direto: pelo proxy,
 só o front fica público.
 
-## Cardápio (quiosques e bares)
+## Cardápio e serviços
 
-Quiosque de praia e bar têm **cardápio completo**; estacionamento não
+Quiosque, bar, pizzaria e café têm **cardápio completo** e o estúdio de
+beleza tem a lista de **serviços** (mesma estrutura — categorias e itens —
+só o rótulo muda na tela, para dono e visitante); estacionamento não tem
 (a rota do editor mostra um aviso amigável e volta para Meus locais).
 
-- **Editor do dono** (`/meus-locais/:id/cardapio`, atalho **Cardápio** no
-  card de Meus locais, só em quiosque/bar, com a contagem de itens):
+- **Editor do dono** (`/meus-locais/:id/cardapio`, atalho **Cardápio/Serviços** no
+  card de Meus locais (só nos tipos que têm), com a contagem de itens):
   categorias com adicionar, **renomear inline**, remover com
   confirmação (avisa que os itens vão junto) e **reordenar com setas**;
   itens com adicionar/editar em formulário — nome, descrição, **preço
@@ -781,8 +794,8 @@ Quiosque de praia e bar têm **cardápio completo**; estacionamento não
   digitado**; se o item salva mas a foto falha, o formulário passa a
   editar o item já criado e mantém o arquivo para tentar de novo, sem
   duplicar. Resumo no topo: categorias, itens, destaques e esgotados.
-- **Público no detalhe** (`/local/:id` de quiosque/bar): seção
-  **Cardápio** com **Destaques da casa** primeiro (bloco champanhe),
+- **Público no detalhe** (`/local/:id` dos tipos que têm): seção
+  **Cardápio** (ou **Serviços** no estúdio) com **Destaques da casa** primeiro (bloco champanhe),
   **chips de categorias** com rolagem suave até cada categoria, **busca
   dentro do cardápio** (nome/descrição, sem acento nem caixa — "acai"
   acha "Açaí"; durante a busca os destaques somem para não duplicar) e
@@ -796,8 +809,8 @@ Quiosque de praia e bar têm **cardápio completo**; estacionamento não
   deduplicado no `MetricsService` como o `detailView`; dono logado não
   conta nos próprios locais) — é o card **Cardápio** do painel de
   métricas.
-- **Selo na busca**: card de quiosque/bar com cardápio ganha o selo
-  **Cardápio · N itens** na linha de meta (busca e favoritos, que
+- **Selo na busca**: card com cardápio/serviços ganha o selo
+  **Cardápio/Serviços · N itens** na linha de meta (busca e favoritos, que
   reaproveitam o card), a partir de `hasMenu`/`menuItemCount` dos DTOs.
 - Tipos em `src/app/shared/models.ts` (`MenuResponse`,
   `MenuCategoryResponse`, `MenuItemResponse` e requests), chamadas em

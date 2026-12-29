@@ -128,8 +128,8 @@ export class MyReservations implements OnInit {
     return reservationCreatedLabel(reservation);
   }
 
-  unitSingular(reservation: ReservationResponse): string {
-    return reservationUnit(reservation.placeType).singular;
+  unitOfDefinite(reservation: ReservationResponse): string {
+    return reservationUnit(reservation.placeType).ofDefinite;
   }
 
   canCancel(reservation: ReservationResponse): boolean {

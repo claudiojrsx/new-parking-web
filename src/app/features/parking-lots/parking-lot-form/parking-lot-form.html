@@ -195,7 +195,7 @@
           <p class="tags-title" id="tags-title">Tags</p>
           <p class="muted small tags-hint">
             Até {{ maxTags }} tags curtas que descrevem o local
-            (ex.: música ao vivo, pé na areia, porções).
+            (ex.: {{ tagExamples() }}).
           </p>
           @if (tags().length > 0) {
             <ul class="tags-list" aria-label="Tags adicionadas">

@@ -112,7 +112,7 @@
           <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
         </div>
 
-        @if (lot.type === 'bar' || lot.type === 'beachKiosk') {
+        @if (lot.type !== 'parking') {
           <section class="night-plan-cta" aria-label="Noite completa">
             <div class="night-plan-cta-text">
               <h2>
@@ -174,7 +174,7 @@
         }
 
         @if (lot.type !== 'parking') {
-          <app-menu-section [lotId]="lot.id" [hasMenu]="lot.hasMenu" />
+          <app-menu-section [lotId]="lot.id" [hasMenu]="lot.hasMenu" [placeType]="lot.type" />
         }
 
         @if (lot.amenities.length > 0) {

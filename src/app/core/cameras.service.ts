@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment';
 import { ParkingLotCameraResponse, UpsertCameraRequest } from '../shared/models';
 
 /**
- * Câmeras do local (qualquer tipo: estacionamento, quiosque ou bar).
+ * Câmeras do local (qualquer tipo de local).
  *
  * Dono (autenticado, o interceptor anexa o token):
  * GET/POST /parking-lots/{id}/cameras, PUT/DELETE .../cameras/{cameraId}

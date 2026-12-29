@@ -12,7 +12,7 @@
   </div>
 
   <p class="muted reservation-intro">
-    Peça sua {{ unit().singular }} pelo Maré: o local recebe o pedido e confirma
+    Peça {{ unit().possessive }} pelo Maré: o local recebe o pedido e confirma
     (ou recusa) por aqui — você acompanha em
     <a routerLink="/minhas-reservas">Minhas reservas</a> e nos avisos.
     <strong>Sem pagamento nem sinal pela Maré</strong>: quem confirma é o local,
@@ -42,7 +42,7 @@
   } @else if (!isAuthenticated()) {
     <div class="reservation-invite">
       <p>
-        Para pedir uma {{ unit().singular }}, entre na sua conta — é rapidinho e
+        Para pedir {{ unit().indefinite }}, entre na sua conta — é rapidinho e
         você volta direto para cá. A confirmação do local chega nos seus avisos.
       </p>
       <div class="reservation-invite-actions">
@@ -122,7 +122,7 @@
           <input
             type="text"
             maxlength="500"
-            [placeholder]="placeType() === 'parking' ? 'Ex.: carro grande, vaga coberta' : 'Ex.: mesa perto da janela, aniversário'"
+            [placeholder]="notePlaceholder()"
             [ngModel]="formNote()"
             (ngModelChange)="formNote.set($event)"
             [ngModelOptions]="{ standalone: true }" />
@@ -137,7 +137,7 @@
         }
       </button>
       <p class="muted small reservation-note">
-        O pedido não garante a {{ unit().singular }} até o local confirmar.
+        O pedido não garante {{ unit().definite }} até o local confirmar.
         Se mudar de planos, cancele em Minhas reservas.
       </p>
     </form>
