@@ -21,7 +21,7 @@ import { PlaceType, menuPhrases } from '../../shared/place-type';
 type MenuState = 'hidden' | 'loading' | 'ready' | 'error';
 
 /**
- * Seção "Cardápio" do detalhe público (quiosque/bar/pizzaria/café;
+ * Seção "Cardápio" do detalhe público (quiosque/bar/pizzaria/café/sorveteria;
  * "Serviços" no estúdio de beleza): destaques da casa
  * primeiro, chips de categorias com rolagem suave, busca dentro do
  * cardápio (nome/descrição, sem acento/caixa) e itens com miniatura,

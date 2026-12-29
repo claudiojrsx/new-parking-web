@@ -61,26 +61,34 @@
 
         @if (lot.type === 'parking') {
           @if (lot.availability; as availability) {
-            <p class="detail-spots" [class.is-full]="availability.availableSpots === 0">
-              @if (availability.availableSpots === 0) {
-                Sem vagas livres agora
-              } @else {
-                {{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres
+            <p
+              class="detail-spots"
+              [class.is-full]="spotsState(availability) === 'full'"
+              [class.is-unknown]="spotsState(availability) === 'unknown'">
+              @switch (spotsState(availability)) {
+                @case ('full') {
+                  Sem vagas livres agora
+                }
+                @case ('unknown') {
+                  Vagas não informadas
+                }
+                @default {
+                  {{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres
+                }
               }
-              <span class="muted small">· {{ updatedLabel(availability.updatedAt) }}</span>
+              @if (spotsState(availability) !== 'unknown') {
+                <span class="muted small">· {{ updatedLabel(availability.updatedAt) }}</span>
+              }
             </p>
           }
-          @if (lot.priceTable; as priceTable) {
+          @if (knownPrices(lot.priceTable).length > 0) {
             <dl class="price-grid">
-              <div><dt>1ª hora</dt><dd>{{ formatMoney(priceTable.firstHour) }}</dd></div>
-              <div><dt>Hora adicional</dt><dd>{{ formatMoney(priceTable.additionalHour) }}</dd></div>
-              @if (priceTable.dailyRate !== null) {
-                <div><dt>Diária</dt><dd>{{ formatMoney(priceTable.dailyRate) }}</dd></div>
-              }
-              @if (priceTable.monthlyRate !== null) {
-                <div><dt>Mensal</dt><dd>{{ formatMoney(priceTable.monthlyRate) }}</dd></div>
+              @for (price of knownPrices(lot.priceTable); track price.label) {
+                <div><dt>{{ price.label }}</dt><dd>{{ formatMoney(price.value) }}</dd></div>
               }
             </dl>
+          } @else {
+            <p class="muted small">Preço não informado</p>
           }
         } @else {
           <div class="detail-live">

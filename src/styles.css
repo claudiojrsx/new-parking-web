@@ -732,8 +732,8 @@ input[type="number"] {
 }
 
 /* pinos por tipo: estacionamento petróleo, quiosque champanhe escuro,
-   bar azul-marinho, pizzaria terracota, café marrom, estúdio ameixa
-   (legenda sob o mapa da busca) */
+   bar azul-marinho, pizzaria terracota, café marrom, sorveteria rosa
+   framboesa, estúdio ameixa (legenda sob o mapa da busca) */
 .parking-pin.is-kiosk {
   background: #8a6a33;
 }
@@ -748,6 +748,10 @@ input[type="number"] {
 
 .parking-pin.is-cafe {
   background: #6b4a2f;
+}
+
+.parking-pin.is-ice-cream {
+  background: #b03a5b;
 }
 
 .parking-pin.is-beauty {
@@ -934,6 +938,7 @@ input[type="number"] {
 .type-card-icon.is-bar{background:#e8ecf0;color:var(--primary-dark)}
 .type-card-icon.is-pizzeria{background:#f7ece7;color:#7e3c22}
 .type-card-icon.is-cafe{background:#f3ece4;color:#5d4126}
+.type-card-icon.is-ice-cream{background:#f9e8ee;color:#8a2f4d}
 .type-card-icon.is-beauty{background:#f5eaf0;color:#653d52}
 .type-card-label{font-size:1.05rem;font-weight:700;letter-spacing:-.02em;color:var(--primary-dark)}
 .type-card-hint{font-size:.9rem;line-height:1.5}

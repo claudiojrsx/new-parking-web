@@ -203,6 +203,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.price-chip.is-muted {
+  color: var(--muted);
+  font-weight: 600;
+}
+
 @media (min-width: 700px) {
   .destination-card { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
   .destination-photo { aspect-ratio: auto; height: 100%; min-height: 240px; }

@@ -3,7 +3,7 @@ import { Component, computed, input } from '@angular/core';
 /**
  * Tipos de local da plataforma (espelha o `type` da API). O nome Parking
  * continua sendo a marca; o local pode ser estacionamento, quiosque de
- * praia, bar, pizzaria, café ou estúdio de beleza. O tipo é escolhido
+ * praia, bar, pizzaria, café, sorveteria ou estúdio de beleza. O tipo é escolhido
  * no cadastro e não muda na edição. Só o estacionamento tem vagas e
  * preço por hora; os demais têm descrição, faixa de preço, movimento
  * agora, cardápio (no estúdio, "Serviços"), agenda, cupons e reserva.
@@ -14,7 +14,26 @@ export type PlaceType =
   | 'bar'
   | 'pizzeria'
   | 'cafe'
+  | 'iceCreamShop'
   | 'beautyStudio';
+
+/**
+ * Grupo "Comer e beber" da busca: bar, pizzaria, café e sorveteria
+ * dividem uma aba, com chips de subfiltro. Na API, o grupo inteiro é
+ * `type=bar,pizzeria,cafe,iceCreamShop` (lista por vírgula).
+ */
+export const FOOD_AND_DRINK_TYPES: PlaceType[] = [
+  'bar',
+  'pizzeria',
+  'cafe',
+  'iceCreamShop',
+];
+
+export function isFoodAndDrinkType(
+  type: PlaceType | null | undefined,
+): type is PlaceType {
+  return type != null && FOOD_AND_DRINK_TYPES.includes(type);
+}
 
 /** Movimento agora (tipos que não são estacionamento), atualizado pelo dono em um toque. */
 export type LiveStatus = 'unknown' | 'quiet' | 'moderate' | 'busy';
@@ -80,6 +99,15 @@ export const PLACE_TYPES: PlaceTypeMeta[] = [
     pinClass: 'is-cafe',
     hint: 'Faixa de preço, movimento agora, cardápio e reserva de mesa.',
     namePlaceholder: 'Ex.: Café da Praça',
+  },
+  {
+    type: 'iceCreamShop',
+    label: 'Sorveteria',
+    plural: 'Sorveterias',
+    pinLetter: 'S',
+    pinClass: 'is-ice-cream',
+    hint: 'Faixa de preço, movimento agora, cardápio e reserva de mesa.',
+    namePlaceholder: 'Ex.: Sorveteria Doce Maré',
   },
   {
     type: 'beautyStudio',
@@ -224,6 +252,11 @@ export function timeLabelSaoPaulo(isoDate: string | null | undefined): string | 
           <path d="M16 10.5h1.8a3 3 0 0 1 0 6H16" />
           <path d="M8.5 3.5c0 1.2-1 1.6-1 2.8M12.5 3.5c0 1.2-1 1.6-1 2.8" />
         }
+        @case ('iceCreamShop') {
+          <path d="M7 10.5h10L12 21 7 10.5Z" />
+          <path d="M7.5 10.5a4.5 4.5 0 1 1 9 0" />
+          <path d="M9.8 14.5h4.4" />
+        }
         @case ('beautyStudio') {
           <circle cx="6" cy="7" r="2.6" /><circle cx="6" cy="17" r="2.6" />
           <path d="M8.2 8.8 20 19M8.2 15.2 20 5" />
@@ -299,6 +332,12 @@ export class PlaceTypeIcon {
       background: #f3ece4;
       border-color: #ddcbb6;
       color: #5d4126;
+    }
+
+    .type-badge.is-ice-cream {
+      background: #f9e8ee;
+      border-color: #e8c3d2;
+      color: #8a2f4d;
     }
 
     .type-badge.is-beauty {

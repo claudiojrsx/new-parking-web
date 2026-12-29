@@ -25,7 +25,9 @@ export type AmenityCode =
   | 'woodFiredOven'
   | 'remoteWork'
   | 'onlineBooking'
-  | 'onSiteParking';
+  | 'onSiteParking'
+  | 'selfService'
+  | 'acai';
 
 export interface AmenityOption {
   code: AmenityCode;
@@ -56,6 +58,8 @@ export const AMENITIES: AmenityOption[] = [
   { code: 'remoteWork', label: 'Bom para trabalhar' },
   { code: 'onlineBooking', label: 'Agendamento online' },
   { code: 'onSiteParking', label: 'Estacionamento no local' },
+  { code: 'selfService', label: 'Self-service' },
+  { code: 'acai', label: 'Açaí' },
 ];
 
 /** Códigos de comodidade que cada tipo de local pode oferecer (espelha a API). */
@@ -65,16 +69,28 @@ export const AMENITY_CODES_BY_TYPE: Record<PlaceType, AmenityCode[]> = {
   bar: ['wifi', 'liveMusic', 'outdoorArea', 'petFriendly', 'kidsArea', 'tvSports', 'accessible', 'pix', 'creditCard'],
   pizzeria: ['delivery', 'allYouCanEat', 'woodFiredOven', 'wifi', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'pix', 'creditCard'],
   cafe: ['wifi', 'remoteWork', 'petFriendly', 'outdoorArea', 'kidsArea', 'accessible', 'pix', 'creditCard'],
+  iceCreamShop: ['selfService', 'acai', 'delivery', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'wifi', 'pix', 'creditCard'],
   beautyStudio: ['onlineBooking', 'onSiteParking', 'accessible', 'wifi', 'pix', 'creditCard'],
 };
 
 /**
  * Opções de comodidade de um tipo, na ordem de exibição do tipo.
  * Sem tipo (aba "Todos" da busca), devolve a união de todas.
+ * Com uma lista de tipos (grupo "Comer e beber" sem subfiltro),
+ * devolve a união dos tipos na ordem dada, sem duplicar código.
  */
-export function amenityOptionsFor(type: PlaceType | null): AmenityOption[] {
+export function amenityOptionsFor(
+  type: PlaceType | readonly PlaceType[] | null,
+): AmenityOption[] {
   if (!type) return AMENITIES;
-  return AMENITY_CODES_BY_TYPE[type].map(
+  const types: readonly PlaceType[] = Array.isArray(type) ? type : [type];
+  const codes: AmenityCode[] = [];
+  for (const item of types) {
+    for (const code of AMENITY_CODES_BY_TYPE[item]) {
+      if (!codes.includes(code)) codes.push(code);
+    }
+  }
+  return codes.map(
     (code) => AMENITIES.find((amenity) => amenity.code === code)!,
   );
 }
@@ -212,6 +228,16 @@ export function amenityLabel(code: string): string {
           @case ('onSiteParking') {
             <rect x="4" y="4" width="16" height="16" rx="3" />
             <path d="M10 17V7.5h3.2a3 3 0 0 1 0 6H10" />
+          }
+          @case ('selfService') {
+            <path d="M4 12h16a8 8 0 0 1-16 0Z" />
+            <path d="M8.5 12a3.5 3.5 0 0 1 7 0" />
+            <path d="M15.5 8.5 19 4" />
+          }
+          @case ('acai') {
+            <path d="M4 13h16a8 8 0 0 1-16 0Z" />
+            <circle cx="9" cy="10" r="2" /><circle cx="13.5" cy="9" r="2" />
+            <path d="M15.5 7.5c1.8-2 4-2.4 5.5-2-.3 1.6-1.6 3.4-4 3.8" />
           }
         }
       </svg>

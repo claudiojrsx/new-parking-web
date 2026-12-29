@@ -11,27 +11,90 @@
       role="tab"
       id="type-tab-todos"
       class="type-tab"
-      [class.is-active]="typeTab() === null"
-      [attr.aria-selected]="typeTab() === null"
-      [tabIndex]="typeTab() === null ? 0 : -1"
-      (click)="selectTypeTab(null)">
+      [class.is-active]="tab() === 'todos'"
+      [attr.aria-selected]="tab() === 'todos'"
+      [tabIndex]="tab() === 'todos' ? 0 : -1"
+      (click)="selectTab('todos')">
       Todos
     </button>
-    @for (meta of placeTypes; track meta.type) {
+    <button
+      type="button"
+      role="tab"
+      id="type-tab-parking"
+      class="type-tab"
+      [class.is-active]="tab() === 'parking'"
+      [attr.aria-selected]="tab() === 'parking'"
+      [tabIndex]="tab() === 'parking' ? 0 : -1"
+      (click)="selectTab('parking')">
+      <app-place-type-icon type="parking" [size]="15" />
+      Estacionamentos
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="type-tab-beachKiosk"
+      class="type-tab"
+      [class.is-active]="tab() === 'beachKiosk'"
+      [attr.aria-selected]="tab() === 'beachKiosk'"
+      [tabIndex]="tab() === 'beachKiosk' ? 0 : -1"
+      (click)="selectTab('beachKiosk')">
+      <app-place-type-icon type="beachKiosk" [size]="15" />
+      Quiosques
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="type-tab-comer-e-beber"
+      class="type-tab"
+      [class.is-active]="tab() === 'food'"
+      [attr.aria-selected]="tab() === 'food'"
+      [tabIndex]="tab() === 'food' ? 0 : -1"
+      (click)="selectTab('food')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11" />
+        <path d="M17 3c-1.7 1.8-2.5 4.4-2.5 7 0 2 .8 3 2.5 3v8M17 3v18" />
+      </svg>
+      Comer e beber
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="type-tab-beautyStudio"
+      class="type-tab"
+      [class.is-active]="tab() === 'beautyStudio'"
+      [attr.aria-selected]="tab() === 'beautyStudio'"
+      [tabIndex]="tab() === 'beautyStudio' ? 0 : -1"
+      (click)="selectTab('beautyStudio')">
+      <app-place-type-icon type="beautyStudio" [size]="15" />
+      Beleza
+    </button>
+  </div>
+
+  @if (tab() === 'food') {
+    <div class="food-chips" role="group" aria-label="Refinar Comer e beber">
       <button
         type="button"
-        role="tab"
-        [id]="'type-tab-' + meta.type"
-        class="type-tab"
-        [class.is-active]="typeTab() === meta.type"
-        [attr.aria-selected]="typeTab() === meta.type"
-        [tabIndex]="typeTab() === meta.type ? 0 : -1"
-        (click)="selectTypeTab(meta.type)">
-        <app-place-type-icon [type]="meta.type" [size]="15" />
-        {{ meta.plural }}
+        id="food-chip-todos"
+        class="food-chip"
+        [class.is-active]="foodType() === null"
+        [attr.aria-pressed]="foodType() === null"
+        (click)="selectFoodType(null)">
+        Todos
       </button>
-    }
-  </div>
+      @for (meta of foodTypes; track meta.type) {
+        <button
+          type="button"
+          [id]="'food-chip-' + meta.type"
+          class="food-chip"
+          [class.is-active]="foodType() === meta.type"
+          [attr.aria-pressed]="foodType() === meta.type"
+          (click)="selectFoodType(meta.type)">
+          <app-place-type-icon [type]="meta.type" [size]="14" />
+          {{ meta.plural }}
+        </button>
+      }
+    </div>
+  }
 
   <section class="filters" aria-label="Filtros da busca">
     <!-- Linha principal: busca em destaque + localização -->
@@ -108,7 +171,7 @@
 
     <!-- Atalhos liga/desliga + limpar -->
     <div class="filters-toggles">
-      @if (typeTab() === 'parking') {
+      @if (tab() === 'parking') {
         <label class="toggle">
           <input type="checkbox" [checked]="onlyAvailable()" (change)="onOnlyAvailableChange($event)" />
           <span>Só com vagas</span>

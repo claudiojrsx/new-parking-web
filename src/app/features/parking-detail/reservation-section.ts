@@ -17,7 +17,7 @@ import {
 /**
  * Seção "Reservar" do detalhe público — só aparece quando o local
  * ligou as reservas (reservationsEnabled no DTO público) e está
- * aprovado/no ar. Mesa em quiosque/bar/pizzaria/café, vaga em
+ * aprovado/no ar. Mesa em quiosque/bar/pizzaria/café/sorveteria, vaga em
  * estacionamento, horário no estúdio de beleza.
  *
  * Reserva exige conta: deslogado vê o convite para entrar (login com

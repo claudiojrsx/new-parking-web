@@ -82,6 +82,10 @@
   color: var(--danger);
 }
 
+.detail-spots.is-unknown {
+  color: var(--muted);
+}
+
 .detail-spots .muted {
   font-weight: 400;
 }

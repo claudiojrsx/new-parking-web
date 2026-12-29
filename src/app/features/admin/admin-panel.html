@@ -479,18 +479,16 @@
         <div>
           <dt>Preços e vagas</dt>
           <dd>
-            @if (place.priceTable; as prices) {
-              1ª hora {{ prices.firstHour | currency: 'BRL' }} ·
-              hora extra {{ prices.additionalHour | currency: 'BRL' }}
-              @if (prices.dailyRate !== null && prices.dailyRate !== undefined) {
-                · diária {{ prices.dailyRate | currency: 'BRL' }}
-              }
-              @if (prices.monthlyRate !== null && prices.monthlyRate !== undefined) {
-                · mensal {{ prices.monthlyRate | currency: 'BRL' }}
-              }
-            } @else { <span class="muted">Sem tabela de preços</span> }
+            @for (price of knownPrices(place.priceTable); track price.label; let last = $last) {
+              {{ price.label }} {{ price.value | currency: 'BRL' }}@if (!last) { · }
+            } @empty { <span class="muted">Preço não informado</span> }
             @if (place.availability; as availability) {
-              <br />{{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres
+              <br />
+              @switch (spotsState(availability)) {
+                @case ('unknown') { Vagas não informadas }
+                @case ('full') { Sem vagas livres agora }
+                @default { {{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres }
+              }
             }
           </dd>
         </div>

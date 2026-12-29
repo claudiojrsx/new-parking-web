@@ -20,10 +20,12 @@ import { FavoritesService } from '../../core/favorites.service';
 import { PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips, AmenityCode, amenityOptionsFor } from '../../shared/amenities';
 import {
+  FOOD_AND_DRINK_TYPES,
   LiveStatus,
   PLACE_TYPES,
   PlaceType,
   PlaceTypeIcon,
+  isFoodAndDrinkType,
   isPlaceType,
   liveStatusLabel,
   placeTypeMeta,
@@ -32,6 +34,7 @@ import {
 } from '../../shared/place-type';
 import { ParkingLotCard } from '../../shared/parking-lot-card';
 import { todayEventLabel } from '../../shared/events';
+import { chipPrices, spotsState } from '../../shared/parking-info';
 
 /** Ponto de referência padrão da busca e do mapa enquanto o usuário não compartilha a localização. */
 const SANTOS_CENTER = { latitude: -23.9608, longitude: -46.3336 };
@@ -39,6 +42,60 @@ const SANTOS_CENTER = { latitude: -23.9608, longitude: -46.3336 };
 interface ReferencePoint {
   latitude: number;
   longitude: number;
+}
+
+/**
+ * Abas da busca: Todos · Estacionamentos · Quiosques ·
+ * Comer e beber (bar/pizzaria/café/sorveteria, com chips de
+ * subfiltro) · Beleza.
+ */
+type SearchTab = 'todos' | 'parking' | 'beachKiosk' | 'food' | 'beautyStudio';
+
+const SEARCH_TABS: SearchTab[] = [
+  'todos',
+  'parking',
+  'beachKiosk',
+  'food',
+  'beautyStudio',
+];
+
+/** Id do botão da aba (foco por setas e trazer a ativa para a vista). */
+function tabElementId(tab: SearchTab): string {
+  return tab === 'food' ? 'type-tab-comer-e-beber' : `type-tab-${tab}`;
+}
+
+/**
+ * Estado das abas a partir de ?tipo= na URL:
+ * - sem parâmetro (ou inválido) = Todos;
+ * - comer-e-beber = grupo inteiro (chip Todos);
+ * - bar|pizzeria|cafe|iceCreamShop = grupo + chip do tipo
+ *   (link antigo ?tipo=bar cai nesse estado);
+ * - parking|beachKiosk|beautyStudio = a aba do tipo.
+ */
+function parseTipoParam(value: string | null): {
+  tab: SearchTab;
+  foodType: PlaceType | null;
+} {
+  if (value === 'comer-e-beber') return { tab: 'food', foodType: null };
+  if (isPlaceType(value) && isFoodAndDrinkType(value)) {
+    return { tab: 'food', foodType: value };
+  }
+  if (value === 'parking' || value === 'beachKiosk' || value === 'beautyStudio') {
+    return { tab: value, foodType: null };
+  }
+  return { tab: 'todos', foodType: null };
+}
+
+/** Valor de ?tipo= para o estado atual (null = sem parâmetro, Todos). */
+function tipoParamFor(tab: SearchTab, foodType: PlaceType | null): string | null {
+  switch (tab) {
+    case 'food':
+      return foodType ?? 'comer-e-beber';
+    case 'todos':
+      return null;
+    default:
+      return tab;
+  }
 }
 
 @Component({
@@ -64,13 +121,50 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /** Bairros já vistos nos resultados (acumula, para o select não encolher ao filtrar). */
   readonly neighborhoods = signal<string[]>([]);
 
-  /** Aba de tipo ativa; null = Todos. Sincronizada com ?tipo= na URL. */
-  readonly typeTab = signal<PlaceType | null>(null);
+  /**
+   * Aba ativa + subfiltro de Comer e beber (null = chip Todos).
+   * Sincronizados com ?tipo= na URL (ver parseTipoParam).
+   */
+  readonly tab = signal<SearchTab>('todos');
+  readonly foodType = signal<PlaceType | null>(null);
   readonly placeTypes = PLACE_TYPES;
+  /** Chips de subfiltro do grupo Comer e beber, na ordem da tela. */
+  readonly foodTypes = FOOD_AND_DRINK_TYPES.map((type) => placeTypeMeta(type));
 
-  /** Título/subtítulo da busca conforme a aba ativa. */
+  /**
+   * Tipos que a aba/subfiltro atual pede à API: null = todos (sem
+   * parâmetro); grupo sem subfiltro = os 4 tipos do grupo.
+   */
+  private readonly activeTypes = computed<PlaceType[] | null>(() => {
+    const tab = this.tab();
+    switch (tab) {
+      case 'todos':
+        return null;
+      case 'food':
+        return this.foodType() ? [this.foodType()!] : [...FOOD_AND_DRINK_TYPES];
+      case 'parking':
+      case 'beachKiosk':
+      case 'beautyStudio':
+        return [tab];
+    }
+  });
+
+  /** Valor do parâmetro `type` da API (lista por vírgula no grupo). */
+  private readonly apiTypeParam = computed(() =>
+    this.activeTypes()?.join(','),
+  );
+
+  /** Título/subtítulo da busca conforme a aba/subfiltro ativo. */
   readonly heading = computed(() => {
-    switch (this.typeTab()) {
+    const tab = this.tab();
+    if (tab === 'food' && !this.foodType()) {
+      return {
+        title: 'Comer e beber perto de você',
+        subtitle:
+          'Bares, pizzarias, cafés e sorveterias com faixa de preço, movimento agora e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+      };
+    }
+    switch (tab === 'food' ? this.foodType() : tab) {
       case 'parking':
         return {
           title: 'Onde parar agora?',
@@ -101,6 +195,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           subtitle:
             'Faixa de preço, movimento agora, cardápio e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
+      case 'iceCreamShop':
+        return {
+          title: 'Sorveterias perto de você',
+          subtitle:
+            'Faixa de preço, movimento agora, cardápio e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+        };
       case 'beautyStudio':
         return {
           title: 'Estúdios de beleza perto de você',
@@ -111,7 +211,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return {
           title: 'O que você procura perto de você?',
           subtitle:
-            'Estacionamentos, quiosques, bares, pizzarias, cafés e estúdios de beleza com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
+            'Estacionamentos, quiosques, bares, pizzarias, cafés, sorveterias e estúdios de beleza com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
     }
   });
@@ -119,7 +219,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /** Nome dos resultados conforme a aba ("3 locais", "1 quiosque"...). */
   readonly resultsNoun = computed(() => {
     const count = this.displayedResults().length;
-    switch (this.typeTab()) {
+    const tab = this.tab();
+    switch (tab === 'food' ? this.foodType() : tab) {
       case 'parking':
         return count === 1 ? 'estacionamento' : 'estacionamentos';
       case 'beachKiosk':
@@ -130,6 +231,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return count === 1 ? 'pizzaria' : 'pizzarias';
       case 'cafe':
         return count === 1 ? 'café' : 'cafés';
+      case 'iceCreamShop':
+        return count === 1 ? 'sorveteria' : 'sorveterias';
       case 'beautyStudio':
         return count === 1 ? 'estúdio de beleza' : 'estúdios de beleza';
       default:
@@ -137,22 +240,23 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     }
   });
 
-  /** Comodidades do filtro: as do tipo da aba; em Todos, a união. */
-  readonly amenityOptions = computed(() => amenityOptionsFor(this.typeTab()));
+  /**
+   * Comodidades do filtro: as do tipo/subfiltro ativo; no grupo sem
+   * subfiltro, a união dos 4 tipos; em Todos, a união de todas.
+   */
+  readonly amenityOptions = computed(() =>
+    amenityOptionsFor(this.activeTypes()),
+  );
 
   /** Rótulos da ordenação por preço conforme a aba. */
   readonly priceSortLabels = computed(() => {
-    switch (this.typeTab()) {
+    switch (this.tab()) {
       case 'parking':
         return { asc: 'Menor preço', desc: 'Maior preço' };
-      case 'beachKiosk':
-      case 'bar':
-      case 'pizzeria':
-      case 'cafe':
-      case 'beautyStudio':
-        return { asc: 'Menor faixa de preço ($)', desc: 'Maior faixa de preço ($$$)' };
-      default:
+      case 'todos':
         return { asc: 'Menor preço / faixa ($)', desc: 'Maior preço / faixa ($$$)' };
+      default:
+        return { asc: 'Menor faixa de preço ($)', desc: 'Maior faixa de preço ($$$)' };
     }
   });
 
@@ -215,22 +319,25 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    // Aba inicial vinda da URL (?tipo=bar), para link compartilhado e
-    // voltar/avançar do navegador manterem a aba.
-    const initialType = this.route.snapshot.queryParamMap.get('tipo');
-    if (isPlaceType(initialType)) this.typeTab.set(initialType);
+    // Aba/subfiltro iniciais vindos da URL (?tipo=comer-e-beber,
+    // ?tipo=bar antigo, ?tipo=iceCreamShop...), para link
+    // compartilhado, F5 e voltar/avançar manterem o estado.
+    const initial = parseTipoParam(
+      this.route.snapshot.queryParamMap.get('tipo'),
+    );
+    this.tab.set(initial.tab);
+    this.foodType.set(initial.foodType);
     // "Acontecendo hoje" também vem da URL (?hoje=1), para o link
     // compartilhado já abrir filtrado.
     if (this.route.snapshot.queryParamMap.get('hoje') === '1') {
       this.onlyHappeningToday.set(true);
     }
     this.route.queryParamMap.subscribe((params) => {
-      const tipo = params.get('tipo');
-      const next = isPlaceType(tipo) ? tipo : null;
+      const next = parseTipoParam(params.get('tipo'));
       const happeningToday = params.get('hoje') === '1';
       let changed = false;
-      if (next !== this.typeTab()) {
-        this.applyTypeTab(next, false);
+      if (next.tab !== this.tab() || next.foodType !== this.foodType()) {
+        this.applyTabState(next.tab, next.foodType, false);
         changed = true;
       }
       if (happeningToday !== this.onlyHappeningToday()) {
@@ -264,7 +371,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(this.map);
     this.markersLayer = L.layerGroup().addTo(this.map);
-    // Aba vinda da URL (?tipo=cafe) pode estar fora da vista no celular.
+    // Aba vinda da URL (?tipo=beautyStudio) pode estar fora da vista no celular.
     this.scrollActiveTabIntoView();
     this.load(true);
   }
@@ -278,21 +385,29 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   // ----- filtros -----
 
-  /** Troca a aba de tipo: sincroniza URL, poda filtros do tipo e busca. */
-  selectTypeTab(type: PlaceType | null): void {
-    if (type === this.typeTab()) return;
-    this.applyTypeTab(type, true);
+  /** Troca a aba: sincroniza URL, poda filtros incompatíveis e busca. */
+  selectTab(tab: SearchTab): void {
+    if (tab === this.tab()) return;
+    // Entrar em Comer e beber abre no grupo inteiro (chip Todos).
+    this.applyTabState(tab, null, true);
     this.scrollActiveTabIntoView();
     this.load(true);
   }
 
+  /** Chip de subfiltro de Comer e beber (null = Todos do grupo). */
+  selectFoodType(type: PlaceType | null): void {
+    if (this.tab() === 'food' && type === this.foodType()) return;
+    this.applyTabState('food', type, true);
+    this.load(true);
+  }
+
   /**
-   * Com 7 abas, no celular a fileira rola na horizontal: garante a aba
+   * No celular a fileira de abas rola na horizontal: garante a aba
    * ativa visível dentro da própria fileira (sem rolar a página).
    */
   private scrollActiveTabIntoView(): void {
     requestAnimationFrame(() => {
-      const tab = document.getElementById(`type-tab-${this.typeTab() ?? 'todos'}`);
+      const tab = document.getElementById(tabElementId(this.tab()));
       const strip = tab?.parentElement;
       if (!tab || !strip) return;
       const left = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
@@ -300,19 +415,27 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     });
   }
 
-  private applyTypeTab(type: PlaceType | null, updateUrl: boolean): void {
-    this.typeTab.set(type);
+  private applyTabState(
+    tab: SearchTab,
+    foodType: PlaceType | null,
+    updateUrl: boolean,
+  ): void {
+    this.tab.set(tab);
+    this.foodType.set(tab === 'food' ? foodType : null);
     // "Só com vagas" só faz sentido em estacionamento.
-    if (type !== 'parking') this.onlyAvailable.set(false);
-    // Comodidade que o novo tipo não oferece sai do filtro.
-    const allowed = new Set(amenityOptionsFor(type).map((option) => option.code));
+    if (tab !== 'parking') this.onlyAvailable.set(false);
+    // Comodidade que a nova aba/subfiltro não oferece sai do filtro
+    // (no grupo sem subfiltro vale a união dos 4 tipos).
+    const allowed = new Set(
+      amenityOptionsFor(this.activeTypes()).map((option) => option.code),
+    );
     this.selectedAmenities.update((selected) =>
       selected.filter((code) => allowed.has(code)),
     );
     if (updateUrl) {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { tipo: type },
+        queryParams: { tipo: tipoParamFor(tab, this.foodType()) },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -321,17 +444,17 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   /** Setas/Home/End navegam entre as abas (padrão tablist acessível). */
   onTabKeydown(event: KeyboardEvent): void {
-    const tabs: (PlaceType | null)[] = [null, ...PLACE_TYPES.map((meta) => meta.type)];
-    const current = tabs.indexOf(this.typeTab());
+    const current = SEARCH_TABS.indexOf(this.tab());
     let next: number | null = null;
-    if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
-    else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+    if (event.key === 'ArrowRight') next = (current + 1) % SEARCH_TABS.length;
+    else if (event.key === 'ArrowLeft')
+      next = (current - 1 + SEARCH_TABS.length) % SEARCH_TABS.length;
     else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = tabs.length - 1;
+    else if (event.key === 'End') next = SEARCH_TABS.length - 1;
     if (next === null) return;
     event.preventDefault();
-    this.selectTypeTab(tabs[next]);
-    document.getElementById(`type-tab-${tabs[next] ?? 'todos'}`)?.focus();
+    this.selectTab(SEARCH_TABS[next]);
+    document.getElementById(tabElementId(SEARCH_TABS[next]))?.focus();
   }
 
   onSearchInput(event: Event): void {
@@ -481,7 +604,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.searchSubscription?.unsubscribe();
     this.searchSubscription = this.publicParking
       .search({
-        type: this.typeTab() ?? undefined,
+        type: this.apiTypeParam(),
         search: this.searchText(),
         neighborhood: this.neighborhood(),
         latitude: reference.latitude,
@@ -558,7 +681,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private pinIcon(lot: PublicParkingLotResponse): L.DivIcon {
     const meta = placeTypeMeta(lot.type);
     const full =
-      lot.type === 'parking' && lot.availability?.availableSpots === 0;
+      lot.type === 'parking' && spotsState(lot.availability) === 'full';
     const selected = lot.id === this.selectedId();
     // HTML estático (só classes nossas e a letra do tipo) — nenhum dado
     // do usuário entra aqui.
@@ -606,14 +729,16 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         ? ` · ★ ${lot.averageRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} (${lot.reviewCount})`
         : '';
     if (lot.type === 'parking') {
-      const spots = !lot.availability
-        ? 'Vagas não informadas'
-        : lot.availability.availableSpots === 0
-          ? 'Sem vagas livres agora'
-          : `${lot.availability.availableSpots} de ${lot.availability.totalSpots} vagas livres`;
-      const price = lot.priceTable
-        ? ` · 1ª hora ${this.formatMoney(lot.priceTable.firstHour)}`
-        : '';
+      const spots =
+        spotsState(lot.availability) === 'unknown'
+          ? 'Vagas não informadas'
+          : spotsState(lot.availability) === 'full'
+            ? 'Sem vagas livres agora'
+            : `${lot.availability!.availableSpots} de ${lot.availability!.totalSpots} vagas livres`;
+      const firstPrice = chipPrices(lot.priceTable)[0];
+      const price = firstPrice
+        ? ` · ${firstPrice.label} ${this.formatMoney(firstPrice.value)}`
+        : ' · Preço não informado';
       meta.textContent = `${spots}${price}${rating}`;
     } else {
       const level = priceLevelLabel(lot.priceLevel);

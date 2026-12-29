@@ -24,6 +24,7 @@ import { ParkingPhoto } from '../../shared/parking-photo';
 import { LiveStatusChip, PlaceTypeBadge, priceLevelLabel } from '../../shared/place-type';
 import { RatingStars } from '../../shared/rating-stars';
 import { VerifiedBadge } from '../../shared/approval';
+import { chipPrices } from '../../shared/parking-info';
 
 type NightPlanState = 'loading' | 'ready' | 'error';
 
@@ -32,7 +33,7 @@ const RADIUS_OPTIONS = [1, 2, 5] as const;
 
 /**
  * Tela pública do roteiro "Noite completa"
- * (/local/:id/noite-completa, sem login): o destino (bar/quiosque) em
+ * (/local/:id/noite-completa, sem login): o destino (tipo que não é estacionamento) em
  * destaque e os estacionamentos sugeridos perto dele, na ordem da
  * API. Escolher um (o primeiro vem escolhido) monta o resumo "Sua
  * noite", compartilhável pela Web Share API ou copiando o texto.
@@ -256,6 +257,8 @@ export class NightPlan implements OnInit, OnDestroy {
   spots(place: PublicParkingLotResponse): SpotsLabel {
     return spotsLabel(place);
   }
+
+  protected readonly chipPrices = chipPrices;
 
   formatMoney(value: number): string {
     return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

@@ -11,6 +11,7 @@ import { LiveBadge } from './cameras';
 import { CouponBadge } from './coupons';
 import { TodayEventBadge } from './events';
 import { VerifiedBadge } from './approval';
+import { chipPrices, spotsState } from './parking-info';
 
 /**
  * Card rico de local (busca pública e página de favoritos): capa com
@@ -71,19 +72,27 @@ import { VerifiedBadge } from './approval';
         }
         @if (lot().type === 'parking') {
           @if (lot().availability; as availability) {
-            <span class="spots-chip" [class.is-full]="availability.availableSpots === 0">
-              @if (availability.availableSpots === 0) {
-                Sem vagas
-              } @else {
-                {{ availability.availableSpots }}/{{ availability.totalSpots }} vagas livres
+            <span
+              class="spots-chip"
+              [class.is-full]="spotsState(availability) === 'full'"
+              [class.is-unknown]="spotsState(availability) === 'unknown'">
+              @switch (spotsState(availability)) {
+                @case ('full') {
+                  Sem vagas
+                }
+                @case ('unknown') {
+                  Vagas não informadas
+                }
+                @default {
+                  {{ availability.availableSpots }}/{{ availability.totalSpots }} vagas livres
+                }
               }
             </span>
           }
-          @if (lot().priceTable; as priceTable) {
-            <span class="price-chip">1ª hora {{ formatMoney(priceTable.firstHour) }}</span>
-            @if (priceTable.dailyRate !== null) {
-              <span class="price-chip">Diária {{ formatMoney(priceTable.dailyRate) }}</span>
-            }
+          @for (price of chipPrices(lot().priceTable); track price.label) {
+            <span class="price-chip">{{ price.label }} {{ formatMoney(price.value) }}</span>
+          } @empty {
+            <span class="price-chip is-muted">Preço não informado</span>
           }
         } @else {
           @if (priceLevel(); as level) {
@@ -211,6 +220,12 @@ import { VerifiedBadge } from './approval';
       border-color: var(--danger-border);
     }
 
+    .spots-chip.is-unknown {
+      background: var(--surface-2);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
     .price-chip {
       background: var(--primary-soft);
       color: var(--primary);
@@ -316,6 +331,8 @@ export class ParkingLotCard {
 
   protected readonly priceLevel = computed(() => priceLevelLabel(this.lot().priceLevel));
   protected readonly menuLabel = menuLabel;
+  protected readonly chipPrices = chipPrices;
+  protected readonly spotsState = spotsState;
 
   protected formatDistance(distanceKm: number | null): string {
     if (distanceKm === null) return '';

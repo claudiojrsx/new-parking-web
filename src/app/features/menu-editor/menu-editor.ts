@@ -84,6 +84,8 @@ export class MenuEditor implements OnInit, OnDestroy {
         return 'Ex.: Pizza de calabresa (grande)';
       case 'cafe':
         return 'Ex.: Cappuccino com canela';
+      case 'iceCreamShop':
+        return 'Ex.: Casquinha de pistache';
       case 'beautyStudio':
         return 'Ex.: Corte feminino';
       default:
@@ -129,6 +131,8 @@ export class MenuEditor implements OnInit, OnDestroy {
         return ['Pizzas salgadas', 'Pizzas doces', 'Bordas e adicionais', 'Bebidas', 'Sobremesas'];
       case 'cafe':
         return ['Cafés', 'Bebidas geladas', 'Salgados', 'Doces', 'Combos'];
+      case 'iceCreamShop':
+        return ['Sabores', 'Casquinhas e potes', 'Açaí', 'Milk-shakes', 'Adicionais'];
       case 'beautyStudio':
         return ['Cabelo', 'Unhas', 'Sobrancelha e cílios', 'Depilação', 'Estética'];
       default:

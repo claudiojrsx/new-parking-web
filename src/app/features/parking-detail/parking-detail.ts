@@ -41,6 +41,7 @@ import { CouponSection } from './coupon-section';
 import { EventSection } from './event-section';
 import { ReservationSection } from './reservation-section';
 import { WeatherSection } from './weather-section';
+import { knownPrices, spotsState } from '../../shared/parking-info';
 
 type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
 
@@ -261,6 +262,9 @@ export class ParkingDetail implements OnInit, OnDestroy {
   }
 
   // ----- formatação e links (mesmos da busca pública) -----
+
+  protected readonly knownPrices = knownPrices;
+  protected readonly spotsState = spotsState;
 
   formatMoney(value: number): string {
     return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

@@ -197,7 +197,7 @@ export class ParkingLotForm implements OnInit, OnDestroy {
 
   /**
    * Tipo do local. Cadastro novo começa sem tipo: a tela abre nos
-   * cartões de escolha (6 tipos) e o formulário adapta ao tipo. Na
+   * cartões de escolha (7 tipos) e o formulário adapta ao tipo. Na
    * edição o tipo vem do cadastro e fica travado (imutável na API).
    */
   readonly placeType = signal<PlaceType | null>(null);
@@ -211,6 +211,8 @@ export class ParkingLotForm implements OnInit, OnDestroy {
         return 'rodízio, borda recheada, delivery';
       case 'cafe':
         return 'brunch, wi-fi rápido, bolos';
+      case 'iceCreamShop':
+        return 'self-service, açaí, casquinha artesanal';
       case 'beautyStudio':
         return 'corte, coloração, unhas em gel';
       case 'beachKiosk':

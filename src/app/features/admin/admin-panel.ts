@@ -20,6 +20,7 @@ import { APPROVAL_META, ApprovalBadge, VerifiedBadge } from '../../shared/approv
 import { amenityLabel } from '../../shared/amenities';
 import { DAY_NAMES, WEEK_ORDER, openingDayLabel } from '../../shared/opening-hours';
 import { resolvePhotoUrl } from '../../shared/parking-photo';
+import { knownPrices, spotsState } from '../../shared/parking-info';
 import { PlaceTags, PlaceTypeBadge, liveStatusLabel, menuLabel, placeTypeMeta, priceLevelLabel } from '../../shared/place-type';
 
 type AdminTab = 'overview' | 'owners' | 'queue' | 'places' | 'users';
@@ -605,6 +606,9 @@ export class AdminPanel implements OnInit {
   amenityLabels(place: AdminPlaceResponse): string[] {
     return (place.amenities ?? []).map((code) => amenityLabel(code));
   }
+
+  protected readonly knownPrices = knownPrices;
+  protected readonly spotsState = spotsState;
 
   priceLevel(place: AdminPlaceResponse): string | null {
     return priceLevelLabel(place.priceLevel);

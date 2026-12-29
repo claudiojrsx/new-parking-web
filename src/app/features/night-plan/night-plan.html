@@ -216,14 +216,13 @@
                     }
                   </div>
 
-                  @if (suggestion.place.priceTable; as priceTable) {
-                    <p class="price-row">
-                      <span class="price-chip">1ª hora {{ formatMoney(priceTable.firstHour) }}</span>
-                      @if (priceTable.dailyRate !== null) {
-                        <span class="price-chip">Diária {{ formatMoney(priceTable.dailyRate) }}</span>
-                      }
-                    </p>
-                  }
+                  <p class="price-row">
+                    @for (price of chipPrices(suggestion.place.priceTable); track price.label) {
+                      <span class="price-chip">{{ price.label }} {{ formatMoney(price.value) }}</span>
+                    } @empty {
+                      <span class="price-chip is-muted">Preço não informado</span>
+                    }
+                  </p>
 
                   <div class="card-actions">
                     <button

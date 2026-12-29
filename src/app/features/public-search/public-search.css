@@ -259,7 +259,8 @@
   accent-color: var(--accent-ink);
 }
 
-/* ---------- abas de tipo (Todos + 6 tipos; rola na horizontal) ---------- */
+/* ---------- abas (Todos, Estacionamentos, Quiosques, Comer e beber,
+   Beleza; rola na horizontal) + chips de subfiltro do grupo ---------- */
 
 .type-tabs {
   display: flex;
@@ -313,8 +314,63 @@
   color: #fff;
 }
 
+
 .type-tab.is-active app-place-type-icon {
   color: var(--accent);
+}
+
+/* chips de subfiltro de Comer e beber: fileira própria, rola por
+   dentro no celular sem empurrar a página */
+.food-chips {
+  display: flex;
+  gap: 0.45rem;
+  margin: -0.25rem 0 0.9rem;
+  padding: 0.15rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.food-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.food-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.food-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+.food-chip.is-active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+.food-chip.is-active app-place-type-icon {
+  color: var(--accent-ink);
 }
 
 /* legenda discreta dos pinos por tipo, sob o mapa */
@@ -372,6 +428,10 @@
   background: #6b4a2f;
 }
 
+.map-legend .legend-pin.is-ice-cream {
+  background: #b03a5b;
+}
+
 .map-legend .legend-pin.is-beauty {
   background: #7a4a63;
 }
@@ -392,8 +452,8 @@
   }
 
   .type-tab {
-    /* 7 abas não cabem: cada uma no seu tamanho e a fileira rola
-       na horizontal (a ativa é trazida para a vista ao trocar) */
+    /* as abas não cabem todas: cada uma no seu tamanho e a fileira
+       rola na horizontal (a ativa é trazida para a vista ao trocar) */
     flex: 0 0 auto;
     padding: 0.4rem 0.7rem;
     font-size: 0.85rem;

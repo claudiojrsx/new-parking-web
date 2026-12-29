@@ -3,7 +3,7 @@
 > **Marca:** o produto se chama **Maré** — *Veja como a cidade está agora* (antes, Parking). Internamente o código mantém os nomes históricos Parking (projetos, rotas `/parking-lots`, tabelas, pastas e zips) de propósito, para não quebrar banco nem instalações existentes; renomear o código é etapa separada e opcional.
 
 Front-end Angular do **Maré**, plataforma de locais para várias cidades —
-**estacionamentos, quiosques de praia, bares, pizzarias, cafés e estúdios de beleza**: **busca pública com mapa**
+**estacionamentos, quiosques de praia, bares, pizzarias, cafés, sorveterias e estúdios de beleza**: **busca pública com mapa**
 na página inicial (sem login, com abas por tipo), **página pública
 compartilhável** de cada local (`/local/:id`, com **galeria de fotos** em
 carrossel e badge **"Aberto agora"**; o alias legado `/estacionamento/:id`
@@ -85,14 +85,23 @@ npm run build    # gera dist/parking-frontend
 
 ## O que a busca pública faz
 
-- **Abas de tipo** no topo — **Todos · Estacionamentos · Quiosques · Bares**
-  (acessíveis por teclado, sincronizadas com a busca e com a URL:
-  `/?tipo=bar` abre direto nos bares). Trocar de aba poda os filtros que o
-  tipo não tem (ex.: "só com vagas" só existe em Estacionamentos; as
-  comodidades do filtro são as do tipo, e em Todos vale a união).
+- **Abas de tipo** no topo — **Todos · Estacionamentos · Quiosques ·
+  Comer e beber · Beleza** (acessíveis por teclado, sincronizadas com a
+  busca e com a URL). Dentro de **Comer e beber** há chips de subfiltro
+  (**Todos · Bares · Pizzarias · Cafés · Sorveterias**): o grupo inteiro é
+  `/?tipo=comer-e-beber` (a API recebe
+  `type=bar,pizzeria,cafe,iceCreamShop`) e o subfiltro é
+  `/?tipo=bar|pizzeria|cafe|iceCreamShop` — link antigo `/?tipo=bar`
+  continua abrindo direto nos bares, já com a aba do grupo e o chip
+  certos; Beleza é `/?tipo=beautyStudio`. Trocar de aba/subfiltro poda os
+  filtros que o tipo não tem (ex.: "só com vagas" só existe em
+  Estacionamentos; as comodidades do filtro são as do tipo/subfiltro, no
+  grupo sem subfiltro vale a união dos 4 tipos e em Todos a de todas).
 - Mapa com pinos por tipo — **P** azul-petróleo (estacionamento; cinza =
   sem vagas), **Q** champanhe escuro (quiosque), **B** azul-marinho (bar),
-  anel champanhe no selecionado, com **legenda** discreta sob o mapa — e
+  **Pz** terracota (pizzaria), **C** marrom (café), **S** rosa framboesa
+  (sorveteria), **E** ameixa (estúdio de beleza), anel champanhe no
+  selecionado, com **legenda** discreta sob o mapa — e
   lista sincronizada: clicar no card centraliza o mapa e abre o popup
   (adaptado ao tipo); clicar no pino destaca o card.
 - Filtros ligados à API pública: busca por texto (nome/endereço/bairro), bairro, raio
@@ -134,18 +143,23 @@ npm run build    # gera dist/parking-frontend
 
 O nome **Maré** continua sendo a marca; o local cadastrado pode ser
 **estacionamento** (`parking`), **quiosque de praia** (`beachKiosk`),
-**bar** (`bar`), **pizzaria** (`pizzeria`), **café** (`cafe`) ou
-**estúdio de beleza** (`beautyStudio`). O tipo é escolhido no cadastro —
-a tela **Novo local** começa nos seis cartões de tipo — e **não pode ser
-alterado** na edição (a tela mostra o tipo travado). Na busca, as abas
-são **Todos + os 6 tipos** (no celular a fileira rola na horizontal e a
-aba ativa é trazida para a vista; `?tipo=` sincroniza com a URL). Pinos:
-**P** petróleo, **Q** champanhe escuro, **B** azul-marinho, **Pz**
-terracota, **C** marrom e **E** ameixa, com legenda sob o mapa.
+**bar** (`bar`), **pizzaria** (`pizzeria`), **café** (`cafe`),
+**sorveteria** (`iceCreamShop`) ou **estúdio de beleza**
+(`beautyStudio`). O tipo é escolhido no cadastro — a tela **Novo local**
+começa nos sete cartões de tipo (e o pedido de acesso de dono novo
+também oferece sorveteria) — e **não pode ser alterado** na edição (a
+tela mostra o tipo travado). Na busca, as abas são **Todos ·
+Estacionamentos · Quiosques · Comer e beber · Beleza**, com chips de
+subfiltro dentro do grupo (no celular as fileiras rolam na horizontal
+por dentro, sem rolagem horizontal da página, e a aba ativa é trazida
+para a vista; `?tipo=` sincroniza com a URL — ver "O que a busca
+pública faz"). Pinos: **P** petróleo, **Q** champanhe escuro, **B**
+azul-marinho, **Pz** terracota, **C** marrom, **S** rosa framboesa e
+**E** ameixa, com legenda sob o mapa.
 
 - **Estacionamento**: como sempre — tabela de preços, total/vagas livres e
   controle de vagas +/- em **Meus locais**.
-- **Demais tipos** (quiosque, bar, pizzaria, café, estúdio de beleza):
+- **Demais tipos** (quiosque, bar, pizzaria, café, sorveteria, estúdio de beleza):
   sem tabela de preços nem vagas. No lugar, **faixa de
   preço** ($ a $$$$, ou não informado), **movimento agora**
   (Tranquilo/Moderado/Cheio, ou não informado) com **controle rápido em um
@@ -161,11 +175,13 @@ terracota, **C** marrom e **E** ameixa, com legenda sob o mapa.
   jogos, acessível, Pix e cartão; pizzaria tem delivery, rodízio, forno a
   lenha, Wi-Fi, área externa, pet friendly, espaço kids, acessível, Pix e
   cartão; café tem Wi-Fi, bom para trabalhar, pet friendly, área externa,
-  espaço kids, acessível, Pix e cartão; estúdio de beleza tem agendamento
+  espaço kids, acessível, Pix e cartão; sorveteria tem self-service,
+  açaí, delivery, área externa, pet friendly, espaço kids, acessível,
+  Wi-Fi, Pix e cartão; estúdio de beleza tem agendamento
   online, estacionamento no local, acessível, Wi-Fi, Pix e cartão. Ícones
   SVG inline no padrão do app.
 - Galeria de fotos, horários/aberto agora, avaliações, favoritos e
-  métricas funcionam igual nos seis tipos. Tipos, rótulos, pinos e chips
+  métricas funcionam igual nos sete tipos. Tipos, rótulos, pinos e chips
   vivem em `src/app/shared/place-type.ts`.
 
 ## Página do local (compartilhável)
@@ -772,7 +788,7 @@ só o front fica público.
 
 ## Cardápio e serviços
 
-Quiosque, bar, pizzaria e café têm **cardápio completo** e o estúdio de
+Quiosque, bar, pizzaria, café e sorveteria têm **cardápio completo** e o estúdio de
 beleza tem a lista de **serviços** (mesma estrutura — categorias e itens —
 só o rótulo muda na tela, para dono e visitante); estacionamento não tem
 (a rota do editor mostra um aviso amigável e volta para Meus locais).
@@ -1698,3 +1714,52 @@ pasta preservando `src/environments/environment.ts` (URL real da API) e
 `wrangler.jsonc`, commit e push em `new-parking-web` (e o backend em
 `new-parking-api`); teste abrindo um bar/quiosque aprovado, montando o
 roteiro e dando F5 na rota `/noite-completa`.
+
+## Preço e vagas desconhecidos (29/12/2026)
+
+Correção a partir do card do Estacionamento Gonzaga (Santos), cadastrado
+só com diária/mensal e sem total de vagas: preço zerado e
+`totalSpots = 0` são dado **desconhecido**, não "grátis"/"lotado".
+Helper `src/app/shared/parking-info.ts` (`knownPrices`, `chipPrices`,
+`spotsState`) usado em card, popup/pino do mapa, detalhe público,
+Noite completa e painel admin: só preço conhecido (> 0) aparece
+(sem nenhum, "Preço não informado"); vagas desconhecidas viram
+"Vagas não informadas" e "Sem vagas" só com total conhecido e zero
+livres. Sem migration e sem variável nova. Publicação: preservar
+`src/environments/environment.ts` (URL real da API) e `wrangler.jsonc`,
+commit/push no repositório do front (e do backend, que ordena preço
+desconhecido por último).
+
+## Sorveteria + aba Comer e beber (29/12/2026)
+
+Novo tipo **sorveteria** (`iceCreamShop`), com o comportamento de
+bar/café: descrição, faixa de preço, movimento agora, **cardápio**
+(rótulo Cardápio), agenda, cupons/pontos, reserva de mesa e destino da
+**Noite completa** — sem clima/mar (só quiosque) e sem vagas/preço por
+hora (só estacionamento). Comodidades dela: **self-service**
+(`selfService`), **açaí** (`acai`), delivery, área externa, pet
+friendly, espaço kids, acessível, Wi-Fi, Pix e cartão (rótulos
+existentes reaproveitados). Pino **S** rosa framboesa, selo Sorveteria,
+7 cartões no cadastro e sorveteria no pedido de acesso de dono novo.
+
+A busca trocou as abas por tipo por **Todos · Estacionamentos ·
+Quiosques · Comer e beber · Beleza**; dentro de Comer e beber, chips
+**Todos · Bares · Pizzarias · Cafés · Sorveterias** refinam o grupo.
+URL: grupo `?tipo=comer-e-beber`, subfiltro
+`?tipo=bar|pizzeria|cafe|iceCreamShop` (link antigo `?tipo=bar`
+continua funcionando e cai na aba do grupo com o chip Bares), Beleza
+`?tipo=beautyStudio`, estacionamento/quiosque como antes e Todos sem
+parâmetro — F5 direto em cada URL funciona. Na API, o grupo chama
+`type=bar,pizzeria,cafe,iceCreamShop` (o parâmetro `type` aceita um
+tipo ou lista por vírgula). As comodidades do filtro acompanham:
+subfiltro específico mostra as do tipo, o Todos do grupo mostra a
+união dos 4 tipos sem duplicar, e trocar de aba/subfiltro limpa as
+comodidades incompatíveis selecionadas.
+
+Sem variável nova no front. Publicação: junto do backend que aceita
+`iceCreamShop` e a lista em `type`; preservar
+`src/environments/environment.ts` (URL real da API) e `wrangler.jsonc`,
+commit/push no repositório do front (e do backend). Teste: abrir
+`/?tipo=comer-e-beber` (4 tipos + chips), refinar em Sorveterias,
+abrir o link antigo `/?tipo=bar`, cadastrar uma sorveteria e conferir
+cardápio/reserva/Noite completa no detalhe dela.
