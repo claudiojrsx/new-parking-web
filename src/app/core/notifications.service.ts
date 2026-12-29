@@ -33,7 +33,10 @@ import { RealtimeService } from './realtime.service';
  * - POST /me/notifications/{id}/read → { unreadCount }
  * - POST /me/notifications/read-all → { unreadCount: 0 }
  * - GET/PUT /me/notification-preferences
- *   → { coupons, movement, decisions, events, points, reservations }
+ *   → { coupons, movement, decisions, events, points, reservations, admin }
+ *   (admin = avisos de administração, só conta admin recebe; o sino e
+ *   o badge não distinguem categoria — aviso admin conta como os outros,
+ *   pelo unreadCount do evento SignalR ou do polling de reserva)
  *
  * Badge do sino: com o tempo real conectado (core/realtime.service.ts),
  * aviso novo atualiza o badge na hora, pelo unreadCount do evento.
@@ -229,9 +232,9 @@ export class NotificationsService {
 }
 
 /**
- * API antiga (sem as categorias events/points/reservations) não manda
- * o campo: o padrão é ligado, como as outras categorias, e o PUT
- * seguinte já leva os seis campos.
+ * API antiga (sem as categorias events/points/reservations/admin) não
+ * manda o campo: o padrão é ligado, como as outras categorias, e o PUT
+ * seguinte já leva os sete campos.
  */
 function normalizePreferences(
   preferences: NotificationPreferencesResponse,
@@ -241,5 +244,6 @@ function normalizePreferences(
     events: preferences.events ?? true,
     points: preferences.points ?? true,
     reservations: preferences.reservations ?? true,
+    admin: preferences.admin ?? true,
   };
 }

@@ -135,6 +135,13 @@
   color: var(--primary);
 }
 
+/* administração: azul-petróleo cheio com escudo/prancheta champanhe */
+.notice-icon.is-admin {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #e9d9b8;
+}
+
 .notice-icon.is-alert {
   background: var(--danger-soft);
   border-color: var(--danger-border);

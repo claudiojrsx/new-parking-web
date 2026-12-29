@@ -983,7 +983,9 @@ export type NotificationCategory =
   | 'decisions'
   | 'events'
   | 'points'
-  | 'reservations';
+  | 'reservations'
+  /** Avisos de administração (só conta admin recebe). */
+  | 'admin';
 
 /** Tipo fino do aviso (ícone/cor na central; categoria manda no resto). */
 export type NotificationType =
@@ -1002,7 +1004,11 @@ export type NotificationType =
   | 'reservationCancelledByVisitor'
   | 'reservationConfirmed'
   | 'reservationRejected'
-  | 'reservationCancelledByOwner';
+  | 'reservationCancelledByOwner'
+  /** Solicitação de dono nova aguardando análise (link /admin?aba=owners). */
+  | 'adminOwnerRequest'
+  /** Local novo aguardando aprovação (link /admin?aba=queue). */
+  | 'adminPlacePending';
 
 /** Um aviso da central (GET /me/notifications). */
 export interface NotificationItemResponse {
@@ -1044,6 +1050,12 @@ export interface NotificationPreferencesResponse {
   points: boolean;
   /** Reservas (pedidos novos e decisões); ausente em API antiga = ligado. */
   reservations: boolean;
+  /**
+   * Avisos de administração (solicitação de dono nova, local aguardando
+   * aprovação); só faz efeito em conta admin. Ausente em API antiga =
+   * ligado, como as outras categorias novas.
+   */
+  admin: boolean;
 }
 
 // ----- Avisos push no celular (Web Push/VAPID) -----

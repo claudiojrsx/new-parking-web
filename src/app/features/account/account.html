@@ -260,6 +260,23 @@
             [disabled]="savingNotificationPrefs()"
             (change)="toggleNotificationPref('decisions', $event)" />
         </label>
+        @if (isAdmin()) {
+          <label class="pref-row">
+            <span class="pref-text">
+              <strong>Avisos de administração</strong>
+              <span class="muted small">
+                Solicitação de dono nova e local aguardando aprovação, para
+                você analisar no painel.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              class="switch"
+              [checked]="prefs.admin"
+              [disabled]="savingNotificationPrefs()"
+              (change)="toggleNotificationPref('admin', $event)" />
+          </label>
+        }
       </div>
     } @else if (!notificationPrefsError()) {
       <p class="muted" role="status">Carregando suas preferências…</p>

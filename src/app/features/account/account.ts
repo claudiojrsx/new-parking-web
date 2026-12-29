@@ -29,7 +29,9 @@ import {
  * avaliações e, para quem tem, locais/métricas), a seção do
  * estabelecimento (pedir acesso de dono, acompanhar a análise,
  * corrigir recusa), as preferências de avisos (cupons/eventos/
- * movimento/pontos/decisões), trocar senha, exportar os dados, privacidade e
+ * movimento/pontos/reservas/decisões e, só para conta admin — o
+ * isAdmin do accountSync já diz —, avisos de administração), trocar
+ * senha, exportar os dados, privacidade e
  * excluir a conta com confirmação forte.
  *
  * Excluir com locais: a API responde 409 { placesCount } sem apagar

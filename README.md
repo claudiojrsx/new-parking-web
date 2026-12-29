@@ -1763,3 +1763,48 @@ commit/push no repositório do front (e do backend). Teste: abrir
 `/?tipo=comer-e-beber` (4 tipos + chips), refinar em Sorveterias,
 abrir o link antigo `/?tipo=bar`, cadastrar uma sorveteria e conferir
 cardápio/reserva/Noite completa no detalhe dela.
+
+## Avisos de administração (29/12/2026)
+
+Quem administra a Maré passa a ser avisado — central de avisos, sino
+e push, como os outros avisos — quando chega **solicitação de dono
+nova** (tipo `adminOwnerRequest`) ou **local novo aguardando
+aprovação** (tipo `adminPlacePending`), na categoria nova `admin`.
+Na central, o aviso vem com selo **Administração** e ícone
+azul-petróleo com desenho champanhe (escudo na solicitação de dono,
+prancheta no local aguardando); categoria/tipo desconhecido continua
+caindo no ícone e no rótulo genéricos, sem quebrar a lista.
+
+Tocar no aviso (ou na notificação push) abre o painel já na aba
+certa pelo `linkUrl` do servidor: `/admin?aba=owners` (Solicitações
+de dono) ou `/admin?aba=queue` (Aguardando aprovação) — a query
+string sobrevive nos dois caminhos (clique na central via roteador;
+push via `mare-sw.js`/`push.service.ts`, que só aceitam rota interna
+e preservam `pathname + search + hash`). O painel aceita
+`?aba=overview|owners|queue|places|users` na abertura e no F5,
+carregando os dados da aba; valor ausente ou inválido cai em Visão
+geral, sem reescrever a URL. Trocar de aba na tela atualiza o
+`?aba=` com `replaceUrl` (o botão voltar não passeia pelas abas), e
+navegar para outra aba com o painel já aberto (ex.: toque no push
+estando em `/admin`) também troca a aba. O sino/badge não muda:
+aviso de administração conta nos não lidos pelo mesmo fluxo
+(SignalR na hora, polling de 60s de reserva).
+
+Preferência nova `admin` em
+`GET/PUT /me/notification-preferences` (padrão ligado; campo ausente
+em API antiga = ligado, como `events`/`points`/`reservations`, e o
+PUT seguinte já leva os sete campos). Na seção **Avisos** de
+`/conta`, o interruptor **Avisos de administração** aparece **só
+para conta admin** (o front já sabe pelo `isAdmin` do perfil) junto
+dos outros; para as demais contas ele nem aparece, e o campo segue
+no conjunto enviado ao servidor sem efeito.
+
+Sem variável nova no front e sem mexer em `mare-sw.js`,
+`wrangler.jsonc` ou no proxy. Publicação: junto do backend que gera
+os avisos `admin` (categoria/tipos/preferência e `linkUrl` acima);
+preservar `src/environments/environment.ts` (URL real da API) e
+`wrangler.jsonc`, commit/push no repositório do front (e do
+backend). Teste: como admin, pedir acesso de dono com outra conta e
+cadastrar um local novo; conferir o aviso na central e no celular,
+tocar e cair na aba certa do painel, dar F5 em `/admin?aba=queue` e
+desligar/religar **Avisos de administração** em `/conta`.

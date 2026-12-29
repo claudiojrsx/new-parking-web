@@ -11,9 +11,13 @@ type NotificationsState = 'loading' | 'ready' | 'error';
 /**
  * Central de avisos (/avisos, só logado): cupons novos/vencendo e
  * eventos novos nos favoritos, movimento e vagas, pontos ganhos,
- * reservas (pedido novo, confirmação, recusa e cancelamentos) e
- * decisões da conta (acesso de dono, aprovação/suspensão de local).
- * Recentes primeiro. Aviso de pontos leva para /meus-pontos.
+ * reservas (pedido novo, confirmação, recusa e cancelamentos),
+ * decisões da conta (acesso de dono, aprovação/suspensão de local) e,
+ * para a administração, solicitação de dono nova e local aguardando
+ * aprovação (categoria admin; o toque segue o linkUrl do servidor,
+ * /admin?aba=owners ou /admin?aba=queue). Recentes primeiro. Aviso de
+ * pontos leva para /meus-pontos. Categoria/tipo desconhecido (API mais
+ * nova que o front) cai no ícone/rótulo genéricos, sem quebrar a lista.
  *
  * Abrir a página NÃO marca nada como lido: tocar num aviso marca
  * aquele como lido e segue para o destino (linkUrl, ou a página do
@@ -126,6 +130,8 @@ export class Notifications implements OnInit {
         return 'Pontos';
       case 'reservations':
         return 'Reservas';
+      case 'admin':
+        return 'Administração';
       default:
         return 'Aviso';
     }

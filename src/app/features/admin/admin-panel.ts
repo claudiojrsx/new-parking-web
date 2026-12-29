@@ -1,8 +1,8 @@
 import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AdminService } from '../../core/admin.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
@@ -40,6 +40,16 @@ interface AdminDialog {
  * (busca/filtro/decisões) e usuários (bloquear/desbloquear e excluir
  * conta digitando o e-mail — irreversível, com resumo do que vai
  * embora; conta administradora e a própria não têm o botão).
+ *
+ * Aba pela URL: /admin?aba=overview|owners|queue|places|users abre
+ * direto na aba (carregando os dados dela) — é o destino dos avisos
+ * de administração (linkUrl /admin?aba=owners e /admin?aba=queue) e
+ * do toque na notificação push, e F5 na URL volta na mesma aba.
+ * Valor ausente ou inválido cai em overview, sem reescrever a URL.
+ * Trocar de aba na tela atualiza o ?aba= com replaceUrl (o botão
+ * voltar não vira um passeio pelas abas) e a assinatura do
+ * queryParamMap cobre navegar para outra aba com o painel já aberto
+ * (ex.: toque no push estando em /admin).
  */
 @Component({
   selector: 'app-admin-panel',
@@ -61,6 +71,8 @@ export class AdminPanel implements OnInit {
   private readonly admin = inject(AdminService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly tab = signal<AdminTab>('overview');
   readonly feedback = signal<string | null>(null);
@@ -125,10 +137,30 @@ export class AdminPanel implements OnInit {
   private searchTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
   ngOnInit(): void {
+    // Resumo sempre (números da visão geral e badges das abas), mesmo
+    // abrindo direto numa fila pelo aviso de administração.
     this.loadSummary();
+    // Aba da URL (?aba=): vale na abertura/F5 e em navegação com o
+    // painel já aberto. Inválida/ausente = overview.
+    const params = this.route.queryParamMap.subscribe((query) => {
+      this.applyTab(tabFromQuery(query.get('aba')));
+    });
+    this.destroyRef.onDestroy(() => params.unsubscribe());
   }
 
+  /** Troca manual de aba: reflete na URL sem empilhar histórico. */
   selectTab(tab: AdminTab): void {
+    this.applyTab(tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { aba: tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Abre a aba e carrega os dados dela na primeira vez. */
+  private applyTab(tab: AdminTab): void {
     this.tab.set(tab);
     if (tab === 'owners' && !this.ownerRequestsLoaded) this.loadOwnerRequests();
     if (tab === 'queue' && !this.queueLoaded) this.loadQueue();
@@ -679,6 +711,19 @@ export class AdminPanel implements OnInit {
           : 'Câmeras ao vivo: nenhuma',
     );
     return lines;
+  }
+}
+
+/** ?aba= da URL → aba do painel; ausente ou inválida cai em overview. */
+function tabFromQuery(value: string | null): AdminTab {
+  switch (value) {
+    case 'owners':
+    case 'queue':
+    case 'places':
+    case 'users':
+      return value;
+    default:
+      return 'overview';
   }
 }
 
