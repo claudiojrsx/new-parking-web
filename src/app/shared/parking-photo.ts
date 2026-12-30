@@ -34,6 +34,7 @@ export function resolvePhotoUrl(photoUrl: string | null | undefined): string | n
         [src]="src()"
         [alt]="'Foto de ' + name()"
         loading="lazy"
+        decoding="async"
         (error)="failed.set(true)"
       />
     } @else {

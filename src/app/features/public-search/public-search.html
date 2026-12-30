@@ -352,11 +352,45 @@
         </div>
       } @else {
         <div class="lot-list">
-          @for (lot of displayedResults(); track lot.id) {
+          @for (lot of visibleResults(); track lot.id) {
             <app-parking-lot-card
               [id]="'lot-card-' + lot.id"
               [lot]="lot"
               [selected]="lot.id === selectedId()" />
+          }
+        </div>
+        <!-- Listagem gradativa: contador honesto + sentinela que
+             revela o próximo lote ao rolar; botão como fallback. -->
+        <div class="results-more">
+          <p class="muted small" role="status">
+            Mostrando {{ visibleResults().length }} de {{ displayedResults().length }} {{ resultsNoun() }}
+          </p>
+          @if (hasMoreResults()) {
+            <div #resultsSentinel class="results-sentinel" aria-hidden="true"></div>
+            @if (loadingMore()) {
+              <p class="results-loading-more" role="status" aria-live="polite">
+                <svg class="dharma-wheel dharma-wheel-mini" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                  <circle class="wheel-rim" cx="24" cy="24" r="20" />
+                  <circle class="wheel-inner" cx="24" cy="24" r="15.5" />
+                  <g class="wheel-spokes">
+                    <line x1="24" y1="24" x2="24" y2="5" />
+                    <line x1="24" y1="24" x2="37.4" y2="10.6" />
+                    <line x1="24" y1="24" x2="43" y2="24" />
+                    <line x1="24" y1="24" x2="37.4" y2="37.4" />
+                    <line x1="24" y1="24" x2="24" y2="43" />
+                    <line x1="24" y1="24" x2="10.6" y2="37.4" />
+                    <line x1="24" y1="24" x2="5" y2="24" />
+                    <line x1="24" y1="24" x2="10.6" y2="10.6" />
+                  </g>
+                  <circle class="wheel-hub" cx="24" cy="24" r="4.5" />
+                </svg>
+                Carregando mais lugares…
+              </p>
+            } @else {
+              <button type="button" class="btn btn-secondary" (click)="showMoreResults()">
+                Mostrar mais lugares
+              </button>
+            }
           }
         </div>
       }

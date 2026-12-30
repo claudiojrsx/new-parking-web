@@ -2415,3 +2415,23 @@ estado inicial. Abas/chips roláveis ganharam respiro lateral e fade
 nas bordas indicando que o trilho continua. Publicação: preservar
 `src/environments/environment.ts` (URL real da API) e
 `wrangler.jsonc`, commit/push no repo do front.
+
+## Listagem gradativa dos cards (30/12/2026)
+
+Só front, sem migration e sem mudar a API: os dados continuam
+vindo todos da busca, mas os cards da busca pública são
+renderizados em **lotes de 24** conforme a pessoa rola
+(`IntersectionObserver` num sentinela no fim da grade, com folga de
+600px; mini roda do dharma + "Carregando mais lugares…" enquanto o
+lote entra). Contador honesto "Mostrando X de N lugares" e botão
+**Mostrar mais lugares** como fallback acessível/teclado. Nova
+busca, filtro, aba ou ordenação volta ao primeiro lote; limpar
+filtros volta ao estado inicial sem locais. Clicar num pino cujo
+card ainda não foi renderizado revela os lotes até ele e rola até o
+card (no celular, o destaque continua sendo o card sobreposto ao
+mapa). Impressões de métrica contam só os cards renderizados, lote
+a lote. Fotos dos cards com `loading="lazy"` + `decoding="async"` e
+`content-visibility: auto` nos cards fora da vista. Pinos seguem
+sob demanda com teto de 60. Publicação: preservar
+`src/environments/environment.ts` (URL real da API) e
+`wrangler.jsonc`, commit/push no repo do front.

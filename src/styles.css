@@ -1561,3 +1561,41 @@ button,
    que o trilho continua (pedido do Claudio, foto mobile 30/12/2026).
    O padding mantém a primeira/última pílula fora do fade em repouso. */
 .type-tabs,.food-chips{-webkit-mask-image:linear-gradient(90deg,transparent,#000 1.6rem,#000 calc(100% - 1.6rem),transparent);mask-image:linear-gradient(90deg,transparent,#000 1.6rem,#000 calc(100% - 1.6rem),transparent)}
+
+/* Listagem gradativa da busca (30/12/2026): contador + sentinela +
+   botão "Mostrar mais". No CSS global porque o do componente está
+   no teto do budget. Cards fora da vista não custam pintura. */
+.lot-list app-parking-lot-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 330px;
+}
+
+.results-more {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  padding: 1.1rem 0 0.4rem;
+  text-align: center;
+}
+
+.results-more p {
+  margin: 0;
+}
+
+.results-sentinel {
+  width: 100%;
+  height: 1px;
+}
+
+.results-loading-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.dharma-wheel-mini {
+  width: 26px;
+  height: 26px;
+}

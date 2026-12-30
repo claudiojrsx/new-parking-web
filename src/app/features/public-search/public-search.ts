@@ -115,6 +115,17 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
 
   @ViewChild('mapEl', { static: true }) private mapEl!: ElementRef<HTMLDivElement>;
+  /**
+   * Sentinela no fim da grade: quando entra na vista (com folga), o
+   * próximo lote de cards é revelado. O setter acompanha o elemento
+   * nascendo/sumindo com os resultados.
+   */
+  @ViewChild('resultsSentinel')
+  set resultsSentinel(ref: ElementRef<HTMLElement> | undefined) {
+    this.sentinelEl = ref?.nativeElement ?? null;
+    this.observeSentinel();
+  }
+  private sentinelEl: HTMLElement | null = null;
   /** Âncora mapa+resultados: destino da rolagem suave pós-busca. */
   @ViewChild('resultsAnchor') private resultsAnchor?: ElementRef<HTMLElement>;
 
@@ -323,6 +334,27 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     () => this.pinsVisible() && this.displayedResults().length > this.pinnedResults().length,
   );
 
+  /**
+   * Listagem gradativa (pedido do Claudio): os dados já vêm todos da
+   * busca, mas os cards são renderizados em lotes conforme a pessoa
+   * rola — centenas de cards de uma vez travam a página. Nova
+   * busca/filtro/ordenação volta ao primeiro lote.
+   */
+  static readonly CARD_BATCH = 24;
+  readonly visibleCount = signal(PublicSearch.CARD_BATCH);
+  /** Mini indicador enquanto o próximo lote entra. */
+  readonly loadingMore = signal(false);
+  private revealTimer: ReturnType<typeof setTimeout> | null = null;
+  private sentinelObserver: IntersectionObserver | null = null;
+
+  /** Cards renderizados agora (primeiros lotes dos resultados exibidos). */
+  readonly visibleResults = computed(() =>
+    this.displayedResults().slice(0, this.visibleCount()),
+  );
+  readonly hasMoreResults = computed(
+    () => this.visibleCount() < this.displayedResults().length,
+  );
+
   /** Local em destaque no card sobreposto do mapa (mobile). */
   readonly selectedLot = computed(
     () => this.displayedResults().find((lot) => lot.id === this.selectedId()) ?? null,
@@ -502,6 +534,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    if (this.revealTimer) clearTimeout(this.revealTimer);
+    this.sentinelObserver?.disconnect();
+    this.sentinelObserver = null;
     if (this.suppressTimer) clearTimeout(this.suppressTimer);
     this.searchSubscription?.unsubscribe();
     this.map?.remove();
@@ -667,6 +702,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       return;
     }
     // Filtro local: não refaz a busca, só recorta lista e pinos.
+    this.resetVisibleBatch();
     this.fitToResults();
     this.scrollToResultsIfNeeded();
   }
@@ -722,6 +758,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.areaBounds.set(null);
     this.showAreaSearch.set(false);
     this.selectedId.set(null);
+    this.resetVisibleBatch();
     this.results.set([]);
     this.error.set(null);
     this.loading.set(false);
@@ -799,14 +836,27 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // No celular o destaque é o card sobreposto ao mapa (referência do
     // Claudio): não rola a lista. No desktop, traz o card para a vista.
     if (this.isMobileViewport()) return;
-    document
-      .getElementById(`lot-card-${lot.id}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    // Card ainda fora dos lotes renderizados: revela até ele antes de rolar.
+    const index = this.displayedResults().findIndex((item) => item.id === lot.id);
+    if (index >= this.visibleCount()) {
+      this.visibleCount.set(
+        Math.ceil((index + 1) / PublicSearch.CARD_BATCH) * PublicSearch.CARD_BATCH,
+      );
+      this.recordImpressions(this.displayedResults().slice(0, this.visibleCount()));
+    }
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`lot-card-${lot.id}`)
+        ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }),
+    );
   }
 
   // ----- dados -----
 
   private load(fitBoundsAfter: boolean): void {
+    // Nova busca/filtro/ordenação: listagem volta ao primeiro lote.
+    this.resetVisibleBatch();
     const reference = this.userLocation() ?? SANTOS_CENTER;
     this.loading.set(true);
     this.error.set(null);
@@ -830,14 +880,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       .subscribe({
         next: (lots) => {
           this.results.set(lots);
-          // Métrica: impressões do que está exibido (com o filtro de
-          // favoritos ligado, só os favoritos contam; lote com debounce
-          // e deduplicação por sessão, nunca bloqueia a busca).
-          if (this.searched()) {
-            this.metrics.recordImpressions(
-              this.displayedResults().map((lot) => lot.id),
-            );
-          }
+          // Métrica: impressões só dos cards renderizados (primeiro
+          // lote; os próximos contam ao serem revelados na rolagem).
+          if (this.searched()) this.recordImpressions(this.visibleResults());
           this.loading.set(false);
           this.hasLoaded.set(true);
           this.accumulateNeighborhoods(lots);
@@ -870,6 +915,61 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           this.consumePendingResultsScroll();
         },
       });
+  }
+
+  private recordImpressions(lots: PublicParkingLotResponse[]): void {
+    this.metrics.recordImpressions(lots.map((lot) => lot.id));
+  }
+
+  private resetVisibleBatch(): void {
+    if (this.revealTimer) clearTimeout(this.revealTimer);
+    this.revealTimer = null;
+    this.loadingMore.set(false);
+    this.visibleCount.set(PublicSearch.CARD_BATCH);
+  }
+
+  /** Botão "Mostrar mais" (fallback acessível/teclado do sentinela). */
+  showMoreResults(): void {
+    this.revealNextBatch();
+  }
+
+  private observeSentinel(): void {
+    this.sentinelObserver?.disconnect();
+    this.sentinelObserver = null;
+    if (!this.sentinelEl || typeof IntersectionObserver === 'undefined') return;
+    this.sentinelObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) this.revealNextBatch();
+      },
+      // Folga: revela um pouco antes de a pessoa chegar ao fim.
+      { rootMargin: '600px 0px' },
+    );
+    this.sentinelObserver.observe(this.sentinelEl);
+  }
+
+  private revealNextBatch(): void {
+    if (!this.hasMoreResults() || this.loadingMore()) return;
+    this.loadingMore.set(true);
+    // Respiro curto: o indicador aparece e a pintura do lote não
+    // disputa com a rolagem em andamento.
+    this.revealTimer = setTimeout(() => {
+      this.revealTimer = null;
+      const from = this.visibleCount();
+      this.visibleCount.set(from + PublicSearch.CARD_BATCH);
+      this.loadingMore.set(false);
+      if (this.searched()) {
+        this.recordImpressions(this.displayedResults().slice(from, this.visibleCount()));
+      }
+      // Tela alta/lote curto: se o sentinela continua à vista, segue
+      // revelando até sair da folga ou acabarem os resultados.
+      requestAnimationFrame(() => {
+        const el = this.sentinelEl;
+        if (!el || !this.hasMoreResults()) return;
+        if (el.getBoundingClientRect().top < window.innerHeight + 600) {
+          this.revealNextBatch();
+        }
+      });
+    }, 140);
   }
 
   private consumePendingResultsScroll(): void {
