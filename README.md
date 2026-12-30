@@ -2395,3 +2395,23 @@ favorito sobre a foto. Detalhe do local com capa mais imersiva
 (16/8 no desktop, 4/3 no celular) e página um pouco mais larga.
 Rolagem automática, roda budista, toast e sincronia pino↔card
 preservados. Sem migration (só front).
+
+## Correções da busca (30/12/2026, feedback com fotos)
+
+Só front, sem migration. Roda budista agora no **centro da tela**
+durante a busca, maior (84px), sobre fundo levemente esmaecido com
+blur suave (overlay translúcido que não bloqueia interação; some com
+os resultados/erro, rolagem automática mantida, movimento reduzido
+pulsa sem girar). Campo de pesquisa e botão **Usar minha
+localização** no mesmo esquadro (46px, mesma linha de base).
+Botões **não pulam mais no hover** (cor/sombra mudam, posição não se
+move; sem scale no clique). **Estado inicial sem locais**: hero,
+busca, abas, mapa limpo com dica e convite com atalhos (Perto de
+mim, Abertos agora, Acontecendo hoje, Com cupom, Meus favoritos) —
+lista, pinos, filtros e contadores só aparecem após pesquisar
+texto, trocar aba/chip, aplicar filtro/atalho, usar localização ou
+abrir link já filtrado (`?tipo=`/`?hoje=1`); limpar filtros volta ao
+estado inicial. Abas/chips roláveis ganharam respiro lateral e fade
+nas bordas indicando que o trilho continua. Publicação: preservar
+`src/environments/environment.ts` (URL real da API) e
+`wrangler.jsonc`, commit/push no repo do front.

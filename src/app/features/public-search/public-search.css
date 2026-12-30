@@ -240,7 +240,8 @@
   display: flex;
   gap: 0.35rem;
   margin-bottom: 0.9rem;
-  padding: 0.35rem;
+  padding: 0.35rem 0.9rem;
+  scroll-padding-inline: 0.9rem;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
@@ -299,7 +300,8 @@
   display: flex;
   gap: 0.45rem;
   margin: -0.25rem 0 0.9rem;
-  padding: 0.15rem;
+  padding: 0.15rem 0.9rem;
+  scroll-padding-inline: 0.9rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -440,46 +442,47 @@
   }
 }
 
-/* ---------- loading da busca: roda do dharma ----------
-   Pílula flutuante discreta enquanto a busca pública roda após ação
-   da pessoa (Enter, filtro, localização). Some quando os resultados
-   chegam, junto da rolagem automática. Não bloqueia a tela. */
-.search-loading {
+/* ---------- loading da busca: roda do dharma no centro ----------
+   Overlay translúcido com blur suave esmaecendo a tela enquanto a
+   busca roda após ação da pessoa; roda maior no centro, sem
+   bloquear interação (pointer-events none). Some com os resultados. */
+.search-loading-overlay {
   position: fixed;
-  left: 50%;
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 45;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  max-width: calc(100vw - 2rem);
-  padding: 0.55rem 1rem 0.55rem 0.7rem;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(3px) saturate(0.85);
+  -webkit-backdrop-filter: blur(3px) saturate(0.85);
+  pointer-events: none;
+  animation: search-loading-in 0.25s ease 0.12s both;
+}
+
+.search-loading {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  padding: 1.4rem 1.8rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow);
-  font-size: 0.92rem;
+  font-size: 1rem;
   font-weight: 600;
-  pointer-events: none;
-  animation: search-loading-in 0.25s ease 0.15s both;
+  text-align: center;
 }
 
 @keyframes search-loading-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 6px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .dharma-wheel {
-  width: 30px;
-  height: 30px;
+  width: 84px;
+  height: 84px;
   flex: none;
   animation: dharma-spin 2.4s linear infinite;
   transform-origin: 50% 50%;
@@ -510,28 +513,17 @@
 }
 
 @keyframes dharma-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .search-loading {
-    animation: none;
-  }
+  .search-loading-overlay { animation: none; }
 
-  .dharma-wheel {
-    animation: dharma-pulse 1.6s ease-in-out infinite;
-  }
+  .dharma-wheel { animation: dharma-pulse 1.6s ease-in-out infinite; }
 
   @keyframes dharma-pulse {
-    0%,
-    100% {
-      opacity: 0.55;
-    }
-    50% {
-      opacity: 1;
-    }
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
   }
 }
 
@@ -579,19 +571,31 @@
 .hero-search {
   display: grid;
   gap: 0.7rem;
+  align-items: stretch;
+}
+
+/* Campo e botão no mesmo esquadro: mesma altura, sem a margem
+   padrão do .field empurrando o campo para cima. */
+.hero-search .filter-search {
+  margin: 0;
+  display: flex;
 }
 
 .hero-search .filter-search input {
+  height: 46px;
   min-height: 46px;
   font-size: 1rem;
   border-radius: 999px;
+  padding-block: 0;
   padding-inline: 1.15rem;
   box-shadow: var(--shadow);
 }
 
 .hero-search .btn-location {
+  height: 46px;
   min-height: 46px;
   border-radius: 999px;
+  align-self: stretch;
 }
 
 .filters-body {
@@ -732,5 +736,42 @@
 
   .hero-search .btn-location {
     width: 100%;
+  }
+}
+
+/* ---------- estado inicial: sem locais antes de pesquisar ----------
+   Hero, busca, abas, mapa limpo e convite com atalhos. Filtros e
+   lista só entram depois da primeira busca. */
+.layout.is-initial {
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+  align-items: start;
+}
+
+.search-invite {
+  padding: 1.3rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.search-invite h2 {
+  margin: 0 0 0.45rem;
+  font-size: 1.2rem;
+}
+
+.search-invite p {
+  margin: 0 0 1rem;
+}
+
+.search-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+@media (max-width: 1099px) {
+  .layout.is-initial {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

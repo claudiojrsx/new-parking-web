@@ -124,12 +124,14 @@
     </div>
   }
 
-  <p class="reference-hint muted small">{{ referenceLabel() }}</p>
+  @if (searched()) {
+    <p class="reference-hint muted small">{{ referenceLabel() }}</p>
+  }
   @if (locationError()) {
     <p class="alert alert-error" role="alert">{{ locationError() }}</p>
   }
 
-  <div class="layout scroll-anchor" #resultsAnchor>
+  <div class="layout scroll-anchor" [class.is-initial]="!searched()" #resultsAnchor>
     <section class="map-col" aria-label="Mapa de locais">
       <div class="map-wrap">
         <div #mapEl class="map" role="application" aria-label="Mapa com os locais encontrados"></div>
@@ -138,8 +140,8 @@
             Buscar nesta área
           </button>
         }
-        @if (!pinsVisible() && hasLoaded()) {
-          <p class="map-hint">Pesquise, escolha um tipo ou use sua localização para ver os pinos no mapa.</p>
+        @if (!searched()) {
+          <p class="map-hint">Pesquise, escolha um tipo ou use sua localização para ver os locais no mapa.</p>
         }
         @if (selectedLot(); as lot) {
           <article class="map-selected-card" aria-label="Local em destaque no mapa">
@@ -177,6 +179,19 @@
       </ul>
     </section>
 
+    @if (!searched()) {
+      <section class="search-invite" aria-label="Comece sua busca">
+        <h2>Por onde você quer começar?</h2>
+        <p class="muted">Pesquise pelo nome ou bairro, escolha um tipo acima ou use um atalho — os locais aparecem aqui e no mapa.</p>
+        <div class="search-invite-actions">
+          <button type="button" class="btn btn-primary" (click)="useMyLocation()">Perto de mim</button>
+          <button type="button" class="btn btn-secondary" (click)="applyInviteShortcut('openNow')">Abertos agora</button>
+          <button type="button" class="btn btn-secondary" (click)="applyInviteShortcut('today')">Acontecendo hoje</button>
+          <button type="button" class="btn btn-secondary" (click)="applyInviteShortcut('coupon')">Com cupom</button>
+          <button type="button" class="btn btn-secondary" (click)="applyInviteShortcut('favorites')">Meus favoritos</button>
+        </div>
+      </section>
+    } @else {
   <section class="filters" [class.is-open]="filtersOpen()" aria-label="Filtros da busca">
     <button type="button" class="filters-toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
@@ -346,10 +361,12 @@
         </div>
       }
     </section>
+    }
   </div>
 
-  @if (loading() && hasLoaded()) {
-    <div class="search-loading" role="status" aria-live="polite">
+</main>
+@if (loading() && searched()) {
+    <div class="search-loading-overlay"><div class="search-loading" role="status" aria-live="polite">
       <svg class="dharma-wheel" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
         <circle class="wheel-rim" cx="24" cy="24" r="20" />
         <circle class="wheel-inner" cx="24" cy="24" r="15.5" />
@@ -366,6 +383,6 @@
         <circle class="wheel-hub" cx="24" cy="24" r="4.5" />
       </svg>
       <span>Buscando lugares…</span>
-    </div>
+    </div></div>
   }
-</main>
+

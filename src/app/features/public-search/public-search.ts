@@ -130,6 +130,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    * Link compartilhado já filtrado (?tipo=/?hoje=1) nasce com pinos.
    */
   readonly pinsVisible = signal(false);
+  /**
+   * Resultados só depois de pesquisar (pedido do Claudio): estado
+   * inicial sem lista nem pinos — hero, busca, abas, mapa limpo e
+   * convite. Vira true ao pesquisar texto, trocar aba/chip, aplicar
+   * filtro, usar localização ou abrir link já filtrado.
+   */
+  readonly searched = signal(false);
   /** Botão "Buscar nesta área" após mover/zoom manual do mapa. */
   readonly showAreaSearch = signal(false);
   /** Recorte do mapa aplicado pelo "Buscar nesta área" (null = sem recorte). */
@@ -369,8 +376,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private suppressAreaSearch = false;
   private suppressTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Liga os pinos (ação da pessoa) e limpa recorte de área anterior. */
+  /** Mostra resultados e pinos (ação da pessoa) e limpa recorte de área. */
   private revealPins(): void {
+    this.searched.set(true);
     this.pinsVisible.set(true);
     this.areaBounds.set(null);
     this.showAreaSearch.set(false);
@@ -379,7 +387,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /** "Buscar nesta área": pinos só do que está dentro da vista atual. */
   searchThisArea(): void {
     if (!this.map) return;
+    this.searched.set(true);
     this.pinsVisible.set(true);
+    if (this.results().length === 0 && !this.loading()) this.load(false);
     this.areaBounds.set(this.map.getBounds());
     this.showAreaSearch.set(false);
     if (this.isMobileViewport()) {
@@ -423,7 +433,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       this.onlyHappeningToday.set(true);
     }
     if (initial.tab !== 'todos' || this.onlyHappeningToday()) {
+      this.searched.set(true);
       this.pinsVisible.set(true);
+    } else {
+      // Estado inicial convidativo: nenhuma busca roda até a pessoa agir.
+      this.loading.set(false);
+      this.hasLoaded.set(true);
     }
     this.route.queryParamMap.subscribe((params) => {
       const next = parseTipoParam(params.get('tipo'));
@@ -437,7 +452,17 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         this.onlyHappeningToday.set(happeningToday);
         changed = true;
       }
-      if (changed && this.map) this.load(true);
+      if (changed) {
+        if (next.tab !== 'todos' || happeningToday) {
+          this.searched.set(true);
+          this.pinsVisible.set(true);
+          if (this.map) this.load(true);
+        } else if (!this.searchText().trim() && this.activeFiltersCount() === 0) {
+          this.resetToInitial();
+        } else if (this.map) {
+          this.load(true);
+        }
+      }
     });
 
     // Pinos sempre em sincronia com a lista exibida: filtrar por
@@ -472,7 +497,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     });
     // Aba vinda da URL (?tipo=beautyStudio) pode estar fora da vista no celular.
     this.scrollActiveTabIntoView();
-    this.load(true);
+    if (this.searched()) this.load(true);
   }
 
   ngOnDestroy(): void {
@@ -492,7 +517,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // Entrar em Comer e beber abre no grupo inteiro (chip Todos).
     this.applyTabState(tab, null, true);
     this.scrollActiveTabIntoView();
-    this.load(true);
+    if (this.searched()) this.load(true);
   }
 
   /** Chip de subfiltro de Comer e beber (null = Todos do grupo). */
@@ -635,6 +660,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   onOnlyFavoritesChange(event: Event): void {
     this.onlyFavorites.set((event.target as HTMLInputElement).checked);
     this.revealPins();
+    if (this.results().length === 0 && !this.error()) {
+      // Estado inicial ainda sem dados: favoritos também é busca.
+      this.pendingResultsScroll = true;
+      this.load(true);
+      return;
+    }
     // Filtro local: não refaz a busca, só recorta lista e pinos.
     this.fitToResults();
     this.scrollToResultsIfNeeded();
@@ -646,7 +677,6 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         ? selected.filter((item) => item !== code)
         : [...selected, code],
     );
-    this.revealPins();
     this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
@@ -663,7 +693,40 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   onSortChange(event: Event): void {
     this.sort.set((event.target as HTMLSelectElement).value);
     // Ordenar não recentraliza o mapa: só a lista muda de ordem.
-    this.load(false);
+    if (this.searched()) this.load(false);
+  }
+
+  /** Atalhos do estado inicial: contam como busca e mostram resultados. */
+  applyInviteShortcut(kind: 'openNow' | 'today' | 'coupon' | 'favorites'): void {
+    if (kind === 'openNow') this.onlyOpenNow.set(true);
+    if (kind === 'coupon') this.onlyWithCoupon.set(true);
+    if (kind === 'favorites') this.onlyFavorites.set(true);
+    if (kind === 'today') {
+      this.onlyHappeningToday.set(true);
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { hoje: '1' },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+    this.revealPins();
+    this.pendingResultsScroll = true;
+    this.load(true);
+  }
+
+  /** Volta ao estado inicial convidativo: sem lista, sem pinos, mapa limpo. */
+  private resetToInitial(): void {
+    this.searched.set(false);
+    this.pinsVisible.set(false);
+    this.areaBounds.set(null);
+    this.showAreaSearch.set(false);
+    this.selectedId.set(null);
+    this.results.set([]);
+    this.error.set(null);
+    this.loading.set(false);
+    this.hasLoaded.set(true);
+    this.searchSubscription?.unsubscribe();
   }
 
   clearFilters(): void {
@@ -684,15 +747,16 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.selectedAmenities.set([]);
     this.sort.set('');
     this.minRating.set(null);
-    // Limpar volta ao estado inicial: mapa limpo, pinos sob demanda.
-    this.pinsVisible.set(false);
-    this.areaBounds.set(null);
-    this.showAreaSearch.set(false);
-    this.selectedId.set(null);
-    this.load(true);
+    // Limpar volta ao estado inicial convidativo: sem lista nem pinos,
+    // aba Todos de novo e nenhuma busca rodando.
+    if (this.tab() !== 'todos' || this.foodType()) {
+      this.applyTabState('todos', null, true);
+    }
+    this.resetToInitial();
   }
 
   retry(): void {
+    this.revealPins();
     this.load(true);
   }
 
@@ -711,6 +775,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           longitude: position.coords.longitude,
         });
         this.renderUserMarker();
+        this.revealPins();
         this.pendingResultsScroll = true;
         this.load(true);
       },
@@ -768,9 +833,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           // Métrica: impressões do que está exibido (com o filtro de
           // favoritos ligado, só os favoritos contam; lote com debounce
           // e deduplicação por sessão, nunca bloqueia a busca).
-          this.metrics.recordImpressions(
-            this.displayedResults().map((lot) => lot.id),
-          );
+          if (this.searched()) {
+            this.metrics.recordImpressions(
+              this.displayedResults().map((lot) => lot.id),
+            );
+          }
           this.loading.set(false);
           this.hasLoaded.set(true);
           this.accumulateNeighborhoods(lots);
