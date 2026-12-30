@@ -541,3 +541,12 @@
 .topbar-menu-theme .theme-toggle-label {
   color: #d9e2e9;
 }
+
+/* frase discreta no rodapé, a pedido do Claudio */
+.footer-motto {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  opacity: 0.55;
+  white-space: nowrap;
+}

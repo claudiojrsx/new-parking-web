@@ -244,7 +244,7 @@ import { chipPrices, spotsState } from './parking-info';
     }
 
     .lot-photo {
-      aspect-ratio: 16 / 8;
+      aspect-ratio: 16 / 10;
       border-radius: var(--radius) var(--radius) 0 0;
     }
 

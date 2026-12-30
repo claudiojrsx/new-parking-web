@@ -33,6 +33,9 @@ import {
   timeLabelSaoPaulo,
 } from '../../shared/place-type';
 import { ParkingLotCard } from '../../shared/parking-lot-card';
+import { ParkingPhoto } from '../../shared/parking-photo';
+import { FavoriteButton } from '../../shared/favorite-button';
+import { LiveStatusChip } from '../../shared/place-type';
 import { todayEventLabel } from '../../shared/events';
 import { chipPrices, spotsState } from '../../shared/parking-info';
 
@@ -100,7 +103,7 @@ function tipoParamFor(tab: SearchTab, foodType: PlaceType | null): string | null
 
 @Component({
   selector: 'app-public-search',
-  imports: [RouterLink, AmenityChips, ParkingLotCard, PlaceTypeIcon],
+  imports: [RouterLink, AmenityChips, ParkingLotCard, PlaceTypeIcon, ParkingPhoto, FavoriteButton, LiveStatusChip],
   templateUrl: './public-search.html',
   styleUrl: './public-search.css',
 })
@@ -120,6 +123,19 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly hasLoaded = signal(false);
   readonly error = signal<string | null>(null);
   readonly selectedId = signal<string | null>(null);
+  /**
+   * Pinos sob demanda (performance, pedido do Claudio): o mapa começa
+   * limpo e os pinos só aparecem depois que a pessoa pesquisa, aplica
+   * filtro/aba, usa a localização ou pede "Buscar nesta área".
+   * Link compartilhado já filtrado (?tipo=/?hoje=1) nasce com pinos.
+   */
+  readonly pinsVisible = signal(false);
+  /** Botão "Buscar nesta área" após mover/zoom manual do mapa. */
+  readonly showAreaSearch = signal(false);
+  /** Recorte do mapa aplicado pelo "Buscar nesta área" (null = sem recorte). */
+  private readonly areaBounds = signal<L.LatLngBounds | null>(null);
+  /** Filtros recolhíveis no celular/tablet (no desktop a coluna é sempre visível). */
+  readonly filtersOpen = signal(false);
   /** Bairros já vistos nos resultados (acumula, para o select não encolher ao filtrar). */
   readonly neighborhoods = signal<string[]>([]);
 
@@ -281,6 +297,30 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     const favoriteIds = new Set(this.favorites.ids());
     return lots.filter((lot) => favoriteIds.has(lot.id));
   });
+  /** Teto de pinos renderizados: os mais relevantes da lista exibida. */
+  static readonly MAX_PINS = 60;
+
+  /** Locais que viram pino: só após ação da pessoa, com teto e recorte da área. */
+  readonly pinnedResults = computed(() => {
+    if (!this.pinsVisible()) return [];
+    let lots = this.displayedResults();
+    const bounds = this.areaBounds();
+    if (bounds) {
+      lots = lots.filter((lot) => bounds.contains([lot.latitude, lot.longitude]));
+    }
+    return lots.slice(0, PublicSearch.MAX_PINS);
+  });
+
+  /** Há mais locais do que pinos mostrados (aviso honesto sob o mapa). */
+  readonly pinsCapped = computed(
+    () => this.pinsVisible() && this.displayedResults().length > this.pinnedResults().length,
+  );
+
+  /** Local em destaque no card sobreposto do mapa (mobile). */
+  readonly selectedLot = computed(
+    () => this.displayedResults().find((lot) => lot.id === this.selectedId()) ?? null,
+  );
+
   readonly radiusKm = signal<number | null>(null);
   /** Comodidades exigidas no filtro (lógica E). */
   readonly selectedAmenities = signal<AmenityCode[]>([]);
@@ -325,6 +365,48 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    * busca responde — nunca no carregamento inicial nem a cada tecla.
    */
   private pendingResultsScroll = false;
+  /** Ignora o moveend disparado pelo nosso próprio enquadramento. */
+  private suppressAreaSearch = false;
+  private suppressTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Liga os pinos (ação da pessoa) e limpa recorte de área anterior. */
+  private revealPins(): void {
+    this.pinsVisible.set(true);
+    this.areaBounds.set(null);
+    this.showAreaSearch.set(false);
+  }
+
+  /** "Buscar nesta área": pinos só do que está dentro da vista atual. */
+  searchThisArea(): void {
+    if (!this.map) return;
+    this.pinsVisible.set(true);
+    this.areaBounds.set(this.map.getBounds());
+    this.showAreaSearch.set(false);
+    if (this.isMobileViewport()) {
+      const first = this.pinnedResults()[0];
+      if (first) this.selectedId.set(first.id);
+    }
+  }
+
+  private isMobileViewport(): boolean {
+    return typeof window !== 'undefined' && window.innerWidth <= 860;
+  }
+
+  /** Fecha o card sobreposto do mapa (mobile). */
+  closeSelectedCard(): void {
+    this.selectedId.set(null);
+    this.updatePinSelection();
+  }
+
+  typeLabel(lot: PublicParkingLotResponse): string {
+    return placeTypeMeta(lot.type).label;
+  }
+
+  formatDistance(distanceKm: number | null): string {
+    if (distanceKm === null) return '';
+    if (distanceKm < 1) return `${Math.max(10, Math.round((distanceKm * 1000) / 10) * 10)} m`;
+    return `${distanceKm.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+  }
 
   constructor() {
     // Aba/subfiltro iniciais vindos da URL (?tipo=comer-e-beber,
@@ -339,6 +421,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // compartilhado já abrir filtrado.
     if (this.route.snapshot.queryParamMap.get('hoje') === '1') {
       this.onlyHappeningToday.set(true);
+    }
+    if (initial.tab !== 'todos' || this.onlyHappeningToday()) {
+      this.pinsVisible.set(true);
     }
     this.route.queryParamMap.subscribe((params) => {
       const next = parseTipoParam(params.get('tipo'));
@@ -358,7 +443,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // Pinos sempre em sincronia com a lista exibida: filtrar por
     // favoritos ou desfavoritar um card atualiza o mapa na hora.
     effect(() => {
-      this.displayedResults();
+      this.pinnedResults();
       // untracked: renderMarkers lê selectedId (destaque do pino) e isso
       // NÃO pode virar dependência — selecionar um pino recriaria os
       // marcadores e fecharia o popup recém-aberto.
@@ -379,6 +464,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(this.map);
     this.markersLayer = L.layerGroup().addTo(this.map);
+    // Mover/zoom manual oferece "Buscar nesta área"; movimento
+    // programático (fitToResults/localização) não oferece.
+    this.map.on('moveend', () => {
+      if (this.suppressAreaSearch) return;
+      this.showAreaSearch.set(true);
+    });
     // Aba vinda da URL (?tipo=beautyStudio) pode estar fora da vista no celular.
     this.scrollActiveTabIntoView();
     this.load(true);
@@ -386,6 +477,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    if (this.suppressTimer) clearTimeout(this.suppressTimer);
     this.searchSubscription?.unsubscribe();
     this.map?.remove();
     this.map = null;
@@ -396,6 +488,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /** Troca a aba: sincroniza URL, poda filtros incompatíveis e busca. */
   selectTab(tab: SearchTab): void {
     if (tab === this.tab()) return;
+    this.revealPins();
     // Entrar em Comer e beber abre no grupo inteiro (chip Todos).
     this.applyTabState(tab, null, true);
     this.scrollActiveTabIntoView();
@@ -405,6 +498,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /** Chip de subfiltro de Comer e beber (null = Todos do grupo). */
   selectFoodType(type: PlaceType | null): void {
     if (this.tab() === 'food' && type === this.foodType()) return;
+    this.revealPins();
     this.applyTabState('food', type, true);
     this.load(true);
   }
@@ -467,6 +561,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   onSearchInput(event: Event): void {
     this.searchText.set((event.target as HTMLInputElement).value);
+    if (this.searchText().trim()) this.revealPins();
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
     // Digitar não recentraliza o mapa nem rola a página a cada tecla:
     // só atualiza lista e pinos (a rolagem é do Enter/localização/filtro).
@@ -477,6 +572,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   onSearchSubmit(event: Event): void {
     event.preventDefault();
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    this.revealPins();
     this.pendingResultsScroll = true;
     this.load(false);
     // Tira o foco do campo: no celular isso fecha o teclado e a
@@ -486,6 +582,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   onNeighborhoodChange(event: Event): void {
     this.neighborhood.set((event.target as HTMLSelectElement).value);
+    this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
   }
@@ -493,18 +590,21 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   onRadiusChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.radiusKm.set(value === '' ? null : Number(value));
+    this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
   }
 
   onOnlyAvailableChange(event: Event): void {
     this.onlyAvailable.set((event.target as HTMLInputElement).checked);
+    this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
   }
 
   onOnlyOpenNowChange(event: Event): void {
     this.onlyOpenNow.set((event.target as HTMLInputElement).checked);
+    this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
   }
@@ -520,18 +620,21 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+    this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
   }
 
   onOnlyWithCouponChange(event: Event): void {
     this.onlyWithCoupon.set((event.target as HTMLInputElement).checked);
+    this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
   }
 
   onOnlyFavoritesChange(event: Event): void {
     this.onlyFavorites.set((event.target as HTMLInputElement).checked);
+    this.revealPins();
     // Filtro local: não refaz a busca, só recorta lista e pinos.
     this.fitToResults();
     this.scrollToResultsIfNeeded();
@@ -543,6 +646,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         ? selected.filter((item) => item !== code)
         : [...selected, code],
     );
+    this.revealPins();
+    this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
   }
@@ -550,6 +655,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   onMinRatingChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.minRating.set(value === '' ? null : Number(value));
+    this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
   }
@@ -578,6 +684,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.selectedAmenities.set([]);
     this.sort.set('');
     this.minRating.set(null);
+    // Limpar volta ao estado inicial: mapa limpo, pinos sob demanda.
+    this.pinsVisible.set(false);
+    this.areaBounds.set(null);
+    this.showAreaSearch.set(false);
+    this.selectedId.set(null);
     this.load(true);
   }
 
@@ -620,6 +731,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private selectFromMarker(lot: PublicParkingLotResponse): void {
     this.selectedId.set(lot.id);
     this.updatePinSelection();
+    // No celular o destaque é o card sobreposto ao mapa (referência do
+    // Claudio): não rola a lista. No desktop, traz o card para a vista.
+    if (this.isMobileViewport()) return;
     document
       .getElementById(`lot-card-${lot.id}`)
       ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -666,8 +780,18 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           ) {
             this.selectedId.set(null);
           }
-          // Pinos: o effect sobre displayedResults redesenha o mapa.
+          // Pinos: o effect sobre pinnedResults redesenha o mapa.
           if (fitBoundsAfter) this.fitToResults();
+          // Mobile mapa-primeiro: após pesquisar, o primeiro resultado
+          // já aparece no card sobreposto (tocar outro pino troca).
+          if (
+            this.pinsVisible() &&
+            this.isMobileViewport() &&
+            !this.selectedId() &&
+            this.displayedResults().length > 0
+          ) {
+            this.selectedId.set(this.displayedResults()[0].id);
+          }
           this.consumePendingResultsScroll();
         },
         error: (err: unknown) => {
@@ -720,7 +844,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.markersLayer.clearLayers();
     this.markerById.clear();
 
-    for (const lot of this.displayedResults()) {
+    for (const lot of this.pinnedResults()) {
       const marker = L.marker([lot.latitude, lot.longitude], {
         icon: this.pinIcon(lot),
         title: lot.name,
@@ -752,7 +876,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   /** Atualiza o destaque dos pinos sem recriar marcadores (não fecha o popup aberto). */
   private updatePinSelection(): void {
-    for (const lot of this.displayedResults()) {
+    for (const lot of this.pinnedResults()) {
       const pin = this.markerById
         .get(lot.id)
         ?.getElement()
@@ -891,10 +1015,15 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   private fitToResults(): void {
     if (!this.map) return;
-    const points: L.LatLngExpression[] = this.displayedResults().map((lot) => [lot.latitude, lot.longitude]);
+    // Enquadra só os pinos visíveis (teto/recorte) — mapa limpo não
+    // recentraliza sozinho no carregamento inicial.
+    const points: L.LatLngExpression[] = this.pinnedResults().map((lot) => [lot.latitude, lot.longitude]);
     const location = this.userLocation();
     if (location) points.push([location.latitude, location.longitude]);
     if (points.length === 0) return;
+    this.suppressAreaSearch = true;
+    if (this.suppressTimer) clearTimeout(this.suppressTimer);
+    this.suppressTimer = setTimeout(() => (this.suppressAreaSearch = false), 800);
     if (points.length === 1) {
       this.map.setView(points[0], 15);
       return;

@@ -1,9 +1,37 @@
 <main class="page public-page">
-  <div class="page-head">
-    <p class="eyebrow">Busca pública · perto de você</p>
-    <h1>{{ heading().title }}</h1>
-    <p class="muted">{{ heading().subtitle }}</p>
-  </div>
+  <section class="search-hero">
+    <div class="search-hero-text">
+      <p class="eyebrow">Veja como a cidade está agora</p>
+      <h1>{{ heading().title }}</h1>
+      <p class="muted">{{ heading().subtitle }}</p>
+    </div>
+    <!-- busca em destaque no hero + localização -->
+    <div class="filters-main hero-search">
+      <label class="field filter-search">
+        <span class="sr-only">Buscar</span>
+        <input
+          type="search"
+          placeholder="Buscar bares, cafés, quiosques, estacionamentos…"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="onSearchInput($event)"
+          (keydown.enter)="onSearchSubmit($event)" />
+      </label>
+      <button type="button" class="btn btn-secondary btn-location" [disabled]="locating()" (click)="useMyLocation()">
+        @if (locating()) {
+          <span class="spinner" aria-hidden="true"></span>
+          Localizando…
+        } @else {
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            <circle cx="12" cy="12" r="7" />
+          </svg>
+          Usar minha localização
+        }
+      </button>
+    </div>
+  </section>
 
   <div class="type-tabs" role="tablist" aria-label="Tipo de local" (keydown)="onTabKeydown($event)">
     <button
@@ -96,35 +124,67 @@
     </div>
   }
 
-  <section class="filters" aria-label="Filtros da busca">
-    <!-- Linha principal: busca em destaque + localização -->
-    <div class="filters-main">
-      <label class="field filter-search">
-        <span>Buscar</span>
-        <input
-          type="search"
-          placeholder="Nome, endereço ou bairro…"
-          autocomplete="off"
-          [value]="searchText()"
-          (input)="onSearchInput($event)"
-          (keydown.enter)="onSearchSubmit($event)" />
-      </label>
+  <p class="reference-hint muted small">{{ referenceLabel() }}</p>
+  @if (locationError()) {
+    <p class="alert alert-error" role="alert">{{ locationError() }}</p>
+  }
 
-      <button type="button" class="btn btn-secondary btn-location" [disabled]="locating()" (click)="useMyLocation()">
-        @if (locating()) {
-          <span class="spinner" aria-hidden="true"></span>
-          Localizando…
-        } @else {
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-            <circle cx="12" cy="12" r="7" />
-          </svg>
-          Usar minha localização
+  <div class="layout scroll-anchor" #resultsAnchor>
+    <section class="map-col" aria-label="Mapa de locais">
+      <div class="map-wrap">
+        <div #mapEl class="map" role="application" aria-label="Mapa com os locais encontrados"></div>
+        @if (showAreaSearch()) {
+          <button type="button" class="btn btn-primary btn-area-search" (click)="searchThisArea()">
+            Buscar nesta área
+          </button>
         }
-      </button>
-    </div>
+        @if (!pinsVisible() && hasLoaded()) {
+          <p class="map-hint">Pesquise, escolha um tipo ou use sua localização para ver os pinos no mapa.</p>
+        }
+        @if (selectedLot(); as lot) {
+          <article class="map-selected-card" aria-label="Local em destaque no mapa">
+            <button type="button" class="map-selected-close" aria-label="Fechar destaque" (click)="closeSelectedCard()">×</button>
+            <app-parking-photo class="map-selected-photo" [photoUrl]="lot.photoUrl" [name]="lot.name" />
+            <div class="map-selected-body">
+              <div class="map-selected-top">
+                <strong>{{ lot.name }}</strong>
+                <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" />
+              </div>
+              <p class="map-selected-meta">
+                {{ typeLabel(lot) }}
+                @if (lot.distanceKm !== null) { · {{ formatDistance(lot.distanceKm) }} }
+                @if (lot.averageRating !== null && lot.reviewCount > 0) { · ★ {{ lot.averageRating }} ({{ lot.reviewCount }}) }
+              </p>
+              @if (lot.openingStatusLabel) {
+                <p class="map-selected-open" [class.is-open]="lot.isOpenNow">{{ lot.openingStatusLabel }}</p>
+              }
+              <app-live-status-chip [status]="lot.liveStatus" [updatedAt]="lot.liveStatusUpdatedAt" />
+              <a class="btn btn-primary btn-map-details" [routerLink]="['/local', lot.id]">Ver detalhes</a>
+            </div>
+          </article>
+        }
+      </div>
+      @if (pinsCapped()) {
+        <p class="pins-capped muted small">Mostrando os primeiros {{ pinnedResults().length }} pinos de {{ displayedResults().length }} locais — refine a busca ou aproxime o mapa para ver os demais.</p>
+      }
+      <ul class="map-legend" aria-label="Legenda dos pinos do mapa">
+        @for (meta of placeTypes; track meta.type) {
+          <li>
+            <span class="legend-pin {{ meta.pinClass }}" aria-hidden="true"><span>{{ meta.pinLetter }}</span></span>
+            {{ meta.label }}
+          </li>
+        }
+      </ul>
+    </section>
 
+  <section class="filters" [class.is-open]="filtersOpen()" aria-label="Filtros da busca">
+    <button type="button" class="filters-toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+      Filtros
+      @if (activeFiltersCount() > 0) { <span class="filters-count">{{ activeFiltersCount() }}</span> }
+      <span class="filters-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="filters-body">
     <!-- Refinos: selects alinhados em grade -->
     <div class="filters-grid">
       <label class="field">
@@ -217,27 +277,8 @@
         aria-labelledby="amenities-filter-label"
       />
     </div>
+    </div>
   </section>
-
-  <p class="reference-hint muted small">{{ referenceLabel() }}</p>
-  @if (locationError()) {
-    <p class="alert alert-error" role="alert">{{ locationError() }}</p>
-  }
-
-  <div class="layout scroll-anchor" #resultsAnchor>
-    <section class="map-col" aria-label="Mapa de locais">
-      <div class="map-wrap">
-        <div #mapEl class="map" role="application" aria-label="Mapa com os locais encontrados"></div>
-      </div>
-      <ul class="map-legend" aria-label="Legenda dos pinos do mapa">
-        @for (meta of placeTypes; track meta.type) {
-          <li>
-            <span class="legend-pin {{ meta.pinClass }}" aria-hidden="true"><span>{{ meta.pinLetter }}</span></span>
-            {{ meta.label }}
-          </li>
-        }
-      </ul>
-    </section>
 
     <section class="results-col" aria-label="Resultados da busca">
       <div class="results-head">

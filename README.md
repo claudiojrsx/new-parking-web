@@ -104,6 +104,16 @@ npm run build    # gera dist/parking-frontend
   selecionado, com **legenda** discreta sob o mapa — e
   lista sincronizada: clicar no card centraliza o mapa e abre o popup
   (adaptado ao tipo); clicar no pino destaca o card.
+  **Pinos sob demanda** (performance): o mapa começa limpo e os pinos só
+  aparecem depois que a pessoa pesquisa, aplica filtro/aba, usa a
+  localização ou toca em **Buscar nesta área** (botão que surge ao mover/
+  dar zoom no mapa e recorta os pinos à vista atual); teto de **60 pinos**
+  renderizados, com aviso honesto quando há mais locais na lista. Limpar
+  filtros volta ao mapa limpo. No **celular (≤860px)** a busca é
+  mapa-primeiro: mapa alto (58dvh) logo após busca/abas e **card do local
+  sobreposto** na parte de baixo do mapa ao tocar num pino (o primeiro
+  resultado já entra em destaque após pesquisar), com foto, aberto agora,
+  distância, movimento, favorito e Ver detalhes; a lista rola abaixo.
 - Filtros ligados à API pública: busca por texto (nome/endereço/bairro), bairro, raio
   (Todos/1/2/5/10 km), **ordenação** (mais perto, menor/maior preço —
   primeira hora no estacionamento, **faixa de preço $–$$$$** em
@@ -2368,3 +2378,20 @@ Pro cadastra chave Pix e liga o modo opcional → monta um grupo
 obrigatório num item → cliente pede montando adicionais, paga o QR
 no banco, toca "já paguei" → dono confirma na fila e imprime o
 cupom → outro pedido dividido em 2, cada parte paga e confirmada.
+
+## Layout da busca (30/12/2026)
+
+Busca pública reorganizada inspirada na referência do Claudio, sem
+mudar identidade (azul-petróleo + champanhe, escala e temas claro/
+escuro por tokens): hero enxuto com "O que você procura perto de
+você?" + tagline e campo de busca em destaque; abas de tipos em
+pílulas; no desktop (≥1100px) três colunas — mapa fixo (sticky) à
+esquerda, coluna de filtros no meio (também sticky, com rolagem
+própria) e grade de cards em 2 colunas à direita. Tablet/celular
+empilha hero, busca, abas, mapa, filtros recolhíveis (botão
+"Filtros" com contagem de ativos) e cards (2 colunas no tablet,
+1 no celular). Cards com foto maior (16/10), selo do tipo e
+favorito sobre a foto. Detalhe do local com capa mais imersiva
+(16/8 no desktop, 4/3 no celular) e página um pouco mais larga.
+Rolagem automática, roda budista, toast e sincronia pino↔card
+preservados. Sem migration (só front).

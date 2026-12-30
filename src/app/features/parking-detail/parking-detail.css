@@ -1,7 +1,7 @@
 /* Página pública compartilhável do local — mesmo tema claro. */
 
 .detail-page {
-  max-width: 880px;
+  max-width: 980px;
 }
 
 .back {
@@ -46,7 +46,13 @@
 }
 
 .detail-photo {
-  aspect-ratio: 16 / 7;
+  aspect-ratio: 16 / 8;
+}
+
+@media (max-width: 640px) {
+  .detail-photo {
+    aspect-ratio: 4 / 3;
+  }
 }
 
 .detail-body {
