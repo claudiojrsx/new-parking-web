@@ -465,3 +465,98 @@
     display: none;
   }
 }
+
+/* ---------- loading da busca: roda do dharma ----------
+   Pílula flutuante discreta enquanto a busca pública roda após ação
+   da pessoa (Enter, filtro, localização). Some quando os resultados
+   chegam, junto da rolagem automática. Não bloqueia a tela. */
+.search-loading {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.55rem 1rem 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 0.92rem;
+  font-weight: 600;
+  pointer-events: none;
+  animation: search-loading-in 0.25s ease 0.15s both;
+}
+
+@keyframes search-loading-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.dharma-wheel {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  animation: dharma-spin 2.4s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+.dharma-wheel .wheel-rim {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+}
+
+.dharma-wheel .wheel-inner {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+
+.dharma-wheel .wheel-spokes line {
+  stroke: var(--primary);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.dharma-wheel .wheel-hub {
+  fill: var(--accent);
+  stroke: var(--primary);
+  stroke-width: 1.6;
+}
+
+@keyframes dharma-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-loading {
+    animation: none;
+  }
+
+  .dharma-wheel {
+    animation: dharma-pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes dharma-pulse {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
