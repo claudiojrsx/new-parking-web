@@ -16,8 +16,10 @@
  * Divisão de recursos:
  * - Essencial (grátis): local publicado e o básico.
  * - Plus: cupons, agenda de eventos e reservas.
- * - Pro: tudo do Plus + pontos/recompensa, câmeras, métricas e
- *   avisos push de divulgação para quem favoritou o local.
+ * - Pro: tudo do Plus + pontos/recompensa, câmeras, métricas,
+ *   avisos push de divulgação para quem favoritou o local e a
+ *   agenda de verdade do estúdio de beleza (profissionais, horários
+ *   livres e confirmação automática).
  * - Multi: o Pro valendo para vários locais da mesma conta
  *   (até MULTI_PLACE_LIMIT; acima disso, falar com a equipe).
  */
@@ -33,7 +35,8 @@ export type PlanFeatureKey =
   | 'points'
   | 'cameras'
   | 'metrics'
-  | 'pushMarketing';
+  | 'pushMarketing'
+  | 'studioBooking';
 
 /** Espelho do `planFeatures` do perfil: true = o plano atual libera. */
 export interface PlanFeatures {
@@ -44,6 +47,8 @@ export interface PlanFeatures {
   cameras: boolean;
   metrics: boolean;
   pushMarketing: boolean;
+  /** Agenda de estúdio (profissionais + horários livres); ausente em API antiga. */
+  studioBooking?: boolean;
 }
 
 /**
@@ -129,6 +134,7 @@ export const PLAN_CARDS: PlanCard[] = [
       'Câmeras ao vivo do local',
       'Métricas: visitas, cliques e conversão',
       'Avisos push para quem favoritou seu local',
+      'Agenda do estúdio: profissionais, horários livres e confirmação automática',
     ],
   },
   {
@@ -174,6 +180,7 @@ export const PLAN_FEATURES: PlanFeatureRow[] = [
   { label: 'Câmeras ao vivo do local', essential: false, plus: false, pro: true, multi: true },
   { label: 'Métricas do local (visitas e cliques)', essential: false, plus: false, pro: true, multi: true },
   { label: 'Avisos push para quem favoritou o local', essential: false, plus: false, pro: true, multi: true },
+  { label: 'Agenda do estúdio (profissionais, horários livres e confirmação automática)', essential: false, plus: false, pro: true, multi: true },
   {
     label: 'Locais cobertos',
     essential: 'grátis por local',
@@ -193,7 +200,7 @@ export const PLAN_FAQS: { question: string; answer: string }[] = [
   {
     question: 'Preciso pagar para meu local aparecer?',
     answer:
-      'Não. No plano Essencial, gratuito, seu local entra no mapa e na busca com foto, horário, cardápio ou serviços e avaliações. Os planos pagos são opcionais: o Plus libera cupons, agenda e reservas; o Pro soma pontos, câmeras, métricas e avisos push.',
+      'Não. No plano Essencial, gratuito, seu local entra no mapa e na busca com foto, horário, cardápio ou serviços e avaliações. Os planos pagos são opcionais: o Plus libera cupons, agenda e reservas; o Pro soma pontos, câmeras, métricas, avisos push e a agenda do estúdio (profissionais, horários livres e confirmação automática).',
   },
   {
     question: 'Como assino o Plus, o Pro ou o Multi?',
@@ -242,6 +249,7 @@ export function featuresForPlan(plan: PlanId): PlanFeatures {
     cameras: proUp,
     metrics: proUp,
     pushMarketing: proUp,
+    studioBooking: proUp,
   };
 }
 
@@ -267,6 +275,7 @@ export function resolvePlanFeatures(
         cameras: false,
         metrics: false,
         pushMarketing: false,
+        studioBooking: false,
       };
   if (!planFeatures) return base;
   const resolved = { ...base };
@@ -285,6 +294,7 @@ export const PLAN_FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanId> = {
   cameras: 'pro',
   metrics: 'pro',
   pushMarketing: 'pro',
+  studioBooking: 'pro',
 };
 
 /** Título e explicação de cada recurso, para o cadeado das telas. */
@@ -316,6 +326,10 @@ export const PLAN_FEATURE_INFO: Record<PlanFeatureKey, { label: string; blurb: s
   pushMarketing: {
     label: 'Avisos push para clientes',
     blurb: 'Avise no celular de quem favoritou seu local quando sair cupom ou evento novo.',
+  },
+  studioBooking: {
+    label: 'Agenda do estúdio',
+    blurb: 'Profissionais com jornada própria, horários livres calculados na hora e confirmação automática ou manual para o cliente agendar sozinho.',
   },
 };
 

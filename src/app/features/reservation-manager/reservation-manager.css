@@ -45,3 +45,4 @@
 .dialog-box { margin-top: 0.85rem; padding: 0.9rem 0.95rem; border: 1px solid var(--danger-border); border-radius: var(--radius-sm); background: var(--danger-soft); }
 .dialog-text { margin: 0 0 0.7rem; font-weight: 600; }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+.reservation-service{margin:.45rem 0 0;font-weight:700;color:var(--primary);overflow-wrap:anywhere}

@@ -41,3 +41,4 @@
   background: var(--danger-soft);
 }
 .confirm-bar span { flex: 1; min-width: 200px; font-weight: 600; }
+.reservation-service{margin:.45rem 0 0;font-weight:700;color:var(--primary);overflow-wrap:anywhere}

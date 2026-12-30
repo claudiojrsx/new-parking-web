@@ -88,7 +88,12 @@
       @if (soldOutCount() > 0) {
         <span class="summary-sold-out"><strong>{{ soldOutCount() }}</strong> esgotado{{ soldOutCount() === 1 ? '' : 's' }}</span>
       }
-      <span class="muted small summary-hint">Preço vazio ou 0 aparece como “Consultar” para o visitante.</span>
+      <span class="muted small summary-hint">
+        Preço vazio ou 0 aparece como “Consultar” para o visitante.
+        @if (isStudio()) {
+          A duração de cada serviço é o tempo que ele ocupa na agenda.
+        }
+      </span>
     </section>
 
     @if (formOpen()) {
@@ -157,6 +162,24 @@
                 </small>
               </label>
             </div>
+
+            @if (isStudio()) {
+              <label class="field duration-field">
+                <span>Duração do serviço (minutos) *</span>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="5"
+                  max="480"
+                  step="5"
+                  placeholder="Ex.: 45"
+                  [ngModel]="formDuration()"
+                  (ngModelChange)="formDuration.set($event)"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+                <small class="muted">De 5 a 480 minutos. É esse tempo que o serviço ocupa na agenda.</small>
+              </label>
+            }
 
             <label class="field">
               <span>Descrição</span>
@@ -355,7 +378,12 @@
                     <div class="item-body">
                       <p class="item-top">
                         <span class="item-name">{{ item.name }}</span>
-                        <span class="item-price">{{ priceLabel(item) }}</span>
+                        <span class="item-price">
+                          {{ priceLabel(item) }}
+                          @if (isStudio()) {
+                            <span class="item-duration">{{ durationLabel(item) }}</span>
+                          }
+                        </span>
                       </p>
                       @if (item.description) {
                         <p class="item-desc muted">{{ item.description }}</p>

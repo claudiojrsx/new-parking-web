@@ -134,6 +134,14 @@
       </div>
     </section>
 
+    @if (lot.type === 'beautyStudio') {
+      <app-studio-agenda-manager
+        [lot]="lot"
+        [reservations]="items()"
+        (changed)="onStudioChanged()"
+        (settingsSaved)="onStudioSettingsSaved($event)" />
+    }
+
     @if (listError()) {
       <p class="alert alert-error" role="alert">{{ listError() }}</p>
     }
@@ -232,6 +240,10 @@
         <span>{{ durationLabel(reservation) }}</span>
         <span>{{ partyLabel(reservation) }}</span>
       </p>
+
+      @if (serviceLine(reservation); as serviceLine) {
+        <p class="reservation-service">{{ serviceLine }}</p>
+      }
 
       <p class="reservation-contact muted">
         @if (reservation.visitorEmail) {

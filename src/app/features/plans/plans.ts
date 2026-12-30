@@ -17,7 +17,7 @@ import {
  * Planos e preços (/planos), pública: faixa do visitante (grátis
  * para sempre) + os 4 planos do dono — Essencial grátis, Plus
  * (cupons/agenda/reservas), Pro em destaque (tudo do Plus + pontos,
- * câmeras, métricas e push) e Multi (Pro em até MULTI_PLACE_LIMIT
+ * câmeras, métricas, push e agenda do estúdio) e Multi (Pro em até MULTI_PLACE_LIMIT
  * locais da conta). Preço/contato/textos em plans.config.ts.
  *
  * Sem pagamento online: o CTA de cada plano pago chama a equipe no

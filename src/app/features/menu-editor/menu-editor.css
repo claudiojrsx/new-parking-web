@@ -223,3 +223,7 @@
   .head-actions, .head-actions .btn { flex: 1 1 auto; }
   .category-actions .btn { flex: 1 1 auto; }
 }
+
+.duration-field small{display:block;margin-top:.35rem}
+.item-duration{display:block;font-size:.8rem;font-weight:700;color:var(--muted);text-align:right}
+.duration-field{max-width:300px}

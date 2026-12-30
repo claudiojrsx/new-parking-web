@@ -40,6 +40,7 @@ import { CameraSection } from './camera-section';
 import { CouponSection } from './coupon-section';
 import { EventSection } from './event-section';
 import { ReservationSection } from './reservation-section';
+import { StudioBookingSection } from './studio-booking-section';
 import { WeatherSection } from './weather-section';
 import { knownPrices, spotsState } from '../../shared/parking-info';
 
@@ -54,7 +55,7 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
  */
 @Component({
   selector: 'app-parking-detail',
-  imports: [RouterLink, PhotoCarousel, OpeningBadge, AmenityChips, RatingStars, ReviewsSection, FavoriteButton, PlaceTypeBadge, LiveStatusChip, PlaceTags, MenuSection, CameraSection, CouponSection, EventSection, ReservationSection, VerifiedBadge, WeatherSection],
+  imports: [RouterLink, PhotoCarousel, OpeningBadge, AmenityChips, RatingStars, ReviewsSection, FavoriteButton, PlaceTypeBadge, LiveStatusChip, PlaceTags, MenuSection, CameraSection, CouponSection, EventSection, ReservationSection, StudioBookingSection, VerifiedBadge, WeatherSection],
   templateUrl: './parking-detail.html',
   styleUrl: './parking-detail.css',
 })

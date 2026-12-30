@@ -166,7 +166,15 @@
           <app-weather-section [lotId]="lot.id" />
         }
 
-        @if (lot.reservationsEnabled && lot.isVerified !== false) {
+        @if (lot.type === 'beautyStudio' && lot.isVerified !== false) {
+          <!-- Agenda de verdade do estúdio; sem agenda ligada, a própria
+               seção degrada para a reserva genérica (genericEnabled). -->
+          <app-studio-booking-section
+            [lotId]="lot.id"
+            [placeType]="lot.type"
+            [placeName]="lot.name"
+            [genericEnabled]="!!lot.reservationsEnabled" />
+        } @else if (lot.reservationsEnabled && lot.isVerified !== false) {
           <app-reservation-section
             [lotId]="lot.id"
             [placeType]="lot.type"

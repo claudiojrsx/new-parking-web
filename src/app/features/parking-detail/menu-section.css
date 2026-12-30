@@ -242,3 +242,4 @@
   gap: 0.7rem;
   margin: 0.4rem 0 0.2rem;
 }
+.menu-badge.is-duration{background:var(--primary-soft);border:1px solid #d7e3eb;color:var(--primary);text-transform:none;letter-spacing:0}

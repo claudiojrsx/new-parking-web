@@ -1,0 +1,527 @@
+<section class="studio-agenda" aria-labelledby="agenda-estudio-titulo">
+  <h2 id="agenda-estudio-titulo">Agenda do estúdio</h2>
+  <p class="muted studio-intro">
+    Com a agenda ligada, o cliente escolhe serviço, profissional e um horário
+    livre na página do local — a grade já desconta jornada, bloqueios e
+    atendimentos marcados. Desligada, volta o pedido de horário genérico.
+  </p>
+
+  @if (studioLocked()) {
+    <app-plan-lock
+      feature="studioBooking"
+      note="Os profissionais, bloqueios e agendamentos que já existem continuam visíveis aqui embaixo; ligar a agenda e cadastrar de novo é que pede o upgrade." />
+  }
+
+  <!-- configuração -->
+  <div class="agenda-card" aria-labelledby="agenda-config-titulo">
+    <h3 id="agenda-config-titulo">Como a agenda funciona</h3>
+
+    @if (settingsFeedback()) {
+      <p class="alert alert-success" role="status">{{ settingsFeedback() }}</p>
+    }
+    @if (settingsError()) {
+      <p class="alert alert-error" role="alert">{{ settingsError() }}</p>
+    }
+
+    <div class="settings-grid">
+      <div class="field">
+        <span>Agenda online</span>
+        <div class="toggle-row" role="group" aria-label="Agenda online ligada ou desligada">
+          <button type="button" class="toggle-chip" [class.is-on]="studioEnabled()"
+            [attr.aria-pressed]="studioEnabled()" [disabled]="studioLocked()"
+            (click)="studioEnabled.set(true)">Ligada</button>
+          <button type="button" class="toggle-chip" [class.is-on]="!studioEnabled()"
+            [attr.aria-pressed]="!studioEnabled()" [disabled]="studioLocked()"
+            (click)="studioEnabled.set(false)">Desligada</button>
+        </div>
+        <small class="muted field-hint">Ligar também liga os pedidos de reserva do local.</small>
+      </div>
+
+      <div class="field">
+        <span>Confirmação</span>
+        <div class="toggle-row" role="group" aria-label="Confirmação automática ou manual">
+          <button type="button" class="toggle-chip" [class.is-on]="studioAutoConfirm()"
+            [attr.aria-pressed]="studioAutoConfirm()" [disabled]="studioLocked()"
+            (click)="studioAutoConfirm.set(true)">Automática</button>
+          <button type="button" class="toggle-chip" [class.is-on]="!studioAutoConfirm()"
+            [attr.aria-pressed]="!studioAutoConfirm()" [disabled]="studioLocked()"
+            (click)="studioAutoConfirm.set(false)">Manual</button>
+        </div>
+        <small class="muted field-hint">
+          Automática: o cliente já sai com o horário confirmado. Manual: você
+          confirma ou recusa cada pedido aqui embaixo.
+        </small>
+      </div>
+
+      <label class="field">
+        <span>Passo da grade (minutos)</span>
+        <input type="number" inputmode="numeric" min="5" max="240" step="5"
+          [ngModel]="slotStepMinutes()" (ngModelChange)="slotStepMinutes.set($event)"
+          [ngModelOptions]="{ standalone: true }" [disabled]="studioLocked()" />
+        <small class="muted field-hint">De quanto em quanto tempo um horário pode começar (ex.: 30).</small>
+      </label>
+
+      <label class="field">
+        <span>Antecedência mínima (minutos)</span>
+        <input type="number" inputmode="numeric" min="0" max="10080" step="15"
+          [ngModel]="minLeadMinutes()" (ngModelChange)="minLeadMinutes.set($event)"
+          [ngModelOptions]="{ standalone: true }" [disabled]="studioLocked()" />
+        <small class="muted field-hint">Tempo mínimo antes do horário para o cliente agendar (ex.: 60 = 1 hora).</small>
+      </label>
+    </div>
+
+    <button type="button" class="btn btn-primary agenda-save"
+      [disabled]="settingsSaving() || studioLocked()" (click)="saveSettings()">
+      @if (settingsSaving()) {
+        <span class="spinner" aria-hidden="true"></span> Salvando…
+      } @else {
+        Salvar agenda
+      }
+    </button>
+  </div>
+
+  @if (dataError()) {
+    <p class="alert alert-error" role="alert">
+      {{ dataError() }}
+      <button type="button" class="btn btn-ghost" (click)="retry()">Tentar de novo</button>
+    </p>
+  }
+
+  <!-- profissionais -->
+  <div class="agenda-card" aria-labelledby="profissionais-titulo">
+    <div class="card-head">
+      <h3 id="profissionais-titulo">Profissionais</h3>
+      @if (!professionalFormOpen()) {
+        <button type="button" class="btn btn-secondary" [disabled]="studioLocked()"
+          (click)="openNewProfessional()">Adicionar profissional</button>
+      }
+    </div>
+
+    @if (professionalFormOpen()) {
+      <div class="inline-form" aria-label="Formulário do profissional">
+        <h4>{{ editingProfessionalId() ? 'Editar profissional' : 'Novo profissional' }}</h4>
+        @if (formError()) {
+          <p class="alert alert-error" role="alert">{{ formError() }}</p>
+        }
+        <div class="form-grid">
+          <label class="field">
+            <span>Nome *</span>
+            <input type="text" maxlength="120" placeholder="Ex.: Ana Paula"
+              [ngModel]="formName()" (ngModelChange)="formName.set($event)"
+              [ngModelOptions]="{ standalone: true }" />
+          </label>
+          <div class="field">
+            <span>Na agenda</span>
+            <div class="toggle-row" role="group" aria-label="Profissional ativo ou pausado">
+              <button type="button" class="toggle-chip" [class.is-on]="formActive()"
+                [attr.aria-pressed]="formActive()" (click)="formActive.set(true)">Ativo</button>
+              <button type="button" class="toggle-chip" [class.is-on]="!formActive()"
+                [attr.aria-pressed]="!formActive()" (click)="formActive.set(false)">Pausado</button>
+            </div>
+            <small class="muted field-hint">Pausado some da grade, sem perder o cadastro.</small>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Serviços que atende</span>
+          <div class="toggle-row" role="group" aria-label="Atende todos os serviços ou só alguns">
+            <button type="button" class="toggle-chip" [class.is-on]="formAllServices()"
+              [attr.aria-pressed]="formAllServices()" (click)="formAllServices.set(true)">
+              Todos os serviços
+            </button>
+            <button type="button" class="toggle-chip" [class.is-on]="!formAllServices()"
+              [attr.aria-pressed]="!formAllServices()" (click)="formAllServices.set(false)">
+              Só alguns
+            </button>
+          </div>
+          @if (!formAllServices()) {
+            @if (services().length === 0) {
+              <p class="muted small">
+                Nenhum serviço cadastrado ainda — cadastre em Serviços e volte aqui.
+              </p>
+            } @else {
+              <div class="service-checks">
+                @for (service of services(); track service.id) {
+                  <label class="service-check">
+                    <input type="checkbox"
+                      [checked]="formServiceIds().has(service.id)"
+                      (change)="toggleFormService(service.id)" />
+                    <span>{{ service.name }} <span class="muted">· {{ service.durationMinutes }} min</span></span>
+                  </label>
+                }
+              </div>
+            }
+          }
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" [disabled]="formSaving()"
+            (click)="closeProfessionalForm()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="formSaving() || studioLocked()"
+            (click)="saveProfessional()">
+            @if (formSaving()) {
+              <span class="spinner" aria-hidden="true"></span> Salvando…
+            } @else {
+              {{ editingProfessionalId() ? 'Salvar profissional' : 'Adicionar à equipe' }}
+            }
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (dataLoading()) {
+      <div class="skeleton skeleton-agenda" aria-label="Carregando profissionais" aria-busy="true"></div>
+    } @else if (sortedProfessionals().length === 0) {
+      <p class="empty-note muted">
+        Nenhum profissional ainda. Adicione quem atende no estúdio — sem
+        profissional, a agenda não mostra horários para o cliente.
+      </p>
+    } @else {
+      <ul class="professional-list">
+        @for (professional of sortedProfessionals(); track professional.id) {
+          <li class="professional-card" [class.is-inactive]="!professional.isActive">
+            <div class="professional-main">
+              <app-professional-avatar class="professional-avatar"
+                [photoUrl]="professional.photoUrl" [name]="professional.name" />
+              <div class="professional-text">
+                <p class="professional-name">
+                  {{ professional.name }}
+                  @if (!professional.isActive) {
+                    <span class="status-badge">Pausado</span>
+                  }
+                </p>
+                <p class="muted small">{{ professionalServicesLabel(professional) }}</p>
+                <p class="muted small">{{ hoursSummary(professional) }}</p>
+              </div>
+            </div>
+            <div class="professional-actions">
+              <button type="button" class="btn btn-ghost btn-small" [disabled]="studioLocked()"
+                (click)="openEditProfessional(professional)">Editar</button>
+              <button type="button" class="btn btn-ghost btn-small" [disabled]="studioLocked()"
+                (click)="hoursForId() === professional.id ? closeHours() : openHours(professional)">
+                Jornada
+              </button>
+              <button type="button" class="btn btn-ghost btn-small btn-danger-text"
+                [disabled]="studioLocked() || isBusy(professional.id)"
+                (click)="askDeleteProfessional(professional.id)">Remover</button>
+            </div>
+
+            @if (confirmDeleteProfessionalId() === professional.id) {
+              <div class="confirm-bar" role="alert">
+                <span>Remover “{{ professional.name }}” da equipe? Agendamentos já marcados continuam na agenda.</span>
+                <button type="button" class="btn btn-danger" [disabled]="isBusy(professional.id)"
+                  (click)="deleteProfessional(professional)">
+                  {{ isBusy(professional.id) ? 'Removendo…' : 'Sim, remover' }}
+                </button>
+                <button type="button" class="btn btn-ghost"
+                  (click)="confirmDeleteProfessionalId.set(null)">Cancelar</button>
+              </div>
+            }
+
+            @if (hoursForId() === professional.id) {
+              <div class="inline-form hours-form" [attr.aria-label]="'Jornada de ' + professional.name">
+                <h4>Jornada de {{ professional.name }}</h4>
+                @if (hoursError()) {
+                  <p class="alert alert-error" role="alert">{{ hoursError() }}</p>
+                }
+                <div class="toggle-row" role="group" aria-label="Usar horário do local ou jornada própria">
+                  <button type="button" class="toggle-chip" [class.is-on]="hoursUsePlace()"
+                    [attr.aria-pressed]="hoursUsePlace()" (click)="hoursUsePlace.set(true)">
+                    Usar horário do local
+                  </button>
+                  <button type="button" class="toggle-chip" [class.is-on]="!hoursUsePlace()"
+                    [attr.aria-pressed]="!hoursUsePlace()" (click)="hoursUsePlace.set(false)">
+                    Jornada própria
+                  </button>
+                </div>
+                @if (hoursUsePlace()) {
+                  <p class="muted small">
+                    Vale o horário de funcionamento do local. Se o local não tiver
+                    horário cadastrado, a grade não mostra horários deste profissional.
+                  </p>
+                } @else {
+                  <div class="hours-days">
+                    @for (day of hoursDays(); track day.dayOfWeek) {
+                      <div class="hours-day">
+                        <span class="hours-day-name">{{ day.dayName }}</span>
+                        <label class="hours-mode">
+                          <span class="sr-only">Situação de {{ day.dayName }}</span>
+                          <select [ngModel]="day.mode"
+                            (ngModelChange)="setDayMode(day.dayOfWeek, $event)"
+                            [ngModelOptions]="{ standalone: true }">
+                            <option value="open">Trabalha</option>
+                            <option value="closed">Folga</option>
+                            <option value="24h">24 horas</option>
+                          </select>
+                        </label>
+                        @if (day.mode === 'open') {
+                          <label class="hours-time">
+                            <span class="sr-only">Abre {{ day.dayName }}</span>
+                            <input type="time" [ngModel]="day.opensAt"
+                              (ngModelChange)="setDayTime(day.dayOfWeek, 'opensAt', $event)"
+                              [ngModelOptions]="{ standalone: true }" />
+                          </label>
+                          <span aria-hidden="true">–</span>
+                          <label class="hours-time">
+                            <span class="sr-only">Fecha {{ day.dayName }}</span>
+                            <input type="time" [ngModel]="day.closesAt"
+                              (ngModelChange)="setDayTime(day.dayOfWeek, 'closesAt', $event)"
+                              [ngModelOptions]="{ standalone: true }" />
+                          </label>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+                <div class="form-actions">
+                  <button type="button" class="btn btn-ghost" [disabled]="hoursSaving()"
+                    (click)="closeHours()">Cancelar</button>
+                  <button type="button" class="btn btn-primary" [disabled]="hoursSaving() || studioLocked()"
+                    (click)="saveHours(professional)">
+                    @if (hoursSaving()) {
+                      <span class="spinner" aria-hidden="true"></span> Salvando…
+                    } @else {
+                      Salvar jornada
+                    }
+                  </button>
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <!-- bloqueios -->
+  <div class="agenda-card" aria-labelledby="bloqueios-titulo">
+    <h3 id="bloqueios-titulo">Bloqueios</h3>
+    <p class="muted card-intro">
+      Folga, feriado ou compromisso: o período bloqueado sai da grade —
+      de um profissional ou do local todo.
+    </p>
+
+    @if (blockError()) {
+      <p class="alert alert-error" role="alert">{{ blockError() }}</p>
+    }
+
+    <div class="form-grid block-grid">
+      <label class="field">
+        <span>Quem</span>
+        <select [ngModel]="blockProfessionalId()" (ngModelChange)="blockProfessionalId.set($event)"
+          [ngModelOptions]="{ standalone: true }" [disabled]="studioLocked()">
+          <option value="">Local todo</option>
+          @for (professional of sortedProfessionals(); track professional.id) {
+            <option [value]="professional.id">{{ professional.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Começa *</span>
+        <input type="datetime-local" [ngModel]="blockStartsAt()"
+          (ngModelChange)="blockStartsAt.set($event)" [ngModelOptions]="{ standalone: true }"
+          [disabled]="studioLocked()" />
+      </label>
+      <label class="field">
+        <span>Termina *</span>
+        <input type="datetime-local" [ngModel]="blockEndsAt()"
+          (ngModelChange)="blockEndsAt.set($event)" [ngModelOptions]="{ standalone: true }"
+          [disabled]="studioLocked()" />
+      </label>
+      <label class="field">
+        <span>Motivo (opcional)</span>
+        <input type="text" maxlength="200" placeholder="Ex.: folga, feriado, curso"
+          [ngModel]="blockReason()" (ngModelChange)="blockReason.set($event)"
+          [ngModelOptions]="{ standalone: true }" [disabled]="studioLocked()" />
+      </label>
+    </div>
+    <button type="button" class="btn btn-secondary agenda-save"
+      [disabled]="blockSaving() || studioLocked()" (click)="createBlock()">
+      @if (blockSaving()) {
+        <span class="spinner" aria-hidden="true"></span> Criando…
+      } @else {
+        Criar bloqueio
+      }
+    </button>
+
+    @if (sortedBlocks().length === 0) {
+      <p class="empty-note muted">Nenhum bloqueio cadastrado.</p>
+    } @else {
+      <ul class="block-list">
+        @for (block of sortedBlocks(); track block.id) {
+          <li class="block-card">
+            <div class="block-text">
+              <p class="block-who">{{ block.professionalName ?? 'Local todo' }}</p>
+              <p class="muted small">{{ blockWhenLabel(block) }}</p>
+              @if (block.reason) {
+                <p class="muted small">“{{ block.reason }}”</p>
+              }
+            </div>
+            @if (confirmDeleteBlockId() === block.id) {
+              <span class="confirm-inline" role="alert">
+                Remover?
+                <button type="button" class="btn btn-danger btn-small" [disabled]="isBusy(block.id)"
+                  (click)="deleteBlock(block)">{{ isBusy(block.id) ? 'Removendo…' : 'Sim' }}</button>
+                <button type="button" class="btn btn-ghost btn-small"
+                  (click)="confirmDeleteBlockId.set(null)">Voltar</button>
+              </span>
+            } @else {
+              <button type="button" class="btn btn-ghost btn-small btn-danger-text"
+                [disabled]="studioLocked() || isBusy(block.id)"
+                (click)="askDeleteBlock(block.id)">Remover</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <!-- agenda do dia/semana -->
+  <div class="agenda-card" aria-labelledby="agenda-dia-titulo">
+    <div class="card-head">
+      <h3 id="agenda-dia-titulo">Atendimentos</h3>
+      <div class="toggle-row" role="group" aria-label="Ver agenda do dia ou da semana">
+        <button type="button" class="toggle-chip" [class.is-on]="agendaView() === 'day'"
+          [attr.aria-pressed]="agendaView() === 'day'" (click)="setAgendaView('day')">Dia</button>
+        <button type="button" class="toggle-chip" [class.is-on]="agendaView() === 'week'"
+          [attr.aria-pressed]="agendaView() === 'week'" (click)="setAgendaView('week')">Semana</button>
+      </div>
+    </div>
+
+    <div class="agenda-nav">
+      <button type="button" class="btn btn-ghost btn-small" (click)="shiftAgenda(-1)"
+        [attr.aria-label]="agendaView() === 'week' ? 'Semana anterior' : 'Dia anterior'">‹ Anterior</button>
+      <label class="field agenda-date">
+        <span class="sr-only">Dia da agenda</span>
+        <input type="date" [ngModel]="agendaDate()" (ngModelChange)="onAgendaDateChange($event)"
+          [ngModelOptions]="{ standalone: true }" />
+      </label>
+      <button type="button" class="btn btn-ghost btn-small" (click)="goToday()">Hoje</button>
+      <button type="button" class="btn btn-ghost btn-small" (click)="shiftAgenda(1)"
+        [attr.aria-label]="agendaView() === 'week' ? 'Próxima semana' : 'Próximo dia'">Próximo ›</button>
+      @if (agendaLoading()) {
+        <span class="muted small" role="status"><span class="spinner" aria-hidden="true"></span> Atualizando…</span>
+      }
+    </div>
+
+    @for (day of agendaDays(); track day.date) {
+      <div class="agenda-day">
+        <h4>{{ day.label }} <span class="muted small">· {{ day.total }} {{ day.total === 1 ? 'atendimento' : 'atendimentos' }}</span></h4>
+        @if (day.groups.length === 0) {
+          <p class="empty-note muted">Nenhum atendimento neste dia.</p>
+        } @else {
+          @for (group of day.groups; track group.key) {
+            <div class="agenda-group">
+              <h5>{{ group.professionalName }}</h5>
+              <ul class="agenda-list">
+                @for (reservation of group.items; track reservation.id) {
+                  <li class="agenda-item">
+                    <div class="agenda-item-main">
+                      <p class="agenda-item-title">
+                        {{ reservation.visitorName }}
+                        <span class="status-badge" [class]="'status-badge ' + statusClass(reservation)">
+                          {{ statusLabel(reservation) }}
+                        </span>
+                      </p>
+                      <p class="muted small">{{ serviceLabel(reservation) }} · {{ whenLabel(reservation) }}</p>
+                      @if (reservation.phone) {
+                        <p class="muted small">{{ reservation.phone }}</p>
+                      }
+                      @if (reservation.note) {
+                        <p class="muted small">“{{ reservation.note }}”</p>
+                      }
+                    </div>
+                    @if (canCancel(reservation) || canReschedule(reservation)) {
+                      <div class="agenda-item-actions">
+                        @if (canReschedule(reservation)) {
+                          <button type="button" class="btn btn-ghost btn-small"
+                            (click)="openReschedule(reservation)">Reagendar</button>
+                        }
+                        @if (canCancel(reservation)) {
+                          <button type="button" class="btn btn-ghost btn-small btn-danger-text"
+                            (click)="openCancel(reservation)">Cancelar</button>
+                        }
+                      </div>
+                    }
+
+                    @if (cancelFor()?.id === reservation.id) {
+                      <div class="inline-form dialog-form" role="alert">
+                        <p class="dialog-text">
+                          Cancelar o atendimento de {{ reservation.visitorName }}?
+                          O cliente é avisado na hora.
+                        </p>
+                        <label class="field">
+                          <span>Motivo (opcional)</span>
+                          <textarea rows="2" maxlength="500"
+                            placeholder="Ex.: imprevisto da profissional; reagende por aqui"
+                            [ngModel]="cancelReason()" (ngModelChange)="cancelReason.set($event)"
+                            [ngModelOptions]="{ standalone: true }"></textarea>
+                        </label>
+                        @if (cancelError()) {
+                          <p class="alert alert-error" role="alert">{{ cancelError() }}</p>
+                        }
+                        <div class="form-actions">
+                          <button type="button" class="btn btn-ghost" [disabled]="cancelSaving()"
+                            (click)="closeCancel()">Voltar</button>
+                          <button type="button" class="btn btn-danger" [disabled]="cancelSaving()"
+                            (click)="submitCancel()">
+                            {{ cancelSaving() ? 'Cancelando…' : 'Sim, cancelar' }}
+                          </button>
+                        </div>
+                      </div>
+                    }
+
+                    @if (rescheduleFor()?.id === reservation.id) {
+                      <div class="inline-form dialog-form" aria-label="Reagendar atendimento">
+                        <p class="dialog-text">
+                          Reagendar {{ serviceLabel(reservation) }} de {{ reservation.visitorName }}:
+                          escolha o novo dia e um horário livre da grade.
+                        </p>
+                        <label class="field reschedule-date">
+                          <span>Novo dia</span>
+                          <input type="date" [ngModel]="rescheduleDate()"
+                            (ngModelChange)="onRescheduleDateChange($event)"
+                            [ngModelOptions]="{ standalone: true }" />
+                        </label>
+                        @if (rescheduleLoading()) {
+                          <p class="muted small" role="status">
+                            <span class="spinner" aria-hidden="true"></span> Buscando horários livres…
+                          </p>
+                        } @else if (rescheduleSlots().length === 0 && !rescheduleError()) {
+                          <p class="empty-note muted">Nenhum horário livre neste dia. Tente outro.</p>
+                        } @else {
+                          <div class="slot-list" role="group" aria-label="Horários livres para reagendar">
+                            @for (slot of rescheduleSlots(); track slot.startsAtUtc) {
+                              <button type="button" class="slot-chip"
+                                [class.is-selected]="rescheduleSlot() === slot.startsAtUtc"
+                                [attr.aria-pressed]="rescheduleSlot() === slot.startsAtUtc"
+                                (click)="rescheduleSlot.set(slot.startsAtUtc)">
+                                {{ slot.timeLabel }}
+                              </button>
+                            }
+                          </div>
+                        }
+                        @if (rescheduleError()) {
+                          <p class="alert alert-error" role="alert">{{ rescheduleError() }}</p>
+                        }
+                        <div class="form-actions">
+                          <button type="button" class="btn btn-ghost" [disabled]="rescheduleSaving()"
+                            (click)="closeReschedule()">Voltar</button>
+                          <button type="button" class="btn btn-primary"
+                            [disabled]="rescheduleSaving() || !rescheduleSlot()"
+                            (click)="submitReschedule()">
+                            {{ rescheduleSaving() ? 'Reagendando…' : 'Confirmar novo horário' }}
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+</section>

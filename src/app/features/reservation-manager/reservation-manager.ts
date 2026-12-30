@@ -15,9 +15,12 @@ import { ToastService } from '../../core/toast.service';
 import {
   ParkingLotResponse,
   ReservationResponse,
+  ReservationSettingsResponse,
   ReservationStatus,
 } from '../../shared/models';
 import { PlanLock } from '../../shared/plan-lock';
+import { serviceDurationLabel } from '../../shared/studio-booking';
+import { StudioAgendaManager } from './studio-agenda-manager';
 import { PlaceTypeBadge, placeTypeMeta } from '../../shared/place-type';
 import {
   RESERVATION_STATUS_FILTERS,
@@ -50,6 +53,10 @@ type DialogKind = 'reject' | 'cancel' | 'noShow';
  * não compareceu depois que começa. Destrutivo pede confirmação na
  * tela; erro do servidor aparece no card sem perder o estado.
  *
+ * No estúdio de beleza entra também a Agenda do estúdio
+ * (studio-agenda-manager: profissionais, jornada, bloqueios e
+ * agenda do dia/semana, recurso Pro); os outros tipos não mudam.
+ *
  * Com a página aberta, o tempo real recarrega fila e lista em
  * silêncio quando uma reserva DESTE local muda: pedido novo entra na
  * fila sozinho e cancelamento do visitante reflete na hora, sem
@@ -58,7 +65,7 @@ type DialogKind = 'reject' | 'cancel' | 'noShow';
  */
 @Component({
   selector: 'app-reservation-manager',
-  imports: [FormsModule, RouterLink, PlaceTypeBadge, NgTemplateOutlet, PlanLock],
+  imports: [FormsModule, RouterLink, PlaceTypeBadge, NgTemplateOutlet, PlanLock, StudioAgendaManager],
   templateUrl: './reservation-manager.html',
   styleUrl: './reservation-manager.css',
 })
@@ -167,7 +174,7 @@ export class ReservationManager implements OnInit, OnDestroy {
     this.settingsError.set(null);
     this.settingsFeedback.set(null);
     this.reservations
-      .updateSettings(this.lotId, this.settingsEnabled(), capacity)
+      .updateSettings(this.lotId, { enabled: this.settingsEnabled(), capacity })
       .subscribe({
         next: (saved) => {
           this.settingsSaving.set(false);
@@ -195,6 +202,51 @@ export class ReservationManager implements OnInit, OnDestroy {
           );
         },
       });
+  }
+
+  /** Agenda do estúdio salvou: sincroniza liga/desliga + capacidade. */
+  onStudioSettingsSaved(saved: ReservationSettingsResponse): void {
+    this.settingsEnabled.set(saved.reservationsEnabled);
+    this.settingsCapacity.set(saved.reservationCapacity);
+    this.lot.update((lot) =>
+      lot
+        ? {
+            ...lot,
+            reservationsEnabled: saved.reservationsEnabled,
+            reservationCapacity: saved.reservationCapacity,
+            ...(saved.studioBookingEnabled !== undefined
+              ? { studioBookingEnabled: saved.studioBookingEnabled }
+              : {}),
+            ...(saved.studioAutoConfirm !== undefined
+              ? { studioAutoConfirm: saved.studioAutoConfirm }
+              : {}),
+            ...(saved.slotStepMinutes !== undefined
+              ? { slotStepMinutes: saved.slotStepMinutes }
+              : {}),
+            ...(saved.minLeadMinutes !== undefined
+              ? { minLeadMinutes: saved.minLeadMinutes }
+              : {}),
+          }
+        : lot,
+    );
+  }
+
+  /** Cancelou/reagendou na agenda: fila e lista refletem o servidor. */
+  onStudioChanged(): void {
+    this.loadPending(true);
+    this.loadList(true);
+  }
+
+  /** "Corte · 45 min · com Ana" (agenda do estúdio); null = genérica. */
+  serviceLine(reservation: ReservationResponse): string | null {
+    if (!reservation.serviceName && !reservation.professionalName) return null;
+    const parts: string[] = [];
+    if (reservation.serviceName) parts.push(reservation.serviceName);
+    if (reservation.serviceDurationMinutes) {
+      parts.push(serviceDurationLabel(reservation.serviceDurationMinutes));
+    }
+    if (reservation.professionalName) parts.push(`com ${reservation.professionalName}`);
+    return parts.join(' · ');
   }
 
   // ----- filtros -----

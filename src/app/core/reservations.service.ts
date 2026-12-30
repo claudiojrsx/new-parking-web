@@ -5,9 +5,11 @@ import { environment } from '../../environments/environment';
 import {
   CreateReservationRequest,
   ReservationResponse,
+  ReservationSettingsRequest,
   ReservationSettingsResponse,
   ReservationStatus,
   ReservationsResponse,
+  RescheduleReservationRequest,
 } from '../shared/models';
 
 /** Ações do dono sobre um pedido (trecho final da rota). */
@@ -32,11 +34,18 @@ export type OwnerReservationAction =
  * Dono (autenticado):
  * - GET /parking-lots/{id}/reservations?status=&date=YYYY-MM-DD
  *   → { items } com visitorEmail (só o dono do local).
- * - PUT /parking-lots/{id}/reservations/settings { enabled, capacity }
- *   → { reservationsEnabled, reservationCapacity }.
+ * - PUT /parking-lots/{id}/reservations/settings { enabled, capacity,
+ *   studioBookingEnabled?, studioAutoConfirm?, slotStepMinutes?,
+ *   minLeadMinutes? } → { reservationsEnabled, reservationCapacity,
+ *   studioBookingEnabled, studioAutoConfirm, slotStepMinutes,
+ *   minLeadMinutes } (os de estúdio só na API nova).
  * - POST /parking-lots/{id}/reservations/{reservationId}/
  *   confirm|reject{reason}|cancel{reason?}|complete|no-show
  *   → reserva atualizada.
+ * - POST /parking-lots/{id}/reservations/{reservationId}/reschedule
+ *   { startsAtUtc, professionalId? } → reserva reagendada (estúdio).
+ *   Pedir com serviço/profissional é o mesmo POST público, com
+ *   serviceId/professionalId opcionais no corpo.
  *
  * Todas as chamadas saem da apiUrl do environment (vazia em dev, com
  * proxy local; domínio do Render em produção), como o resto do front.
@@ -84,15 +93,29 @@ export class ReservationsService {
     );
   }
 
-  /** Liga/desliga as reservas do local e define a capacidade. */
+  /**
+   * Liga/desliga as reservas do local, define a capacidade e, no
+   * estúdio, os parâmetros da agenda (campos opcionais do request).
+   */
   updateSettings(
     placeId: string,
-    enabled: boolean,
-    capacity: number,
+    request: ReservationSettingsRequest,
   ): Observable<ReservationSettingsResponse> {
     return this.http.put<ReservationSettingsResponse>(
       `${this.ownerBaseUrl}/${placeId}/reservations/settings`,
-      { enabled, capacity },
+      request,
+    );
+  }
+
+  /** Reagendar um pedido do estúdio para outro horário da grade. */
+  reschedule(
+    placeId: string,
+    reservationId: string,
+    request: RescheduleReservationRequest,
+  ): Observable<ReservationResponse> {
+    return this.http.post<ReservationResponse>(
+      `${this.ownerBaseUrl}/${placeId}/reservations/${reservationId}/reschedule`,
+      request,
     );
   }
 

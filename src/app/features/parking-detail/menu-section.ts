@@ -17,6 +17,7 @@ import { MetricsService } from '../../core/metrics.service';
 import { MenuCategoryResponse, MenuItemResponse, MenuResponse } from '../../shared/models';
 import { MenuItemThumb, formatMenuPrice, normalizeMenuSearch } from '../../shared/menu';
 import { PlaceType, menuPhrases } from '../../shared/place-type';
+import { serviceDurationLabel } from '../../shared/studio-booking';
 
 type MenuState = 'hidden' | 'loading' | 'ready' | 'error';
 
@@ -169,6 +170,12 @@ export class MenuSection implements OnInit, OnDestroy {
 
   priceLabel(item: MenuItemResponse): string {
     return formatMenuPrice(item.price);
+  }
+
+  /** "45 min" (só estúdio); null nos outros tipos/API antiga sem campo. */
+  durationLabel(item: MenuItemResponse): string | null {
+    if (this.placeType() !== 'beautyStudio') return null;
+    return serviceDurationLabel(item.durationMinutes);
   }
 
   private recordMenuView(): void {

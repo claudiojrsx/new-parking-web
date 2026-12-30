@@ -407,6 +407,8 @@ src/app/
               PointsService (saldo de fidelidade p/ menus e detalhe),
               ReservationsService (pedir reserva, Minhas reservas e
               decisões/configuração do dono),
+              StudioBookingService (agenda do estúdio: grade pública,
+              profissionais, jornada e bloqueios do dono),
               RealtimeService (hub SignalR /hubs/realtime: só logado,
               reconexão com backoff, eventos de aviso/reserva/pontos),
               AdminService (/admin-api + badge das filas de locais e de donos), ToastService (feedback flutuante global que some sozinho), ReviewsService,
@@ -1987,3 +1989,140 @@ real da API (no zip ele segue placeholder) e o `wrangler.jsonc`
 sem migration). Teste: editar um local de outro dono pela aba
 Locais, salvar e conferir o toast e a lista atualizada, no desktop e
 no celular.
+
+## Agenda de verdade para estúdios de beleza (30/12/2026)
+
+Etapa do front contra o contrato novo do backend (publicar junto;
+front antes do backend degrada sem quebrar — ver abaixo). A agenda
+online do estúdio é **recurso Pro** (`planFeatures.studioBooking`;
+Multi também tem), ao lado de pontos/câmeras/métricas/push no card
+do Pro e no comparativo de `/planos` — preços e contato inalterados.
+
+**Serviços com duração**: no editor de Serviços
+(`/meus-locais/:id/cardapio`, só `beautyStudio`) cada serviço ganha
+**duração em minutos** (5–480, padrão 30; o input numérico é
+convertido com `String(valor ?? '').trim()` antes de validar, como
+os outros campos numéricos). A lista do editor e a seção Serviços
+do detalhe público mostram **"45 min"**. Outros tipos não têm o
+campo e não mandam `durationMinutes` ao salvar.
+
+**Detalhe público do estúdio** (`/local/:id`): com a agenda ligada,
+o fluxo guiado (`parking-detail/studio-booking-section`) substitui
+a reserva genérica — **serviço** (nome, duração, preço ou
+"Consultar", agrupado por categoria) → **profissional ou Qualquer
+um** (avatar com foto ou iniciais; só quem atende o serviço, com
+`serviceIds` vazio = atende todos) → **dia** (chips dos próximos
+dias até `maxAdvanceDays`, teto 30, fuso America/Sao_Paulo) →
+**horários livres** da grade (chips; dia sem horário mostra o vazio
+honesto; com "Qualquer um" o mesmo horário de vários profissionais
+vira um chip só) → telefone/observação opcionais → **resumo** →
+confirmar. Escolher pode ser deslogado; confirmar exige conta,
+como hoje (convite de login/cadastro com retorno, no resumo).
+Sucesso com toast global: confirmação automática mostra
+**"Horário confirmado!"**, manual mostra **"aguardando confirmação
+do estúdio"**. Erro de horário ocupado (409 ou mensagem do
+servidor) mostra o erro, limpa a escolha e **recarrega a grade**.
+Agenda desligada/indisponível (`unavailableReason`), erro ou API
+antiga (404): volta a **reserva genérica atual** quando ela está
+ligada; desligada também, a seção some como antes.
+
+**Dono** (`/meus-locais/:id/reservas`, seção **Agenda do estúdio**,
+`reservation-manager/studio-agenda-manager`; outros tipos com o
+gerenciador intacto): ligar/desligar a agenda online (cadeado Pro
+com convite para `/planos` quando `planFeatures.studioBooking` é
+false — o que já existe continua visível), **confirmação
+automática × manual**, **passo da grade** e **antecedência mínima**
+em minutos. Ligar a agenda também liga os pedidos de reserva do
+local (senão o cliente veria a grade e não confirmaria). CRUD de
+**profissionais** (nome, ativo/pausado, serviços que atende — todos
+por padrão —, remover com confirmação) com **jornada semanal**
+editável por dia (trabalha/folga/24h + abre/fecha) ou **usar
+horário do local** (salva `days: []`). **Bloqueios** criar/listar/
+excluir, de um profissional ou do local todo, com motivo opcional.
+**Atendimentos** do dia/semana agrupados por profissional (a
+partir das reservas existentes: serviço, duração, cliente, status,
+telefone/observação), com **cancelar com motivo** e **reagendar**
+escolhendo novo dia e horário livre da grade — reusando as ações de
+reserva de sempre. Os cards da fila/lista e **Minhas reservas**
+mostram serviço · duração · profissional quando a reserva veio da
+agenda.
+
+**Contrato consumido** (camelCase; models em `shared/models.ts`,
+chamadas em `core/studio-booking.service.ts` +
+`core/reservations.service.ts`):
+
+- `MenuItem.durationMinutes` (padrão 30, 5–480) na resposta e
+  opcional no create/update; `planFeatures.studioBooking`.
+- `PUT /parking-lots/{id}/reservations/settings` aceita
+  `studioBookingEnabled`/`studioAutoConfirm`/`slotStepMinutes`/
+  `minLeadMinutes` opcionais e devolve esses campos junto de
+  `reservationsEnabled`/`reservationCapacity`. Se o DTO do dono
+  ainda não trouxer os campos da agenda, a tela semeia o estado
+  pela configuração pública.
+- Dono: `GET/POST /parking-lots/{id}/studio-professionals`,
+  `PUT/DELETE /{professionalId}`,
+  `PUT /{professionalId}/working-hours {days:[{dayOfWeek
+  0=domingo, opensAt "09:00"|null, closesAt, isClosed,
+  is24Hours}]}` (`[]` limpa); item `{id, name, photoUrl, isActive,
+  sortOrder, serviceIds, workingHours}`.
+  `GET/POST /parking-lots/{id}/studio-blocks
+  {professionalId?, startsAtUtc, endsAtUtc, reason?}` e
+  `DELETE /{blockId}`; item `{id, professionalId,
+  professionalName, startsAtUtc, endsAtUtc, reason}`. Lista pura ou
+  `{items}` são aceitas.
+- `POST /parking-lots/{id}/reservations/{reservationId}/reschedule
+  {startsAtUtc, professionalId?}`.
+- Público: `GET /public/parking-lots/{id}/studio-booking` →
+  `{placeId, enabled, autoConfirm, slotStepMinutes,
+  minLeadMinutes, maxAdvanceDays, services:[{id, categoryId,
+  categoryName, name, description, price, durationMinutes,
+  isFeatured, photoUrl}], professionals:[{id, name, photoUrl,
+  serviceIds}], unavailableReason: null|"disabled"|"plan"|
+  "noServices"|"noProfessionals"|"noHours"}` e
+  `GET .../studio-booking/slots?serviceId=&professionalId=&
+  date=YYYY-MM-DD` → `{date, serviceId, durationMinutes,
+  slots:[{startsAtUtc, endsAtUtc, professionalId,
+  professionalName}]}`.
+- Agendar é o `POST /public/parking-lots/{id}/reservations` de
+  sempre, com `serviceId`/`professionalId` opcionais (omitido/null
+  = qualquer um), `durationMinutes` = duração do serviço e
+  `partySize: 1`. `ReservationResponse` ganha `serviceId`,
+  `serviceName`, `serviceDurationMinutes`, `servicePrice`,
+  `professionalId`, `professionalName` (nullable).
+
+**Degradação com API antiga**: sem os endpoints/campos novos, o
+detalhe do estúdio cai para a reserva genérica, a duração ausente
+exibe o padrão de 30 min, `planFeatures` sem `studioBooking` é
+derivado do plano (Pro/Multi liberam) e a seção do dono mostra o
+erro só nela, sem derrubar fila/lista do gerenciador.
+
+**Testado nesta etapa**: build de produção **0 erros** (só os
+warnings de budget já conhecidos; CSS novo do fluxo guiado 6,35 kB
+e do gerenciador de agenda 5,82 kB, abaixo do teto de 10 kB) e
+Chromium headless com stub da API **59/59** — cliente completo
+(serviço → profissional/qualquer um → dia → slot → confirmar
+automático e manual, slot ocupado 409 recarregando a grade, grade
+vazia, elegibilidade por serviço, deslogado com convite), fallback
+genérico do estúdio e reserva de bar intacta, dono configurando
+agenda/profissional (criar, editar, pausar, remover)/jornada/
+bloqueio (criar e excluir), agenda dia/semana agrupada, reagendar
+pela grade, cancelar com motivo, cadeado Pro no Plus, duração no
+editor (estúdio sim, bar não), Minhas reservas e `/planos`,
+mobile 390px no detalhe e no gerenciador sem overflow horizontal,
+reduced-motion e chip focável. Screenshots mobile conferidos.
+Não testado: front + API novos juntos sem stub, SQL Server real,
+Galaxy/PWA e produção.
+
+Publicação: preservar `src/environments/environment.ts` com a URL
+real da API (no zip ele segue placeholder) e o `wrangler.jsonc`
+(`name: "mare"`), commit/push no repositório do front junto do
+backend com o contrato acima. **Roteiro de teste no ar**: conta
+Pro dona de um estúdio aprovado → Serviços com duração → Reservas
+→ Agenda do estúdio: cadastrar profissional e jornada, ligar a
+agenda (automática) e salvar → página pública do estúdio em outra
+conta: agendar serviço/profissional/horário e ver "Horário
+confirmado!" → voltar ao dono: atendimento na agenda do dia →
+reagendar pela grade e cancelar outro com motivo → trocar para
+confirmação manual e repetir (pedido aguardando; confirmar na
+fila) → conta Plus no mesmo local vê o cadeado Pro → bar continua
+com a reserva genérica de mesa.

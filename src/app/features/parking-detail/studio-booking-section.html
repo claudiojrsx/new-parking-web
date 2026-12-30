@@ -1,0 +1,284 @@
+@if (state() === 'loading') {
+  <section class="studio-booking" aria-label="Carregando agenda" aria-busy="true">
+    <div class="skeleton skeleton-booking"></div>
+  </section>
+} @else if (state() === 'fallback') {
+  <app-reservation-section [lotId]="lotId()" [placeType]="placeType()" [placeName]="placeName()" />
+} @else if (state() === 'guided') {
+  <section class="studio-booking" aria-labelledby="agendar-titulo">
+    <div class="booking-head">
+      <h2 id="agendar-titulo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          @for (path of calendarPaths; track path) {
+            <path [attr.d]="path" />
+          }
+        </svg>
+        Agendar horário
+      </h2>
+      <span class="booking-chip">
+        {{ autoConfirm() ? 'Confirmação na hora' : 'O estúdio confirma' }}
+      </span>
+    </div>
+
+    <p class="muted booking-intro">
+      Escolha o serviço, o profissional e um horário livre — a grade já mostra
+      só o que está disponível. <strong>Sem pagamento pela Maré</strong>: qualquer
+      valor é acertado direto com o estúdio.
+    </p>
+
+    @if (sent(); as reservation) {
+      <div class="booking-sent" role="status">
+        <p class="booking-sent-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" /><path d="m8.5 12.3 2.4 2.4 4.6-5" />
+          </svg>
+          @if (reservation.status === 'confirmed') {
+            Horário confirmado!
+          } @else {
+            Pedido enviado, aguardando confirmação do estúdio
+          }
+        </p>
+        <p class="muted">
+          {{ sentServiceLabel() }} com {{ sentProfessionalLabel() }} ·
+          {{ sentWhenLabel() }}
+          @if (sentPriceLabel(); as price) {
+            · {{ price }}
+          }
+          .
+          @if (reservation.status === 'confirmed') {
+            Já está garantido — te esperamos no horário marcado.
+          } @else {
+            Assim que o estúdio decidir, chega um aviso para você.
+          }
+          Dá para acompanhar e cancelar em
+          <a routerLink="/minhas-reservas">Minhas reservas</a>.
+        </p>
+        <div class="booking-sent-actions">
+          <a class="btn btn-primary" routerLink="/minhas-reservas">Ver Minhas reservas</a>
+          <button type="button" class="btn btn-ghost" (click)="bookAnother()">
+            Agendar outro horário
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="booking-card">
+        @if (formError()) {
+          <p class="alert alert-error" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5h.01" />
+            </svg>
+            <span>{{ formError() }}</span>
+          </p>
+        }
+
+        <fieldset class="booking-step">
+          <legend><span class="step-number" aria-hidden="true">1</span> Escolha o serviço</legend>
+          @for (group of serviceGroups(); track group.categoryName) {
+            @if (serviceGroups().length > 1) {
+              <p class="service-group-name">{{ group.categoryName }}</p>
+            }
+            <div class="service-list" role="group" [attr.aria-label]="'Serviços: ' + group.categoryName">
+              @for (service of group.services; track service.id) {
+                <button
+                  type="button"
+                  class="service-option"
+                  [class.is-selected]="selectedServiceId() === service.id"
+                  [attr.aria-pressed]="selectedServiceId() === service.id"
+                  (click)="selectService(service)">
+                  <span class="service-option-main">
+                    <span class="service-option-name">
+                      {{ service.name }}
+                      @if (service.isFeatured) {
+                        <span class="service-featured">Destaque</span>
+                      }
+                    </span>
+                    @if (service.description) {
+                      <span class="service-option-desc muted">{{ service.description }}</span>
+                    }
+                  </span>
+                  <span class="service-option-meta">
+                    <strong>{{ priceLabel(service) }}</strong>
+                    <span class="muted">{{ durationLabel(service) }}</span>
+                  </span>
+                </button>
+              }
+            </div>
+          }
+        </fieldset>
+
+        <fieldset class="booking-step" [disabled]="!selectedService()">
+          <legend><span class="step-number" aria-hidden="true">2</span> Com quem?</legend>
+          @if (!selectedService()) {
+            <p class="muted step-hint">Escolha o serviço primeiro — aí mostramos quem atende.</p>
+          } @else {
+            <div class="professional-list" role="group" aria-label="Profissional">
+              <button
+                type="button"
+                class="professional-option"
+                [class.is-selected]="selectedProfessionalId() === null"
+                [attr.aria-pressed]="selectedProfessionalId() === null"
+                (click)="selectProfessional(null)">
+                <span class="professional-any" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="8" r="3.2" /><path d="M3.5 19.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" />
+                    <path d="M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 15.3c1.5.7 2.5 2.1 2.9 4.2" />
+                  </svg>
+                </span>
+                <span>Qualquer um</span>
+                <span class="muted small">primeiro horário livre</span>
+              </button>
+              @for (professional of eligibleProfessionals(); track professional.id) {
+                <button
+                  type="button"
+                  class="professional-option"
+                  [class.is-selected]="selectedProfessionalId() === professional.id"
+                  [attr.aria-pressed]="selectedProfessionalId() === professional.id"
+                  (click)="selectProfessional(professional.id)">
+                  <app-professional-avatar
+                    class="professional-avatar"
+                    [photoUrl]="professional.photoUrl"
+                    [name]="professional.name" />
+                  <span>{{ professional.name }}</span>
+                </button>
+              }
+            </div>
+            @if (eligibleProfessionals().length === 0) {
+              <p class="muted step-hint">Nenhum profissional atende esse serviço no momento.</p>
+            }
+          }
+        </fieldset>
+
+        <fieldset class="booking-step" [disabled]="!selectedService()">
+          <legend><span class="step-number" aria-hidden="true">3</span> Qual dia?</legend>
+          <div class="day-list" role="group" aria-label="Dia do agendamento">
+            @for (day of days(); track day.date) {
+              <button
+                type="button"
+                class="day-chip"
+                [class.is-selected]="selectedDate() === day.date"
+                [attr.aria-pressed]="selectedDate() === day.date"
+                [attr.aria-label]="day.longLabel + (day.isToday ? ' (hoje)' : '')"
+                (click)="selectDay(day)">
+                <span class="day-weekday">{{ day.isToday ? 'hoje' : day.weekdayShort }}</span>
+                <span class="day-number">{{ day.dayLabel }}</span>
+                <span class="day-month">{{ day.monthShort }}</span>
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="booking-step" [disabled]="!selectedService()">
+          <legend><span class="step-number" aria-hidden="true">4</span> Horários livres</legend>
+          @if (!selectedService()) {
+            <p class="muted step-hint">Os horários livres aparecem aqui depois de escolher o serviço.</p>
+          } @else if (slotsLoading()) {
+            <p class="muted step-hint" role="status">
+              <span class="spinner" aria-hidden="true"></span> Buscando horários livres…
+            </p>
+          } @else if (slotsError()) {
+            <p class="alert alert-error" role="alert">{{ slotsError() }}</p>
+            <button type="button" class="btn btn-ghost" (click)="retrySlots()">Tentar de novo</button>
+          } @else if (slotsLoaded() && slots().length === 0) {
+            <p class="empty-slots muted" role="status">
+              Nenhum horário livre
+              @if (selectedDay(); as day) {
+                {{ day.isToday ? 'hoje' : 'em ' + day.longLabel }}
+              }
+              para {{ selectedService()!.name }}
+              @if (selectedProfessional(); as professional) {
+                com {{ professional.name }}
+              }
+              . Tente outro dia{{ selectedProfessional() ? ' ou “Qualquer um”' : '' }}.
+            </p>
+          } @else {
+            <div class="slot-list" role="group" aria-label="Horários livres">
+              @for (slot of slots(); track slot.startsAtUtc) {
+                <button
+                  type="button"
+                  class="slot-chip"
+                  [class.is-selected]="selectedSlot()?.startsAtUtc === slot.startsAtUtc"
+                  [attr.aria-pressed]="selectedSlot()?.startsAtUtc === slot.startsAtUtc"
+                  [attr.aria-label]="'Horário ' + slot.timeLabel"
+                  (click)="selectSlot(slot)">
+                  {{ slot.timeLabel }}
+                </button>
+              }
+            </div>
+          }
+        </fieldset>
+
+        @if (selectedService() && selectedSlot()) {
+          <div class="booking-summary" role="status" aria-label="Resumo do agendamento">
+            <h3>Resumo</h3>
+            <dl>
+              <div><dt>Serviço</dt><dd>{{ selectedService()!.name }} · {{ durationLabel(selectedService()!) }}</dd></div>
+              <div><dt>Profissional</dt><dd>{{ summaryProfessional() }}</dd></div>
+              <div><dt>Quando</dt><dd>{{ summaryWhen() }}</dd></div>
+              <div><dt>Valor</dt><dd>{{ priceLabel(selectedService()!) }}</dd></div>
+            </dl>
+            <p class="muted small">
+              @if (autoConfirm()) {
+                Ao confirmar, o horário já fica garantido na hora.
+              } @else {
+                Ao confirmar, o pedido vai para o estúdio, que confirma em seguida.
+              }
+              Sem pagamento pela Maré.
+            </p>
+          </div>
+
+          @if (!isAuthenticated()) {
+            <div class="booking-invite">
+              <p>
+                Para confirmar esse horário, entre na sua conta — é rapidinho e
+                você volta direto para cá. A confirmação chega nos seus avisos.
+              </p>
+              <div class="booking-invite-actions">
+                <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl }">Entrar</a>
+                <a class="btn btn-secondary" routerLink="/register" [queryParams]="{ returnUrl }">
+                  Criar conta
+                </a>
+              </div>
+            </div>
+          } @else {
+            <div class="booking-fields">
+              <label class="field">
+                <span>Telefone / WhatsApp (opcional)</span>
+                <input
+                  type="tel"
+                  autocomplete="tel"
+                  maxlength="30"
+                  placeholder="Ex.: (13) 99999-0000"
+                  [ngModel]="formPhone()"
+                  (ngModelChange)="formPhone.set($event)"
+                  [ngModelOptions]="{ standalone: true }" />
+                <small class="muted field-hint">Só o estúdio vê — ajuda se ele precisar falar com você.</small>
+              </label>
+              <label class="field">
+                <span>Observação (opcional)</span>
+                <input
+                  type="text"
+                  maxlength="500"
+                  placeholder="Ex.: primeira vez, alergia a algum produto"
+                  [ngModel]="formNote()"
+                  (ngModelChange)="formNote.set($event)"
+                  [ngModelOptions]="{ standalone: true }" />
+              </label>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-primary booking-submit"
+              [disabled]="!canConfirm()"
+              (click)="submit()">
+              @if (sending()) {
+                <span class="spinner" aria-hidden="true"></span> Confirmando…
+              } @else {
+                Confirmar agendamento
+              }
+            </button>
+          }
+        }
+      </div>
+    }
+  </section>
+}

@@ -85,6 +85,10 @@
         <span>{{ partyLabel(reservation) }}</span>
       </p>
 
+      @if (serviceLine(reservation); as serviceLine) {
+        <p class="reservation-service">{{ serviceLine }}</p>
+      }
+
       @if (reservation.note) {
         <p class="muted reservation-note">“{{ reservation.note }}”</p>
       }

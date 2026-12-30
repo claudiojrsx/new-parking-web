@@ -341,6 +341,14 @@ export interface ParkingLotResponse {
   reservationCapacity?: number;
   /** Pedidos de reserva aguardando decisão do dono (badge em Meus locais). */
   pendingReservationsCount?: number;
+  /** Agenda de verdade do estúdio ligada; ausente em API antiga = desligada. */
+  studioBookingEnabled?: boolean;
+  /** Confirmação automática da agenda do estúdio; ausente = manual. */
+  studioAutoConfirm?: boolean;
+  /** Passo da grade de horários do estúdio, em minutos; ausente = 30. */
+  slotStepMinutes?: number;
+  /** Antecedência mínima para agendar no estúdio, em minutos; ausente = 60. */
+  minLeadMinutes?: number;
   /** Aprovação (visão do dono); ausente em API antiga = tratar como no ar. */
   approvalStatus?: ApprovalStatus;
   /** Motivo da recusa (ou da suspensão); null sem recusa/suspensão. */
@@ -621,6 +629,11 @@ export interface MenuItemResponse {
   name: string;
   description: string | null;
   price: number;
+  /**
+   * Duração do serviço em minutos (estúdio de beleza; padrão 30,
+   * 5–480). Ausente em API antiga = tratar como 30.
+   */
+  durationMinutes?: number;
   isAvailable: boolean;
   isFeatured: boolean;
   sortOrder: number;
@@ -663,6 +676,8 @@ export interface CreateMenuItemRequest {
   description: string | null;
   /** 0 = "Consultar". */
   price: number;
+  /** Duração do serviço (só estúdio manda; 5–480, padrão 30 no servidor). */
+  durationMinutes?: number;
   isAvailable: boolean;
   isFeatured: boolean;
 }
@@ -1293,6 +1308,15 @@ export interface ReservationResponse {
   /** Só na visão do dono. */
   visitorEmail?: string | null;
   createdAtUtc: string;
+  /** Serviço agendado (agenda do estúdio); null/ausente = reserva genérica. */
+  serviceId?: string | null;
+  serviceName?: string | null;
+  serviceDurationMinutes?: number | null;
+  /** Preço do serviço no agendamento; null/0 = "Consultar". */
+  servicePrice?: number | null;
+  /** Profissional do atendimento; null/ausente = qualquer um/sem profissional. */
+  professionalId?: string | null;
+  professionalName?: string | null;
 }
 
 /** Pedir reserva (POST /public/parking-lots/{id}/reservations, logado). */
@@ -1302,6 +1326,10 @@ export interface CreateReservationRequest {
   partySize: number;
   phone?: string | null;
   note?: string | null;
+  /** Serviço da agenda do estúdio (opcional; sem ele, reserva genérica). */
+  serviceId?: string | null;
+  /** Profissional escolhido; omitido/null = qualquer um disponível. */
+  professionalId?: string | null;
 }
 
 /** GET /me/reservations e GET /parking-lots/{id}/reservations. */
@@ -1314,12 +1342,137 @@ export interface ReservationSettingsRequest {
   enabled: boolean;
   /** Capacidade simultânea (mesas/vagas), 1–200. */
   capacity: number;
+  /** Agenda do estúdio (opcionais; omitidos preservam o que está salvo). */
+  studioBookingEnabled?: boolean;
+  studioAutoConfirm?: boolean;
+  slotStepMinutes?: number;
+  minLeadMinutes?: number;
 }
 
 /** Resposta do PUT de configurações de reserva do local. */
 export interface ReservationSettingsResponse {
   reservationsEnabled: boolean;
   reservationCapacity: number;
+  /** Agenda do estúdio; ausentes em API antiga. */
+  studioBookingEnabled?: boolean;
+  studioAutoConfirm?: boolean;
+  slotStepMinutes?: number;
+  minLeadMinutes?: number;
+}
+
+/** Reagendar um pedido (dono): novo início e, se quiser, outro profissional. */
+export interface RescheduleReservationRequest {
+  startsAtUtc: string;
+  professionalId?: string | null;
+}
+
+// ----- Agenda de verdade do estúdio de beleza -----
+
+/** Jornada de um dia do profissional (mesmo formato do horário do local). */
+export type StudioWorkingHour = OpeningHourRequest;
+
+/**
+ * Profissional do estúdio (visão do dono). serviceIds vazio = atende
+ * todos os serviços; workingHours vazio = usa o horário do local.
+ */
+export interface StudioProfessionalResponse {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  serviceIds: string[];
+  workingHours: StudioWorkingHour[];
+}
+
+/** Criar/editar profissional (POST/PUT do dono). */
+export interface UpsertStudioProfessionalRequest {
+  name: string;
+  photoUrl?: string | null;
+  isActive: boolean;
+  sortOrder?: number;
+  /** Vazio = atende todos os serviços. */
+  serviceIds: string[];
+}
+
+/** PUT da jornada: days vazio limpa e volta ao horário do local. */
+export interface UpdateStudioWorkingHoursRequest {
+  days: StudioWorkingHour[];
+}
+
+/** Bloqueio de agenda (folga, almoço longo, feriado); professionalId null = local todo. */
+export interface StudioBlockResponse {
+  id: string;
+  professionalId: string | null;
+  professionalName: string | null;
+  startsAtUtc: string;
+  endsAtUtc: string;
+  reason: string | null;
+}
+
+export interface CreateStudioBlockRequest {
+  professionalId?: string | null;
+  startsAtUtc: string;
+  endsAtUtc: string;
+  reason?: string | null;
+}
+
+/** Por que a agenda pública não está disponível; null = disponível. */
+export type StudioBookingUnavailableReason =
+  | 'disabled'
+  | 'plan'
+  | 'noServices'
+  | 'noProfessionals'
+  | 'noHours';
+
+/** Serviço agendável no detalhe público do estúdio. price 0 = "Consultar". */
+export interface StudioBookingService {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  name: string;
+  description: string | null;
+  price: number;
+  durationMinutes: number;
+  isFeatured: boolean;
+  photoUrl: string | null;
+}
+
+/** Profissional agendável; serviceIds vazio = atende todos os serviços. */
+export interface StudioBookingProfessional {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  serviceIds: string[];
+}
+
+/** GET /public/parking-lots/{id}/studio-booking (sem login). */
+export interface StudioBookingResponse {
+  placeId: string;
+  enabled: boolean;
+  autoConfirm: boolean;
+  slotStepMinutes: number;
+  minLeadMinutes: number;
+  maxAdvanceDays: number;
+  services: StudioBookingService[];
+  professionals: StudioBookingProfessional[];
+  unavailableReason: StudioBookingUnavailableReason | null;
+}
+
+/** Um horário livre da grade (início/fim em ISO UTC). */
+export interface StudioBookingSlot {
+  startsAtUtc: string;
+  endsAtUtc: string;
+  professionalId: string;
+  professionalName: string;
+}
+
+/** GET /public/parking-lots/{id}/studio-booking/slots. */
+export interface StudioBookingSlotsResponse {
+  date: string;
+  serviceId: string;
+  durationMinutes: number;
+  slots: StudioBookingSlot[];
 }
 
 /**

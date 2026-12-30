@@ -99,6 +99,9 @@
                 }
                 <span class="menu-badges">
                   <span class="menu-badge is-featured">Destaque</span>
+                  @if (durationLabel(item); as duration) {
+                    <span class="menu-badge is-duration">{{ duration }}</span>
+                  }
                   @if (!item.isAvailable) {
                     <span class="menu-badge is-sold-out">Esgotado</span>
                   }
@@ -125,10 +128,13 @@
                 @if (item.description) {
                   <span class="menu-item-desc muted">{{ item.description }}</span>
                 }
-                @if (item.isFeatured || !item.isAvailable) {
+                @if (item.isFeatured || !item.isAvailable || durationLabel(item)) {
                   <span class="menu-badges">
                     @if (item.isFeatured) {
                       <span class="menu-badge is-featured">Destaque</span>
+                    }
+                    @if (durationLabel(item); as duration) {
+                      <span class="menu-badge is-duration">{{ duration }}</span>
                     }
                     @if (!item.isAvailable) {
                       <span class="menu-badge is-sold-out">Esgotado</span>

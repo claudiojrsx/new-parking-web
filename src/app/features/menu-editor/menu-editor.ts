@@ -29,6 +29,7 @@ import {
   parseMenuPriceInput,
 } from '../../shared/menu';
 import { PlaceTypeBadge, menuPhrases, placeTypeMeta } from '../../shared/place-type';
+import { serviceDurationLabel } from '../../shared/studio-booking';
 
 type EditorState = 'loading' | 'ready' | 'parking' | 'not-found' | 'error';
 
@@ -41,7 +42,9 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
  * confirmação, reordenar com setas) e itens (formulário com preço
  * pt-BR, foto com preview/trocar/remover, destaque, disponível e
  * categoria destino; remover com confirmação; reordenar com setas;
- * toggle esgotado/destaque em um toque na lista).
+ * toggle esgotado/destaque em um toque na lista). No estúdio de
+ * beleza cada serviço tem também a duração em minutos (5–480,
+ * padrão 30), que é o tempo que ele ocupa na agenda.
  *
  * Erro da API nunca perde o que foi digitado: o formulário fica aberto
  * com os valores. Se o item salva mas a foto falha, o formulário passa
@@ -69,6 +72,8 @@ export class MenuEditor implements OnInit, OnDestroy {
   readonly busy = signal<ReadonlySet<string>>(new Set());
 
   readonly typeLabel = computed(() => placeTypeMeta(this.lot()?.type).label);
+  /** Estúdio de beleza: serviços têm duração (agenda); outros tipos, não. */
+  readonly isStudio = computed(() => this.lot()?.type === 'beautyStudio');
   /** Rótulos da tela: Cardápio × Serviços (estúdio), com artigo certo. */
   readonly phrases = computed(() => menuPhrases(this.lot()?.type));
   /** Título do estado vazio, com concordância ("Seus serviços..."). */
@@ -156,6 +161,8 @@ export class MenuEditor implements OnInit, OnDestroy {
   readonly formName = signal('');
   readonly formDescription = signal('');
   readonly formPrice = signal('');
+  /** Duração do serviço (só estúdio): input numérico entrega number/null. */
+  readonly formDuration = signal<number | string | null>(30);
   readonly formAvailable = signal(true);
   readonly formFeatured = signal(false);
   readonly formError = signal<string | null>(null);
@@ -196,6 +203,11 @@ export class MenuEditor implements OnInit, OnDestroy {
 
   priceLabel(item: MenuItemResponse): string {
     return formatMenuPrice(item.price);
+  }
+
+  /** "45 min" do serviço (estúdio); API antiga sem o campo = padrão 30. */
+  durationLabel(item: MenuItemResponse): string {
+    return serviceDurationLabel(item.durationMinutes);
   }
 
   isBusy(key: string): boolean {
@@ -373,6 +385,7 @@ export class MenuEditor implements OnInit, OnDestroy {
     this.formName.set('');
     this.formDescription.set('');
     this.formPrice.set('');
+    this.formDuration.set(30);
     this.formAvailable.set(true);
     this.formFeatured.set(false);
     this.formPhotoUrl.set(null);
@@ -389,6 +402,7 @@ export class MenuEditor implements OnInit, OnDestroy {
     this.formName.set(item.name);
     this.formDescription.set(item.description ?? '');
     this.formPrice.set(formatMenuPriceInput(item.price));
+    this.formDuration.set(item.durationMinutes ?? 30);
     this.formAvailable.set(item.isAvailable);
     this.formFeatured.set(item.isFeatured);
     this.formPhotoUrl.set(item.photoUrl);
@@ -456,11 +470,24 @@ export class MenuEditor implements OnInit, OnDestroy {
       this.formError.set('Preço inválido. Use o formato 12,90 — ou deixe vazio para “Consultar”.');
       return;
     }
+    // Duração só no estúdio. O input numérico entrega number/null:
+    // converter com String(... ?? '') antes de qualquer .trim().
+    let durationMinutes: number | undefined;
+    if (this.isStudio()) {
+      const durationText = String(this.formDuration() ?? '').trim();
+      const duration = Number(durationText);
+      if (!durationText || !Number.isInteger(duration) || duration < 5 || duration > 480) {
+        this.formError.set('Informe a duração do serviço em minutos (de 5 a 480).');
+        return;
+      }
+      durationMinutes = duration;
+    }
 
     const payload = {
       name,
       description: this.formDescription().trim() || null,
       price,
+      ...(durationMinutes !== undefined ? { durationMinutes } : {}),
       isAvailable: this.formAvailable(),
       isFeatured: this.formFeatured(),
     };
