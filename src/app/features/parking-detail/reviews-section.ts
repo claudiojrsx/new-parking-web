@@ -7,6 +7,7 @@ import { apiErrorMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { ParkingLotsService } from '../../core/parking-lots.service';
 import { ReviewsService } from '../../core/reviews.service';
+import { ToastService } from '../../core/toast.service';
 import { ParkingLotReviewsResponse, ReviewResponse } from '../../shared/models';
 import { RatingStars } from '../../shared/rating-stars';
 
@@ -30,6 +31,7 @@ const PAGE_SIZE = 5;
 })
 export class ReviewsSection implements OnInit {
   private readonly reviews = inject(ReviewsService);
+  private readonly toast = inject(ToastService);
   private readonly account = inject(AccountService);
   private readonly auth = inject(AuthService);
   readonly isAuthenticated = this.auth.isAuthenticated;
@@ -61,7 +63,6 @@ export class ReviewsSection implements OnInit {
   readonly formError = signal<string | null>(null);
   readonly confirmDelete = signal(false);
   readonly deleting = signal(false);
-  readonly feedback = signal<string | null>(null);
 
   readonly stars = [1, 2, 3, 4, 5];
   readonly starPath =
@@ -121,7 +122,6 @@ export class ReviewsSection implements OnInit {
   openForm(editing: boolean): void {
     this.editing.set(editing);
     this.formError.set(null);
-    this.feedback.set(null);
     if (editing && this.myReview()) {
       const mine = this.myReview()!;
       this.rating.set(mine.rating);
@@ -171,7 +171,7 @@ export class ReviewsSection implements OnInit {
         this.myReview.set(review);
         this.reviews.rememberName(name);
         this.formOpen.set(false);
-        this.feedback.set(
+        this.toast.success(
           wasEditing ? 'Sua avaliação foi atualizada. Obrigado!' : 'Avaliação publicada. Obrigado!',
         );
         this.loadFirstPage();
@@ -198,7 +198,7 @@ export class ReviewsSection implements OnInit {
       this.confirmDelete.set(false);
       this.myReview.set(null);
       this.formOpen.set(false);
-      this.feedback.set('Sua avaliação foi apagada.');
+      this.toast.success('Sua avaliação foi apagada.');
       this.loadFirstPage();
     };
     const fail = (err: unknown) => {

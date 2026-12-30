@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../../core/account.service';
 import { apiErrorMessage } from '../../core/api-error';
+import { ToastService } from '../../core/toast.service';
 import { MyReviewResponse } from '../../shared/models';
 import { RatingStars } from '../../shared/rating-stars';
 
@@ -23,11 +24,11 @@ type MyReviewsState = 'loading' | 'ready' | 'error';
 })
 export class MyReviews implements OnInit {
   private readonly account = inject(AccountService);
+  private readonly toast = inject(ToastService);
 
   readonly state = signal<MyReviewsState>('loading');
   readonly error = signal<string | null>(null);
   readonly reviews = signal<MyReviewResponse[]>([]);
-  readonly feedback = signal<string | null>(null);
 
   readonly editingId = signal<string | null>(null);
   readonly editRating = signal(0);
@@ -68,7 +69,6 @@ export class MyReviews implements OnInit {
     this.editName.set(review.authorName);
     this.editComment.set(review.comment ?? '');
     this.editError.set(null);
-    this.feedback.set(null);
     this.confirmDeleteId.set(null);
   }
 
@@ -109,7 +109,7 @@ export class MyReviews implements OnInit {
               item.id === review.id ? { ...item, ...updated, placeName: item.placeName } : item,
             ),
           );
-          this.feedback.set('Avaliação atualizada.');
+          this.toast.success('Avaliação atualizada.');
         },
         error: (err: unknown) => {
           this.saving.set(false);
@@ -134,7 +134,7 @@ export class MyReviews implements OnInit {
         this.deletingId.set(null);
         this.confirmDeleteId.set(null);
         this.reviews.update((reviews) => reviews.filter((item) => item.id !== review.id));
-        this.feedback.set('Avaliação apagada.');
+        this.toast.success('Avaliação apagada.');
       },
       error: (err: unknown) => {
         this.deletingId.set(null);

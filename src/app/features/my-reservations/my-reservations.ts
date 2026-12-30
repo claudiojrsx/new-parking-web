@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api-error';
 import { RealtimeService } from '../../core/realtime.service';
 import { ReservationsService } from '../../core/reservations.service';
+import { ToastService } from '../../core/toast.service';
 import { ReservationResponse } from '../../shared/models';
 import { PlaceTypeBadge } from '../../shared/place-type';
 import {
@@ -45,6 +46,7 @@ type MyReservationsState = 'loading' | 'ready' | 'error';
 })
 export class MyReservations implements OnInit {
   private readonly reservations = inject(ReservationsService);
+  private readonly toast = inject(ToastService);
   private readonly realtime = inject(RealtimeService);
   private readonly destroyRef = inject(DestroyRef);
   private silentReloadTimer: ReturnType<typeof setTimeout> | null = null;
@@ -62,7 +64,6 @@ export class MyReservations implements OnInit {
   readonly cancellingIds = signal<ReadonlySet<string>>(new Set());
   /** Erro do último cancelamento, por reserva. */
   readonly cancelErrors = signal<ReadonlyMap<string, string>>(new Map());
-  readonly feedback = signal<string | null>(null);
 
   /** Próximas: aguardando/confirmadas que ainda não começaram. */
   readonly upcoming = computed<ReservationResponse[]>(() =>
@@ -145,7 +146,6 @@ export class MyReservations implements OnInit {
   }
 
   askCancel(reservation: ReservationResponse): void {
-    this.feedback.set(null);
     this.setCancelError(reservation.id, null);
     this.confirmCancelId.set(reservation.id);
   }
@@ -165,7 +165,7 @@ export class MyReservations implements OnInit {
         this.items.update((items) =>
           items.map((item) => (item.id === updated.id ? updated : item)),
         );
-        this.feedback.set(
+        this.toast.success(
           `Reserva em ${updated.placeName} cancelada. O local foi avisado.`,
         );
       },

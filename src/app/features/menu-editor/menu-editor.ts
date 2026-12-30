@@ -15,6 +15,7 @@ import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
 import { MenuService } from '../../core/menu.service';
 import { ParkingLotsService } from '../../core/parking-lots.service';
+import { ToastService } from '../../core/toast.service';
 import {
   MenuCategoryResponse,
   MenuItemResponse,
@@ -54,17 +55,16 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 })
 export class MenuEditor implements OnInit, OnDestroy {
   private readonly parkingLots = inject(ParkingLotsService);
+  private readonly toast = inject(ToastService);
   private readonly menuService = inject(MenuService);
   private readonly route = inject(ActivatedRoute);
 
   private readonly formEl = viewChild<ElementRef<HTMLElement>>('itemForm');
-  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly state = signal<EditorState>('loading');
   readonly lot = signal<ParkingLotResponse | null>(null);
   readonly menu = signal<MenuResponse | null>(null);
   readonly error = signal<string | null>(null);
-  readonly feedback = signal<string | null>(null);
   /** Chaves de operações em andamento (cat:{id}, item:{id}, order...). */
   readonly busy = signal<ReadonlySet<string>>(new Set());
 
@@ -187,7 +187,6 @@ export class MenuEditor implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
     this.revokePhotoPreview();
   }
 
@@ -260,7 +259,7 @@ export class MenuEditor implements OnInit, OnDestroy {
         );
         this.newCategoryName.set('');
         this.setBusy('new-category', false);
-        this.showFeedback(`Categoria “${category.name}” criada. Agora adicione os itens.`);
+        this.toast.success(`Categoria “${category.name}” criada. Agora adicione os itens.`);
       },
       error: (err: unknown) => {
         this.setBusy('new-category', false);
@@ -301,7 +300,7 @@ export class MenuEditor implements OnInit, OnDestroy {
         this.patchCategory(category.id, (current) => ({ ...current, name: updated.name }));
         this.setBusy(key, false);
         this.cancelRenameCategory();
-        this.showFeedback(`Categoria renomeada para “${updated.name}”.`);
+        this.toast.success(`Categoria renomeada para “${updated.name}”.`);
       },
       error: (err: unknown) => {
         this.setBusy(key, false);
@@ -332,7 +331,7 @@ export class MenuEditor implements OnInit, OnDestroy {
         if (this.formCategoryId() === category.id) this.formCategoryId.set('');
         this.confirmDeleteCategoryId.set(null);
         this.setBusy(key, false);
-        this.showFeedback(`Categoria “${category.name}” removida.`);
+        this.toast.success(`Categoria “${category.name}” removida.`);
       },
       error: (err: unknown) => {
         this.setBusy(key, false);
@@ -500,7 +499,7 @@ export class MenuEditor implements OnInit, OnDestroy {
 
       this.formSaving.set(false);
       this.closeForm();
-      this.showFeedback(
+      this.toast.success(
         editingId ? `“${saved.name}” atualizado.` : `“${saved.name}” entrou ${this.phrases().inThe}.`,
       );
     } catch (err: unknown) {
@@ -526,7 +525,7 @@ export class MenuEditor implements OnInit, OnDestroy {
       next: (updated) => {
         this.upsertItem(updated);
         this.setBusy(key, false);
-        this.showFeedback(
+        this.toast.success(
           next ? `“${item.name}” disponível de novo.` : `“${item.name}” marcado como esgotado.`,
         );
       },
@@ -549,7 +548,7 @@ export class MenuEditor implements OnInit, OnDestroy {
       next: (updated) => {
         this.upsertItem(updated);
         this.setBusy(key, false);
-        this.showFeedback(
+        this.toast.success(
           next ? `“${item.name}” virou destaque da casa.` : `“${item.name}” saiu dos destaques.`,
         );
       },
@@ -614,7 +613,7 @@ export class MenuEditor implements OnInit, OnDestroy {
         if (this.editingItemId() === item.id) this.closeForm();
         this.confirmDeleteItemId.set(null);
         this.setBusy(key, false);
-        this.showFeedback(`“${item.name}” removido ${this.phrases().ofThe}.`);
+        this.toast.success(`“${item.name}” removido ${this.phrases().ofThe}.`);
       },
       error: (err: unknown) => {
         this.setBusy(key, false);
@@ -682,12 +681,6 @@ export class MenuEditor implements OnInit, OnDestroy {
       else next.delete(key);
       return next;
     });
-  }
-
-  private showFeedback(message: string): void {
-    this.feedback.set(message);
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
-    this.feedbackTimer = setTimeout(() => this.feedback.set(null), 4200);
   }
 
   private scrollToForm(): void {

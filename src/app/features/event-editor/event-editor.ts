@@ -15,6 +15,7 @@ import { AccountSyncService } from '../../core/account-sync.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { EventsService } from '../../core/events.service';
 import { ParkingLotsService } from '../../core/parking-lots.service';
+import { ToastService } from '../../core/toast.service';
 import {
   ParkingLotResponse,
   PlaceEventCategory,
@@ -55,18 +56,17 @@ type EditorState = 'loading' | 'ready' | 'not-found' | 'error';
 })
 export class EventEditor implements OnInit, OnDestroy {
   private readonly accountSync = inject(AccountSyncService);
+  private readonly toast = inject(ToastService);
   private readonly parkingLots = inject(ParkingLotsService);
   private readonly eventsService = inject(EventsService);
   private readonly route = inject(ActivatedRoute);
 
   private readonly formEl = viewChild<ElementRef<HTMLElement>>('eventForm');
-  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly state = signal<EditorState>('loading');
   readonly lot = signal<ParkingLotResponse | null>(null);
   readonly events = signal<PlaceEventResponse[]>([]);
   readonly error = signal<string | null>(null);
-  readonly feedback = signal<string | null>(null);
   /** Chaves de operações em andamento (event:{id}). */
   readonly busy = signal<ReadonlySet<string>>(new Set());
 
@@ -146,7 +146,6 @@ export class EventEditor implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
   }
 
   retry(): void {
@@ -300,7 +299,7 @@ export class EventEditor implements OnInit, OnDestroy {
         this.upsertEvent(saved);
         this.formSaving.set(false);
         this.closeForm();
-        this.showFeedback(
+        this.toast.success(
           saved.isActive
             ? `“${saved.title}” está na agenda pública do local.`
             : `“${saved.title}” salvo pausado — ative quando quiser mostrar.`,
@@ -340,7 +339,7 @@ export class EventEditor implements OnInit, OnDestroy {
       next: (updated) => {
         this.upsertEvent(updated);
         this.setBusy(key, false);
-        this.showFeedback(
+        this.toast.success(
           nextActive
             ? `“${event.title}” ativado — já aparece na agenda pública.`
             : `“${event.title}” pausado — saiu da agenda pública por enquanto.`,
@@ -374,7 +373,7 @@ export class EventEditor implements OnInit, OnDestroy {
         if (this.editingId() === event.id) this.closeForm();
         this.confirmDeleteId.set(null);
         this.setBusy(key, false);
-        this.showFeedback(`“${event.title}” excluído da agenda.`);
+        this.toast.success(`“${event.title}” excluído da agenda.`);
       },
       error: (err: unknown) => {
         this.setBusy(key, false);
@@ -399,12 +398,6 @@ export class EventEditor implements OnInit, OnDestroy {
       else next.delete(key);
       return next;
     });
-  }
-
-  private showFeedback(message: string): void {
-    this.feedback.set(message);
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
-    this.feedbackTimer = setTimeout(() => this.feedback.set(null), 4200);
   }
 
   private scrollToForm(): void {

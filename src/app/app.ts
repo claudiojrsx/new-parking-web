@@ -12,10 +12,11 @@ import { PushService } from './core/push.service';
 import { RealtimeService } from './core/realtime.service';
 import { formatPoints } from './shared/points';
 import { PwaPrompts } from './shared/pwa-prompts';
+import { ToastHost } from './shared/toast-host';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, PwaPrompts],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, PwaPrompts, ToastHost],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

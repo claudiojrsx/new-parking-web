@@ -11,9 +11,6 @@
     </div>
   </div>
 
-  @if (feedback()) {
-    <p class="toast" role="status">{{ feedback() }}</p>
-  }
   @if (error()) {
     <p class="alert alert-error" role="alert">{{ error() }}</p>
   }

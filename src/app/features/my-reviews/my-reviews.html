@@ -8,9 +8,6 @@
     </p>
   </div>
 
-  @if (feedback()) {
-    <p class="alert alert-success" role="status">{{ feedback() }}</p>
-  }
 
   @if (state() === 'loading') {
     <div class="review-list" aria-label="Carregando avaliações">

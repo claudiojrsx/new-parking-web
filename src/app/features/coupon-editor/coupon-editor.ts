@@ -15,6 +15,7 @@ import { AccountSyncService } from '../../core/account-sync.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { CouponsService } from '../../core/coupons.service';
 import { ParkingLotsService } from '../../core/parking-lots.service';
+import { ToastService } from '../../core/toast.service';
 import {
   CouponCampaignResponse,
   ParkingLotResponse,
@@ -63,13 +64,13 @@ type BarcodeDetectorCtor = new (options?: { formats?: string[] }) => BarcodeDete
 })
 export class CouponEditor implements OnInit, OnDestroy {
   private readonly accountSync = inject(AccountSyncService);
+  private readonly toast = inject(ToastService);
   private readonly parkingLots = inject(ParkingLotsService);
   private readonly couponsService = inject(CouponsService);
   private readonly route = inject(ActivatedRoute);
 
   private readonly formEl = viewChild<ElementRef<HTMLElement>>('couponForm');
   private readonly videoEl = viewChild<ElementRef<HTMLVideoElement>>('scanVideo');
-  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
   private scanStream: MediaStream | null = null;
   private scanTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -77,7 +78,6 @@ export class CouponEditor implements OnInit, OnDestroy {
   readonly lot = signal<ParkingLotResponse | null>(null);
   readonly campaigns = signal<CouponCampaignResponse[]>([]);
   readonly error = signal<string | null>(null);
-  readonly feedback = signal<string | null>(null);
   /** Chaves de operações em andamento (campaign:{id}). */
   readonly busy = signal<ReadonlySet<string>>(new Set());
 
@@ -159,7 +159,6 @@ export class CouponEditor implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
     this.stopScan();
   }
 
@@ -356,7 +355,7 @@ export class CouponEditor implements OnInit, OnDestroy {
         this.upsertCampaign(saved);
         this.formSaving.set(false);
         this.closeForm();
-        this.showFeedback(
+        this.toast.success(
           saved.status === 'active'
             ? `“${saved.title}” está valendo na página do local.`
             : editingId
@@ -387,7 +386,7 @@ export class CouponEditor implements OnInit, OnDestroy {
       next: (updated) => {
         this.upsertCampaign(updated);
         this.setBusy(key, false);
-        this.showFeedback(
+        this.toast.success(
           nextActive
             ? `“${campaign.title}” ativada.`
             : `“${campaign.title}” pausada — ninguém pega cupom novo por enquanto.`,
@@ -423,7 +422,7 @@ export class CouponEditor implements OnInit, OnDestroy {
         if (this.editingId() === campaign.id) this.closeForm();
         this.confirmDeleteId.set(null);
         this.setBusy(key, false);
-        this.showFeedback(`“${campaign.title}” excluída.`);
+        this.toast.success(`“${campaign.title}” excluída.`);
       },
       error: (err: unknown) => {
         this.setBusy(key, false);
@@ -595,12 +594,6 @@ export class CouponEditor implements OnInit, OnDestroy {
       else next.delete(key);
       return next;
     });
-  }
-
-  private showFeedback(message: string): void {
-    this.feedback.set(message);
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
-    this.feedbackTimer = setTimeout(() => this.feedback.set(null), 4200);
   }
 
   private scrollToForm(): void {

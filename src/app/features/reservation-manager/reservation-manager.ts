@@ -11,6 +11,7 @@ import {
   OwnerReservationAction,
   ReservationsService,
 } from '../../core/reservations.service';
+import { ToastService } from '../../core/toast.service';
 import {
   ParkingLotResponse,
   ReservationResponse,
@@ -63,11 +64,11 @@ type DialogKind = 'reject' | 'cancel' | 'noShow';
 })
 export class ReservationManager implements OnInit, OnDestroy {
   private readonly accountSync = inject(AccountSyncService);
+  private readonly toast = inject(ToastService);
   private readonly parkingLots = inject(ParkingLotsService);
   private readonly reservations = inject(ReservationsService);
   private readonly realtime = inject(RealtimeService);
   private readonly route = inject(ActivatedRoute);
-  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
   private realtimeSubscription: { unsubscribe(): void } | null = null;
   private silentReloadTimer: ReturnType<typeof setTimeout> | null = null;
   private silentReloadInFlight = false;
@@ -77,7 +78,6 @@ export class ReservationManager implements OnInit, OnDestroy {
   readonly state = signal<ManagerState>('loading');
   readonly lot = signal<ParkingLotResponse | null>(null);
   readonly error = signal<string | null>(null);
-  readonly feedback = signal<string | null>(null);
 
   // Configuração (liga/desliga + capacidade)
   readonly settingsEnabled = signal(false);
@@ -142,7 +142,6 @@ export class ReservationManager implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
     if (this.silentReloadTimer) clearTimeout(this.silentReloadTimer);
     this.realtimeSubscription?.unsubscribe();
   }
@@ -331,7 +330,7 @@ export class ReservationManager implements OnInit, OnDestroy {
         this.setBusy(reservation.id, false);
         this.closeDialog();
         this.applyUpdated(updated);
-        this.showFeedback(feedbackFor(action, updated));
+        this.toast.success(feedbackFor(action, updated));
         // Recarrega em silêncio para a fila e os filtros refletirem o
         // servidor; se falhar, o estado local já está certo.
         this.loadPending(true);
@@ -486,12 +485,6 @@ export class ReservationManager implements OnInit, OnDestroy {
           onDone?.();
         },
       });
-  }
-
-  private showFeedback(message: string): void {
-    this.feedback.set(message);
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
-    this.feedbackTimer = setTimeout(() => this.feedback.set(null), 4500);
   }
 
   private setBusy(id: string, busy: boolean): void {

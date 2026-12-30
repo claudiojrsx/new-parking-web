@@ -1,9 +1,6 @@
 <section class="reviews" aria-label="Avaliações dos usuários">
   <h2>Avaliações</h2>
 
-  @if (feedback()) {
-    <p class="toast" role="status">{{ feedback() }}</p>
-  }
 
   @if (state() === 'loading') {
     <div class="skeleton" aria-label="Carregando avaliações"></div>

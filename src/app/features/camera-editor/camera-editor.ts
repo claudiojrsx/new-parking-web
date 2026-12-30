@@ -15,6 +15,7 @@ import { AccountSyncService } from '../../core/account-sync.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { CamerasService } from '../../core/cameras.service';
 import { ParkingLotsService } from '../../core/parking-lots.service';
+import { ToastService } from '../../core/toast.service';
 import {
   CameraKind,
   ParkingLotCameraResponse,
@@ -63,12 +64,12 @@ export const CAMERA_CONSENT_TEXT =
 })
 export class CameraEditor implements OnInit, OnDestroy {
   private readonly accountSync = inject(AccountSyncService);
+  private readonly toast = inject(ToastService);
   private readonly parkingLots = inject(ParkingLotsService);
   private readonly camerasService = inject(CamerasService);
   private readonly route = inject(ActivatedRoute);
 
   private readonly formEl = viewChild<ElementRef<HTMLElement>>('cameraForm');
-  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly consentText = CAMERA_CONSENT_TEXT;
   readonly maxCameras = MAX_CAMERAS_PER_LOT;
@@ -77,7 +78,6 @@ export class CameraEditor implements OnInit, OnDestroy {
   readonly lot = signal<ParkingLotResponse | null>(null);
   readonly cameras = signal<ParkingLotCameraResponse[]>([]);
   readonly error = signal<string | null>(null);
-  readonly feedback = signal<string | null>(null);
   /** Chaves de operações em andamento (camera:{id}, order...). */
   readonly busy = signal<ReadonlySet<string>>(new Set());
 
@@ -139,7 +139,6 @@ export class CameraEditor implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
   }
 
   retry(): void {
@@ -308,7 +307,7 @@ export class CameraEditor implements OnInit, OnDestroy {
         this.upsertCamera(saved);
         this.formSaving.set(false);
         this.closeForm();
-        this.showFeedback(
+        this.toast.success(
           saved.isPublic
             ? `“${saved.name}” está ao vivo na página do local.`
             : editingId
@@ -377,7 +376,7 @@ export class CameraEditor implements OnInit, OnDestroy {
         next: (updated) => {
           this.upsertCamera(updated);
           this.setBusy(key, false);
-          this.showFeedback(
+          this.toast.success(
             isPublic
               ? `“${camera.name}” está ao vivo na página do local.`
               : `“${camera.name}” saiu da página pública.`,
@@ -436,7 +435,7 @@ export class CameraEditor implements OnInit, OnDestroy {
         if (this.editingId() === camera.id) this.closeForm();
         this.confirmDeleteId.set(null);
         this.setBusy(key, false);
-        this.showFeedback(`“${camera.name}” removida.`);
+        this.toast.success(`“${camera.name}” removida.`);
       },
       error: (err: unknown) => {
         this.setBusy(key, false);
@@ -467,12 +466,6 @@ export class CameraEditor implements OnInit, OnDestroy {
       else next.delete(key);
       return next;
     });
-  }
-
-  private showFeedback(message: string): void {
-    this.feedback.set(message);
-    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
-    this.feedbackTimer = setTimeout(() => this.feedback.set(null), 4200);
   }
 
   private scrollToForm(): void {

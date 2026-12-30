@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api-error';
 import { ParkingLotsService } from '../../core/parking-lots.service';
+import { ToastService } from '../../core/toast.service';
 import {
   ParkingLotResponse,
   ParkingLotReviewsResponse,
@@ -28,11 +29,11 @@ const PAGE_SIZE = 10;
 })
 export class Reviews implements OnInit {
   private readonly parkingLots = inject(ParkingLotsService);
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
 
   readonly state = signal<ReviewsState>('loading');
   readonly error = signal<string | null>(null);
-  readonly feedback = signal<string | null>(null);
   readonly lots = signal<ParkingLotResponse[]>([]);
   readonly selectedLotId = signal('');
   readonly summary = signal<ParkingLotReviewsResponse | null>(null);
@@ -66,7 +67,6 @@ export class Reviews implements OnInit {
   selectLot(event: Event): void {
     this.selectedLotId.set((event.target as HTMLSelectElement).value);
     this.respondingId.set(null);
-    this.feedback.set(null);
     this.loadReviews();
   }
 
@@ -101,7 +101,6 @@ export class Reviews implements OnInit {
   openResponse(review: ReviewResponse): void {
     this.respondingId.set(review.id);
     this.responseDraft.set(review.ownerResponse ?? '');
-    this.feedback.set(null);
   }
 
   closeResponse(): void {
@@ -138,7 +137,7 @@ export class Reviews implements OnInit {
           items.map((item) => (item.id === updated.id ? updated : item)),
         );
         if (this.respondingId() === review.id) this.closeResponse();
-        this.feedback.set(successMessage);
+        this.toast.success(successMessage);
         // Média/contagem do cabeçalho e do seletor podem ter mudado
         // (ocultar/reexibir): recarrega o resumo sem perder a lista.
         this.refreshSummary();

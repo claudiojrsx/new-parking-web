@@ -112,6 +112,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
 
   @ViewChild('mapEl', { static: true }) private mapEl!: ElementRef<HTMLDivElement>;
+  /** Âncora mapa+resultados: destino da rolagem suave pós-busca. */
+  @ViewChild('resultsAnchor') private resultsAnchor?: ElementRef<HTMLElement>;
 
   readonly results = signal<PublicParkingLotResponse[]>([]);
   readonly loading = signal(true);
@@ -317,6 +319,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private readonly markerById = new Map<string, L.Marker>();
   private searchSubscription: Subscription | null = null;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * Rolagem até os resultados pedida por uma ação da pessoa (Enter na
+   * busca, localização obtida, filtro aplicado). É consumida quando a
+   * busca responde — nunca no carregamento inicial nem a cada tecla.
+   */
+  private pendingResultsScroll = false;
 
   constructor() {
     // Aba/subfiltro iniciais vindos da URL (?tipo=comer-e-beber,
@@ -460,28 +468,44 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   onSearchInput(event: Event): void {
     this.searchText.set((event.target as HTMLInputElement).value);
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
-    // Digitar não recentraliza o mapa a cada tecla: só atualiza lista e pinos.
+    // Digitar não recentraliza o mapa nem rola a página a cada tecla:
+    // só atualiza lista e pinos (a rolagem é do Enter/localização/filtro).
     this.debounceTimer = setTimeout(() => this.load(false), 350);
+  }
+
+  /** Enter no campo de busca: envia a busca e desce até os resultados. */
+  onSearchSubmit(event: Event): void {
+    event.preventDefault();
+    if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    this.pendingResultsScroll = true;
+    this.load(false);
+    // Tira o foco do campo: no celular isso fecha o teclado e a
+    // rolagem mostra mapa/resultados sem o teclado por cima.
+    (event.target as HTMLElement | null)?.blur?.();
   }
 
   onNeighborhoodChange(event: Event): void {
     this.neighborhood.set((event.target as HTMLSelectElement).value);
+    this.pendingResultsScroll = true;
     this.load(true);
   }
 
   onRadiusChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.radiusKm.set(value === '' ? null : Number(value));
+    this.pendingResultsScroll = true;
     this.load(true);
   }
 
   onOnlyAvailableChange(event: Event): void {
     this.onlyAvailable.set((event.target as HTMLInputElement).checked);
+    this.pendingResultsScroll = true;
     this.load(true);
   }
 
   onOnlyOpenNowChange(event: Event): void {
     this.onlyOpenNow.set((event.target as HTMLInputElement).checked);
+    this.pendingResultsScroll = true;
     this.load(true);
   }
 
@@ -496,11 +520,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+    this.pendingResultsScroll = true;
     this.load(true);
   }
 
   onOnlyWithCouponChange(event: Event): void {
     this.onlyWithCoupon.set((event.target as HTMLInputElement).checked);
+    this.pendingResultsScroll = true;
     this.load(true);
   }
 
@@ -508,6 +534,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.onlyFavorites.set((event.target as HTMLInputElement).checked);
     // Filtro local: não refaz a busca, só recorta lista e pinos.
     this.fitToResults();
+    this.scrollToResultsIfNeeded();
   }
 
   onAmenityToggle(code: AmenityCode): void {
@@ -516,12 +543,14 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         ? selected.filter((item) => item !== code)
         : [...selected, code],
     );
+    this.pendingResultsScroll = true;
     this.load(true);
   }
 
   onMinRatingChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.minRating.set(value === '' ? null : Number(value));
+    this.pendingResultsScroll = true;
     this.load(true);
   }
 
@@ -571,6 +600,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           longitude: position.coords.longitude,
         });
         this.renderUserMarker();
+        this.pendingResultsScroll = true;
         this.load(true);
       },
       (geoError) => {
@@ -638,6 +668,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           }
           // Pinos: o effect sobre displayedResults redesenha o mapa.
           if (fitBoundsAfter) this.fitToResults();
+          this.consumePendingResultsScroll();
         },
         error: (err: unknown) => {
           this.loading.set(false);
@@ -645,8 +676,33 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           this.error.set(
             apiErrorMessage(err, 'Não foi possível buscar locais agora. Tente de novo.'),
           );
+          this.consumePendingResultsScroll();
         },
       });
+  }
+
+  private consumePendingResultsScroll(): void {
+    if (!this.pendingResultsScroll) return;
+    this.pendingResultsScroll = false;
+    // Espera a lista nova pintar antes de medir/rolar.
+    requestAnimationFrame(() => this.scrollToResultsIfNeeded());
+  }
+
+  /**
+   * Desce até mapa/resultados de forma suave — só se eles ainda não
+   * estiverem à vista (no desktop costumam estar; no celular, os
+   * filtros ocupam a tela e a rolagem é o que mostra o resultado).
+   * Quem prefere movimento reduzido vai direto, sem animação.
+   */
+  private scrollToResultsIfNeeded(): void {
+    const el = this.resultsAnchor?.nativeElement;
+    if (!el || typeof window === 'undefined') return;
+    const rect = el.getBoundingClientRect();
+    const viewport = window.innerHeight || document.documentElement.clientHeight;
+    // Já vendo o começo dos resultados: não mexe na rolagem da pessoa.
+    if (rect.top >= 0 && rect.top < viewport * 0.55) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }
 
   private accumulateNeighborhoods(lots: PublicParkingLotResponse[]): void {

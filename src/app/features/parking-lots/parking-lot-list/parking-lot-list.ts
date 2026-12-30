@@ -6,6 +6,7 @@ import { AccountSyncService } from '../../../core/account-sync.service';
 import { apiErrorMessage } from '../../../core/api-error';
 import { ParkingLotsService } from '../../../core/parking-lots.service';
 import { RealtimeService } from '../../../core/realtime.service';
+import { ToastService } from '../../../core/toast.service';
 import { LiveStatus, ParkingLotResponse } from '../../../shared/models';
 import {
   LIVE_STATUS_OPTIONS,
@@ -42,6 +43,7 @@ import {
 })
 export class ParkingLotList implements OnInit {
   private readonly service = inject(ParkingLotsService);
+  private readonly toast = inject(ToastService);
   private readonly accountSync = inject(AccountSyncService);
   private readonly realtime = inject(RealtimeService);
   private readonly destroyRef = inject(DestroyRef);
@@ -74,7 +76,6 @@ export class ParkingLotList implements OnInit {
   });
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly feedback = signal<string | null>(null);
   /** Ids com PATCH de disponibilidade/movimento em andamento. */
   readonly savingIds = signal<ReadonlySet<string>>(new Set());
   readonly liveStatusOptions = LIVE_STATUS_OPTIONS;
@@ -146,7 +147,6 @@ export class ParkingLotList implements OnInit {
     if (this.resubmittingId()) return;
     this.resubmittingId.set(lot.id);
     this.error.set(null);
-    this.feedback.set(null);
     this.service.submitReview(lot.id).subscribe({
       next: (updated) => {
         this.lots.update((lots) =>
@@ -163,7 +163,7 @@ export class ParkingLotList implements OnInit {
         );
         this.resubmittingId.set(null);
         this.confirmResubmitId.set(null);
-        this.feedback.set(
+        this.toast.success(
           `“${lot.name}” foi reenviado e está aguardando aprovação. Ele volta à busca pública quando for aprovado.`,
         );
       },
@@ -181,7 +181,7 @@ export class ParkingLotList implements OnInit {
     const url = `${window.location.origin}/local/${lot.id}`;
     try {
       await navigator.clipboard.writeText(url);
-      this.feedback.set(`Link público de “${lot.name}” copiado.`);
+      this.toast.success(`Link público de “${lot.name}” copiado.`);
     } catch {
       window.prompt('Copie o link público do local:', url);
     }
@@ -277,7 +277,6 @@ export class ParkingLotList implements OnInit {
       liveStatus: lot.liveStatus,
       liveStatusUpdatedAt: lot.liveStatusUpdatedAt,
     };
-    this.feedback.set(null);
     this.error.set(null);
     this.setSaving(lot.id, true);
     this.patchLiveStatus(lot.id, status, new Date().toISOString());
@@ -299,7 +298,7 @@ export class ParkingLotList implements OnInit {
           );
         }
         this.setSaving(lot.id, false);
-        this.feedback.set(
+        this.toast.success(
           `Movimento de “${lot.name}” atualizado: ${liveStatusLabel(status)}.`,
         );
       },
@@ -346,7 +345,6 @@ export class ParkingLotList implements OnInit {
     }
 
     const previous = lot.availability;
-    this.feedback.set(null);
     this.error.set(null);
     this.setSaving(lot.id, true);
     // Otimista: reflete na tela antes da resposta.
@@ -358,7 +356,7 @@ export class ParkingLotList implements OnInit {
         this.patchLot(lot.id, availability);
         this.drafts[lot.id] = availability.availableSpots;
         this.setSaving(lot.id, false);
-        this.feedback.set(`Vagas de “${lot.name}” atualizadas: ${availability.availableSpots} livres.`);
+        this.toast.success(`Vagas de “${lot.name}” atualizadas: ${availability.availableSpots} livres.`);
       },
       error: (err: unknown) => {
         // Rollback
@@ -401,7 +399,7 @@ export class ParkingLotList implements OnInit {
         this.lots.update((lots) => lots.filter((item) => item.id !== lot.id));
         this.deletingId.set(null);
         this.confirmDeleteId.set(null);
-        this.feedback.set(`“${lot.name}” foi excluído.`);
+        this.toast.success(`“${lot.name}” foi excluído.`);
       },
       error: (err: unknown) => {
         this.deletingId.set(null);

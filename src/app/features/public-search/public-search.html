@@ -106,7 +106,8 @@
           placeholder="Nome, endereço ou bairro…"
           autocomplete="off"
           [value]="searchText()"
-          (input)="onSearchInput($event)" />
+          (input)="onSearchInput($event)"
+          (keydown.enter)="onSearchSubmit($event)" />
       </label>
 
       <button type="button" class="btn btn-secondary btn-location" [disabled]="locating()" (click)="useMyLocation()">
@@ -223,7 +224,7 @@
     <p class="alert alert-error" role="alert">{{ locationError() }}</p>
   }
 
-  <div class="layout">
+  <div class="layout scroll-anchor" #resultsAnchor>
     <section class="map-col" aria-label="Mapa de locais">
       <div class="map-wrap">
         <div #mapEl class="map" role="application" aria-label="Mapa com os locais encontrados"></div>

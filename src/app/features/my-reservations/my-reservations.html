@@ -9,9 +9,6 @@
     </p>
   </div>
 
-  @if (feedback()) {
-    <p class="alert alert-success" role="status">{{ feedback() }}</p>
-  }
 
   @if (state() === 'loading') {
     <div class="reservation-skeletons" aria-label="Carregando suas reservas" aria-busy="true">

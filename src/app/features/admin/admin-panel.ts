@@ -1,11 +1,12 @@
 import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AdminService } from '../../core/admin.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
+import { ToastService } from '../../core/toast.service';
 import {
   AdminApproveAllResponse,
   AdminOwnerRequestResponse,
@@ -26,6 +27,8 @@ import { knownPrices, spotsState } from '../../shared/parking-info';
 import { PlaceTags, PlaceTypeBadge, liveStatusLabel, menuLabel, placeTypeMeta, priceLevelLabel } from '../../shared/place-type';
 
 type AdminTab = 'overview' | 'owners' | 'queue' | 'places' | 'users';
+/** Filtro rápido da aba Usuários (recorte local da lista já carregada). */
+type UserFilter = 'all' | 'admins' | 'owners' | 'pendingOwners' | 'paid' | 'blocked';
 type DialogKind =
   | 'reject'
   | 'suspend'
@@ -85,13 +88,13 @@ interface AdminDialog {
 })
 export class AdminPanel implements OnInit {
   private readonly admin = inject(AdminService);
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly tab = signal<AdminTab>('overview');
-  readonly feedback = signal<string | null>(null);
   readonly error = signal<string | null>(null);
 
   // Visão geral
@@ -125,6 +128,36 @@ export class AdminPanel implements OnInit {
   readonly usersLoading = signal(false);
   readonly usersError = signal<string | null>(null);
   readonly usersSearch = signal('');
+  /** Filtro rápido por papel/plano/status (só recorta a lista carregada). */
+  readonly userFilter = signal<UserFilter>('all');
+  readonly userFilterOptions: { value: UserFilter; label: string }[] = [
+    { value: 'all', label: 'Todos' },
+    { value: 'owners', label: 'Donos' },
+    { value: 'pendingOwners', label: 'Dono em análise' },
+    { value: 'paid', label: 'Plano pago' },
+    { value: 'admins', label: 'Administração' },
+    { value: 'blocked', label: 'Bloqueados' },
+  ];
+  /** Usuários depois do filtro rápido (a busca por nome/e-mail é da API). */
+  readonly filteredUsers = computed(() => {
+    const filter = this.userFilter();
+    return this.users().filter((user) => {
+      switch (filter) {
+        case 'admins':
+          return !!user.isAdmin;
+        case 'owners':
+          return user.ownerAccessStatus === 'approved';
+        case 'pendingOwners':
+          return user.ownerAccessStatus === 'pending';
+        case 'paid':
+          return !!user.plan && user.plan !== 'essential';
+        case 'blocked':
+          return !!user.isBlocked;
+        default:
+          return true;
+      }
+    });
+  });
   private usersLoaded = false;
   /** Opções do select de plano de cada conta (aba Usuários). */
   readonly planOptions = PLAN_CARDS;
@@ -328,7 +361,6 @@ export class AdminPanel implements OnInit {
     const draft = this.planDraft(user);
     this.savingPlanId.set(user.id);
     this.error.set(null);
-    this.feedback.set(null);
     this.admin
       .updateUserPlan(user.id, {
         plan: draft.plan,
@@ -359,7 +391,7 @@ export class AdminPanel implements OnInit {
             delete rest[user.id];
             return rest;
           });
-          this.feedback.set(
+          this.toast.success(
             `Plano de ${user.name} agora é o ${planName(next.plan)}` +
               (next.planExpiresAtUtc
                 ? `, válido até ${formatPlanDate(next.planExpiresAtUtc)}.`
@@ -476,12 +508,11 @@ export class AdminPanel implements OnInit {
     if (this.actingId() || this.approvingAll()) return;
     this.actingId.set(place.id);
     this.error.set(null);
-    this.feedback.set(null);
     call().subscribe({
       next: (updated) => {
         this.actingId.set(null);
         this.applyPlaceUpdate(place, updated);
-        this.feedback.set(success);
+        this.toast.success(success);
       },
       error: (err: unknown) => {
         this.actingId.set(null);
@@ -521,12 +552,11 @@ export class AdminPanel implements OnInit {
     if (this.actingOwnerId() || this.approvingAll()) return;
     this.actingOwnerId.set(request.userId);
     this.error.set(null);
-    this.feedback.set(null);
     this.admin.approveOwnerRequest(request.userId).subscribe({
       next: (updated) => {
         this.actingOwnerId.set(null);
         this.applyOwnerRequestUpdate(request, updated);
-        this.feedback.set(
+        this.toast.success(
           `${request.name} foi aprovado como dono de “${request.establishmentName}” e já pode cadastrar o local.`,
         );
       },
@@ -588,7 +618,6 @@ export class AdminPanel implements OnInit {
     this.dialog.set(null);
     this.approvingAll.set(queueKind ? 'queue' : 'owners');
     this.error.set(null);
-    this.feedback.set(null);
     const call = queueKind ? this.admin.approveAllPlaces() : this.admin.approveAllOwnerRequests();
     call.subscribe({
       next: (result) => {
@@ -600,7 +629,7 @@ export class AdminPanel implements OnInit {
         else this.loadOwnerRequests();
         this.admin.refreshPendingCount(true);
         if (this.summary()) this.loadSummaryQuiet();
-        this.feedback.set(this.approveAllFeedback(queueKind, result));
+        this.toast.success(this.approveAllFeedback(queueKind, result));
         // A mensagem do servidor já conta as falhas; o alerta separado
         // só entra se ela não mencionar (sem duplicar a informação).
         if (result.failedCount > 0 && !/não pôde|não puderam/.test(result.message ?? '')) {
@@ -720,12 +749,11 @@ export class AdminPanel implements OnInit {
     this.dialogBusy.set(true);
     this.dialogError.set(null);
     this.error.set(null);
-    this.feedback.set(null);
 
     const done = (message: string) => {
       this.dialogBusy.set(false);
       this.dialog.set(null);
-      this.feedback.set(message);
+      this.toast.success(message);
     };
     const failed = (err: unknown) => {
       this.dialogBusy.set(false);
@@ -865,6 +893,24 @@ export class AdminPanel implements OnInit {
 
   placeTypeLabel(type: PlaceType): string {
     return placeTypeMeta(type).label;
+  }
+
+  /** Iniciais do avatar (nome e sobrenome), sem depender de foto. */
+  userInitials(user: AdminUserResponse): string {
+    const parts = user.name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    const first = parts[0].charAt(0);
+    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+    return (first + last).toUpperCase();
+  }
+
+  /** Papel principal da conta, para o selo da aba Usuários. */
+  userRoleLabel(user: AdminUserResponse): string {
+    if (user.isAdmin) return 'Administração';
+    if (user.ownerAccessStatus === 'approved') return 'Dono de estabelecimento';
+    if (user.ownerAccessStatus === 'pending') return 'Dono em análise';
+    if (user.ownerAccessStatus === 'rejected') return 'Dono recusado';
+    return 'Visitante';
   }
 
   /** Selo discreto do acesso de dono na aba Usuários. */

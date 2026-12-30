@@ -88,3 +88,41 @@
 .user-plan-field{flex:0 1 170px}
 .user-plan-save{flex:none}
 @media(max-width:640px){.user-plan-field{flex:1 1 130px}.user-plan-save{flex:1 1 auto}}
+
+/* polimento 30/12/2026: abas + Usuários */
+.admin-tabs button{transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease,transform var(--dur-fast) var(--ease-soft)}
+.admin-tabs button:active{transform:scale(.97)}
+.users-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.6rem 1rem;margin-bottom:1rem}
+.users-title{margin:0;font-size:1.3rem}
+.users-subtitle{margin:.25rem 0 0}
+.users-count{margin:0;padding:.35rem .8rem;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-weight:700;font-size:.88rem;white-space:nowrap}
+.user-filter-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:1.15rem}
+.user-filter-chip{min-height:36px;padding:.4rem .85rem;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-2);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.user-filter-chip:hover{border-color:var(--primary);color:var(--primary)}
+.user-filter-chip:active{transform:scale(.96)}
+.user-filter-chip.is-active{background:var(--primary);border-color:var(--primary);color:#fff}
+.skeleton-user{min-height:132px}
+.user-list{gap:.85rem}
+.user-card{align-items:flex-start;padding:1.15rem 1.25rem;animation:page-in .35s var(--ease-out) both;transition:box-shadow var(--dur-med) var(--ease-soft)}
+.user-card.is-admin{border-color:#e4d4b2;background:var(--accent-soft)}
+.user-card.is-blocked{opacity:1;border-color:var(--danger-border);background:var(--danger-soft)}
+.user-avatar{width:48px;height:48px;background:var(--primary);border-color:var(--primary);color:#fff}
+.user-card.is-admin .user-avatar{background:var(--primary-dark);border-color:rgb(198 165 107/.6);color:var(--accent)}
+.user-name{font-size:1.05rem;overflow-wrap:anywhere}
+.user-email{margin:.1rem 0 0;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.user-badges{display:flex;flex-wrap:wrap;gap:.4rem;margin:.55rem 0 0}
+.user-meta-grid{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;margin:.8rem 0 0}
+.user-meta-grid dt{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+.user-meta-grid dd{margin:.1rem 0 0;font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums}
+.user-plan{margin-top:.9rem;padding:.85rem .95rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}
+.user-actions{flex-direction:column;align-items:stretch}
+.user-actions .btn{justify-content:center}
+@media(max-width:640px){
+.users-head{align-items:flex-start}
+.user-card{display:grid;grid-template-columns:auto 1fr;gap:.8rem;padding:1rem}
+.user-main{grid-column:2}
+.user-actions{grid-column:1/-1;flex-direction:row}
+.user-actions .btn{flex:1 1 auto}
+.user-plan{padding:.8rem}
+.user-filter-chip{flex:1 1 auto}
+}

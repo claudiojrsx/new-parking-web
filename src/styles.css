@@ -20,7 +20,7 @@
   --text: #1f2a33;
   --text-2: #3b4852;
   --muted: #5f6d78;
-  --faint: #7d8894;
+  --faint: #6b7681; /* um degrau mais escuro: placeholder/legenda legível */
   --border: #e3e7eb;
   --border-strong: #cbd3da;
   --surface: #ffffff;
@@ -55,6 +55,9 @@
   /* tipografia e movimento */
   --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --dur-fast: 0.16s;
+  --dur-med: 0.28s;
 }
 
 * {
@@ -224,19 +227,25 @@ a {
   text-decoration: none;
   white-space: nowrap;
   transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease,
-    box-shadow 0.16s ease;
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-soft);
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
-.btn:hover:not(:disabled) {
-  box-shadow: 0 4px 12px rgb(19 40 58 / 0.12);
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    box-shadow: 0 4px 12px rgb(19 40 58 / 0.12);
+    transform: translateY(-1px);
+  }
 }
 
 .btn:active:not(:disabled) {
   box-shadow: none;
+  transform: translateY(0) scale(0.98);
 }
 
 .btn:disabled {
@@ -506,26 +515,50 @@ input[type="number"] {
   }
 }
 
-/* feedback flutuante: pílula azul-marinho, check champanhe */
-.toast {
+/* feedback flutuante (toast global, core/toast.service.ts):
+   pílula azul-marinho, check champanhe. Empilha sem sobrepor,
+   some sozinha (sucesso ~4s, erro ~6,5s), fecha no × e pausa
+   com o mouse em cima — o ciclo de vida mora no serviço. */
+.toast-stack {
   position: fixed;
   left: 50%;
   bottom: max(1.1rem, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 60;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  width: max-content;
+  max-width: min(94vw, 520px);
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  max-width: min(92vw, 480px);
-  padding: 0.75rem 1.1rem;
+  max-width: 100%;
+  padding: 0.7rem 0.7rem 0.7rem 1.05rem;
   border-radius: 999px;
   background: var(--primary-dark);
   border: 1px solid rgb(198 165 107 / 0.45);
   color: #fff;
   font-weight: 600;
   font-size: 0.92rem;
+  line-height: 1.35;
   box-shadow: 0 16px 40px -12px rgb(19 40 58 / 0.45);
   animation: toast-in 0.35s var(--ease-out) both;
+}
+
+.toast.is-error {
+  background: #5c2027;
+  border-color: rgb(236 208 211 / 0.5);
+}
+
+.toast.is-leaving {
+  animation: toast-out 0.26s var(--ease-soft) both;
 }
 
 .toast svg {
@@ -533,14 +566,65 @@ input[type="number"] {
   color: var(--accent);
 }
 
+.toast.is-error svg {
+  color: #f0b7bd;
+}
+
+.toast-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toast-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -0.25rem -0.15rem -0.25rem 0.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-soft);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.toast-close:hover {
+  background: rgb(255 255 255 / 0.22);
+}
+
+.toast-close:active {
+  transform: scale(0.92);
+}
+
+.toast-close svg {
+  color: currentColor;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 12px);
+    transform: translateY(14px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
   }
 }
 
@@ -1076,3 +1160,118 @@ input[type="number"] {
 .reservation-card .small { margin: 0.5rem 0 0; }
 .reservation-card .alert { margin-top: 0.7rem; }
 .reservation-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }
+
+/* ============================================================
+   Polimento visual (30/12/2026): fluidez e conforto sem trocar
+   a identidade nem a escala aprovada (base 13,5px, botões 38px,
+   inputs 40px). Transições consistentes, card que eleva de leve,
+   foco de teclado bem visível e alvos de toque confortáveis.
+   ============================================================ */
+
+/* links e controles respondem com a mesma curva */
+a {
+  transition: color var(--dur-fast) ease;
+}
+
+button,
+[role="tab"],
+.toggle,
+.chip {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* foco de teclado: anel petróleo + respiro, visível em qualquer fundo */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: var(--ring);
+}
+
+/* campos: foco suave, sem salto de layout */
+.field input,
+.field select,
+.field textarea {
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-med) var(--ease-soft),
+    background-color var(--dur-fast) ease;
+}
+
+/* cards clicáveis elevam de leve no hover (só onde há mouse) */
+@media (hover: hover) {
+  .lot-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+}
+
+.lot-card {
+  transition:
+    transform var(--dur-med) var(--ease-soft),
+    box-shadow var(--dur-med) var(--ease-soft),
+    border-color var(--dur-fast) ease;
+}
+
+.lot-card:active {
+  transform: translateY(0) scale(0.995);
+}
+
+/* imagens de capa: zoom contido no hover do card */
+@media (hover: hover) {
+  .lot-card:hover .lot-photo img {
+    transform: scale(1.03);
+  }
+}
+
+.lot-photo img {
+  transition: transform 0.45s var(--ease-soft);
+}
+
+/* abas e chips: troca de estado suave */
+[role="tab"],
+.chip,
+.toggle {
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-soft);
+}
+
+.chip:active,
+.toggle:active {
+  transform: scale(0.97);
+}
+
+/* respiro de leitura consistente nos textos corridos */
+.page p {
+  text-wrap: pretty;
+}
+
+.page h1,
+.page h2 {
+  text-wrap: balance;
+}
+
+/* rolagem até âncoras/resultados sem esconder atrás do topo fixo */
+.scroll-anchor {
+  scroll-margin-top: 84px;
+}
+
+@media (max-width: 640px) {
+  .scroll-anchor {
+    scroll-margin-top: 72px;
+  }
+
+  /* toast ocupa a largura útil sem encostar nas bordas */
+  .toast-stack {
+    width: calc(100vw - 1.5rem);
+  }
+
+  .toast {
+    width: 100%;
+    border-radius: var(--radius);
+    padding-left: 0.95rem;
+  }
+}
