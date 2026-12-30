@@ -86,7 +86,7 @@
   color: #fff;
   font-weight: 600;
   font-size: 0.92rem;
-  box-shadow: 0 16px 40px -12px rgb(19 40 58 / 0.45);
+  box-shadow: var(--shadow-float);
   animation: pwa-in 0.35s var(--ease-out) both;
 }
 

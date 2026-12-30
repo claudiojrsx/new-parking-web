@@ -2435,3 +2435,16 @@ a lote. Fotos dos cards com `loading="lazy"` + `decoding="async"` e
 sob demanda com teto de 60. Publicação: preservar
 `src/environments/environment.ts` (URL real da API) e
 `wrangler.jsonc`, commit/push no repo do front.
+
+## Sombras mais suaves (30/12/2026)
+
+Só front, sem migration: tokens de elevação recalibrados a pedido
+do Claudio — sombras menores, mais difusas e menos chapadas, em
+duas camadas leves com tom azulado. `--shadow`, `--shadow-hover` e
+o novo `--shadow-float` (menus, toast, card sobreposto ao mapa,
+banner PWA) com opacidade e deslocamento menores e spread
+negativo; no tema escuro as sombras ficaram ainda mais discretas.
+Hover aprofunda levemente sem mover a posição. Layout e cores de
+fundo intactos. Publicação: preservar
+`src/environments/environment.ts` (URL real da API) e
+`wrangler.jsonc`, commit/push no repo do front.
