@@ -932,6 +932,8 @@ export interface AdminPlaceResponse {
   liveCameraCount?: number;
   hasCoupon?: boolean;
   couponCount?: number;
+  /** Local completo (DTO do dono) aninhado; os campos achatados acima espelham ele. */
+  place?: ParkingLotResponse | null;
   ownerId?: string;
   ownerName?: string | null;
   ownerEmail?: string | null;

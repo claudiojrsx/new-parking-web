@@ -1,9 +1,10 @@
 <main class="page narrow">
-  <a class="back" routerLink="/meus-locais">
+  <a class="back" [routerLink]="adminMode() ? '/admin' : '/meus-locais'"
+    [queryParams]="adminMode() ? { aba: 'places' } : null">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
     </svg>
-    Meus locais
+    {{ adminMode() ? 'Administração · Locais' : 'Meus locais' }}
   </a>
   <p class="eyebrow">{{ editingId() ? 'Editar' : 'Novo cadastro' }}</p>
   <h1>
@@ -36,7 +37,17 @@
     </p>
   }
 
-  @if (!editingId()) {
+  @if (adminMode()) {
+    <p class="alert alert-success" role="status">
+      <span>
+        <strong>Editando como administrador</strong>
+        @if (adminOwnerName()) {
+          — local de <strong>{{ adminOwnerName() }}</strong>.
+        }
+        Salvar não muda o dono nem o status de aprovação do local.
+      </span>
+    </p>
+  } @else if (!editingId()) {
     <p class="alert alert-success" role="status">
       <span>Depois de cadastrar, o local <strong>aguarda a aprovação da administração</strong> antes de aparecer na busca pública. Você acompanha o status em Meus locais.</span>
     </p>
@@ -48,7 +59,7 @@
         @if (rejectionReason()) {
           <br /><strong>Motivo {{ approvalStatus() === 'rejected' ? 'da recusa' : 'da suspensão' }}:</strong> {{ rejectionReason() }}
         }
-        @if (approvalStatus() === 'rejected') {
+        @if (approvalStatus() === 'rejected' && !adminMode()) {
           <label class="resubmit-check">
             <input type="checkbox" [checked]="resubmitAfterSave()" (change)="resubmitAfterSave.set($any($event.target).checked)" />
             Ao salvar as correções, reenviar para aprovação
@@ -623,7 +634,8 @@
             {{ editingId() ? 'Salvar alterações' : 'Cadastrar ' + typeMeta().label.toLowerCase() }}
           }
         </button>
-        <a class="btn btn-ghost" routerLink="/meus-locais">Cancelar</a>
+        <a class="btn btn-ghost" [routerLink]="adminMode() ? '/admin' : '/meus-locais'"
+          [queryParams]="adminMode() ? { aba: 'places' } : null">Cancelar</a>
       </div>
     </form>
   }

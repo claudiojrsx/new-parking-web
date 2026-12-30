@@ -226,6 +226,20 @@ export const routes: Routes = [
     title: 'Editar local · Maré',
   },
   {
+    // Edição de qualquer local pela administração (mesmo formulário
+    // do dono, em modo admin com banner do dono do local): só
+    // isAdmin, como o painel; a API responde 403 ao resto. Salvar
+    // volta para /admin?aba=places com toast.
+    path: 'admin/locais/:id/editar',
+    canActivate: [adminGuard],
+    data: { adminEdit: true },
+    loadComponent: () =>
+      import('./features/parking-lots/parking-lot-form/parking-lot-form').then(
+        (m) => m.ParkingLotForm,
+      ),
+    title: 'Editar local (administração) · Maré',
+  },
+  {
     // Painel da administração (aprovação de locais e usuários):
     // só isAdmin — o guard confere no /me e a API responde 403 ao resto.
     path: 'admin',

@@ -1,4 +1,4 @@
-// Configuração do Cloudflare Workers/Pages (mare).
+// Configuração do Cloudflare Workers/Pages (projeto mare — endereço atual: new-parking-web.mareapp.workers.dev).
 // Publica o build de produção do Angular como site estático, com
 // fallback de SPA: qualquer rota interna (ex.: /local/:id) cai no
 // index.html e quem resolve é o roteador do Angular — sem isso, o F5

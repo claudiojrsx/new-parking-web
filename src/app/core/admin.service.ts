@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AdminApproveAllResponse,
@@ -10,7 +10,9 @@ import {
   AdminUserResponse,
   ApprovalStatus,
   OwnerRequestStatusFilter,
+  ParkingLotResponse,
   UpdateUserPlanRequest,
+  UpsertParkingLotRequest,
 } from '../shared/models';
 
 /**
@@ -33,6 +35,10 @@ import {
  * - GET /admin-api/owner-requests?status=pending|approved|rejected
  *   (omitido = pending), POST .../owner-requests/{userId}/approve |
  *   /reject {reason} (motivo obrigatório)
+ * - PUT /admin-api/places/{id} (editar qualquer local, mesmo
+ *   payload do dono; não muda dono nem status) e galeria do local
+ *   POST/DELETE /admin-api/places/{id}/photos[/{photoId}],
+ *   PUT .../photos/order, POST/DELETE .../photo (capa legada)
  * - POST /admin-api/places/approve-all e
  *   POST /admin-api/owner-requests/approve-all → aprovação em lote
  *   da fila pendente: { approvedCount, failedCount, remainingCount,
@@ -78,6 +84,52 @@ export class AdminService {
 
   place(id: string): Observable<AdminPlaceResponse> {
     return this.http.get<AdminPlaceResponse>(`${this.baseUrl}/places/${id}`);
+  }
+
+  /**
+   * Edita qualquer local como administração (mesmo payload/validações
+   * da edição do dono). Devolve o local completo (DTO do dono) para o
+   * formulário reaproveitar o fluxo de salvamento/galeria.
+   */
+  updatePlace(id: string, request: UpsertParkingLotRequest): Observable<ParkingLotResponse> {
+    return this.http
+      .put<AdminPlaceResponse>(`${this.baseUrl}/places/${id}`, request)
+      .pipe(map((response) => this.placeOf(response)));
+  }
+
+  /** Adiciona fotos à galeria de qualquer local (admin). */
+  uploadPlacePhotos(id: string, files: File[]): Observable<ParkingLotResponse> {
+    const formData = new FormData();
+    for (const file of files) formData.append('files', file);
+    return this.http
+      .post<AdminPlaceResponse>(`${this.baseUrl}/places/${id}/photos`, formData)
+      .pipe(map((response) => this.placeOf(response)));
+  }
+
+  /** Remove uma foto da galeria de qualquer local (admin). */
+  deletePlacePhoto(id: string, photoId: string): Observable<ParkingLotResponse> {
+    return this.http
+      .delete<AdminPlaceResponse>(`${this.baseUrl}/places/${id}/photos/${photoId}`)
+      .pipe(map((response) => this.placeOf(response)));
+  }
+
+  /** Reordena a galeria de qualquer local (admin; primeira = capa). */
+  reorderPlacePhotos(id: string, photoIds: string[]): Observable<ParkingLotResponse> {
+    return this.http
+      .put<AdminPlaceResponse>(`${this.baseUrl}/places/${id}/photos/order`, { photoIds })
+      .pipe(map((response) => this.placeOf(response)));
+  }
+
+  /** Atalho legado: remove só a capa de qualquer local (admin). */
+  removePlaceCoverPhoto(id: string): Observable<ParkingLotResponse> {
+    return this.http
+      .delete<AdminPlaceResponse>(`${this.baseUrl}/places/${id}/photo`)
+      .pipe(map((response) => this.placeOf(response)));
+  }
+
+  /** Local completo da resposta do admin (aninhado ou achatado). */
+  private placeOf(response: AdminPlaceResponse): ParkingLotResponse {
+    return response.place ?? (response as unknown as ParkingLotResponse);
   }
 
   approve(id: string): Observable<AdminPlaceResponse> {

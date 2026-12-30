@@ -2,7 +2,7 @@ import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AdminService } from '../../core/admin.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
@@ -77,6 +77,7 @@ interface AdminDialog {
     DatePipe,
     FormsModule,
     NgTemplateOutlet,
+    RouterLink,
     ApprovalBadge,
     OwnerAccessBadge,
     VerifiedBadge,

@@ -20,7 +20,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { Subscription, debounceTime, firstValueFrom, merge } from 'rxjs';
 import { apiErrorMessage } from '../../../core/api-error';
+import { AdminService } from '../../../core/admin.service';
 import { ParkingLotsService } from '../../../core/parking-lots.service';
+import { ToastService } from '../../../core/toast.service';
 import {
   ApprovalStatus,
   LiveStatus,
@@ -179,6 +181,8 @@ function validCoordinates(latitude: unknown, longitude: unknown): boolean {
 export class ParkingLotForm implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(ParkingLotsService);
+  private readonly adminService = inject(AdminService);
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -194,6 +198,16 @@ export class ParkingLotForm implements OnInit, OnDestroy {
   private destroyed = false;
 
   readonly editingId = signal<string | null>(null);
+
+  /**
+   * Modo administração (rota /admin/locais/:id/editar, data
+   * adminEdit): o mesmo formulário edita o local de outro dono —
+   * carrega/salva/galeria pelas rotas /admin-api (a API exige
+   * isAdmin), mostra banner com o dono e salvar volta ao painel
+   * com toast. Sem reenvio para aprovação: status não muda.
+   */
+  readonly adminMode = signal(false);
+  readonly adminOwnerName = signal<string | null>(null);
 
   /**
    * Tipo do local. Cadastro novo começa sem tipo: a tela abre nos
@@ -340,8 +354,37 @@ export class ParkingLotForm implements OnInit, OnDestroy {
     if (!id) return;
     this.editingId.set(id);
     this.loading.set(true);
+    const adminEdit = this.route.snapshot.data['adminEdit'] === true;
+    this.adminMode.set(adminEdit);
+    if (adminEdit) {
+      this.adminService.place(id).subscribe({
+        next: (response) => {
+          this.adminOwnerName.set(
+            response.owner?.name ?? response.ownerName ?? null,
+          );
+          const lot =
+            response.place ?? (response as unknown as ParkingLotResponse);
+          this.applyLoadedLot(lot);
+        },
+        error: (err: unknown) => {
+          this.loading.set(false);
+          this.error.set(apiErrorMessage(err, 'Não foi possível carregar o local.'));
+        },
+      });
+      return;
+    }
     this.service.getById(id).subscribe({
-      next: (lot) => {
+      next: (lot) => this.applyLoadedLot(lot),
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(err, 'Não foi possível carregar o local.'));
+      },
+    });
+  }
+
+  /** Preenche o formulário com o local carregado (dono ou admin). */
+  private applyLoadedLot(lot: ParkingLotResponse): void {
+    {
         this.placeType.set(lot.type ?? 'parking');
         this.approvalStatus.set(approvalStatusOf(lot));
         this.rejectionReason.set(lot.rejectionReason ?? null);
@@ -384,12 +427,7 @@ export class ParkingLotForm implements OnInit, OnDestroy {
         this.selectedAmenities.set([...(lot.amenities ?? [])]);
         this.loadWeeklyHours(lot.weeklyHours ?? []);
         this.loading.set(false);
-      },
-      error: (err: unknown) => {
-        this.loading.set(false);
-        this.error.set(apiErrorMessage(err, 'Não foi possível carregar o local.'));
-      },
-    });
+    }
   }
 
   ngOnDestroy(): void {
@@ -1158,6 +1196,15 @@ export class ParkingLotForm implements OnInit, OnDestroy {
     }
   }
 
+  /** Recarrega o local do servidor (rota do dono ou da administração). */
+  private async reloadLot(parkingLotId: string): Promise<ParkingLotResponse> {
+    if (!this.adminMode()) {
+      return firstValueFrom(this.service.getById(parkingLotId));
+    }
+    const response = await firstValueFrom(this.adminService.place(parkingLotId));
+    return response.place ?? (response as unknown as ParkingLotResponse);
+  }
+
   /**
    * Depois de criar/editar: aplica a galeria na API — remoções, upload das
    * fotos novas e a ordem final (primeira = capa). Se algo falhar, o
@@ -1176,11 +1223,15 @@ export class ParkingLotForm implements OnInit, OnDestroy {
     try {
       // 1) Remoções de fotos já salvas.
       while (this.removedPhotoIds.length > 0) {
-        await firstValueFrom(this.service.deletePhoto(parkingLotId, this.removedPhotoIds[0]));
+        await firstValueFrom(this.adminMode()
+          ? this.adminService.deletePlacePhoto(parkingLotId, this.removedPhotoIds[0])
+          : this.service.deletePhoto(parkingLotId, this.removedPhotoIds[0]));
         this.removedPhotoIds.shift();
       }
       if (this.legacyCoverRemoved) {
-        await firstValueFrom(this.service.removeCoverPhoto(parkingLotId));
+        await firstValueFrom(this.adminMode()
+          ? this.adminService.removePlaceCoverPhoto(parkingLotId)
+          : this.service.removeCoverPhoto(parkingLotId));
         this.legacyCoverRemoved = false;
       }
 
@@ -1191,7 +1242,12 @@ export class ParkingLotForm implements OnInit, OnDestroy {
           this.gallery().map((item) => item.photoId).filter(Boolean),
         );
         const updated = await firstValueFrom(
-          this.service.uploadPhotos(parkingLotId, newItems.map((item) => item.file!)),
+          this.adminMode()
+            ? this.adminService.uploadPlacePhotos(
+                parkingLotId,
+                newItems.map((item) => item.file!),
+              )
+            : this.service.uploadPhotos(parkingLotId, newItems.map((item) => item.file!)),
         );
         const uploaded = [...updated.photos]
           .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -1210,7 +1266,7 @@ export class ParkingLotForm implements OnInit, OnDestroy {
       // incorporar; busca o id dela antes de reordenar.
       const legacyItem = this.gallery().find((item) => !item.photoId && item.url);
       if (legacyItem) {
-        const fresh = await firstValueFrom(this.service.getById(parkingLotId));
+        const fresh = await this.reloadLot(parkingLotId);
         legacyItem.photoId =
           fresh.photos.find((photo) => photo.url === legacyItem.url)?.id ?? null;
       }
@@ -1219,7 +1275,9 @@ export class ParkingLotForm implements OnInit, OnDestroy {
         .filter((id): id is string => !!id);
       if (desiredIds.length > 0 && desiredIds.length === this.gallery().length) {
         const updated = await firstValueFrom(
-          this.service.reorderPhotos(parkingLotId, desiredIds),
+          this.adminMode()
+            ? this.adminService.reorderPlacePhotos(parkingLotId, desiredIds)
+            : this.service.reorderPhotos(parkingLotId, desiredIds),
         );
         this.loadGallery(updated);
       } else {
@@ -1234,7 +1292,7 @@ export class ParkingLotForm implements OnInit, OnDestroy {
       // Recarrega do servidor sem perder arquivos ainda não enviados.
       try {
         const pendingFiles = this.gallery().filter((item) => item.file);
-        const fresh = await firstValueFrom(this.service.getById(parkingLotId));
+        const fresh = await this.reloadLot(parkingLotId);
         this.loadGallery(fresh);
         if (pendingFiles.length > 0) {
           this.gallery.update((items) => [...items, ...pendingFiles]);
@@ -1330,13 +1388,24 @@ export class ParkingLotForm implements OnInit, OnDestroy {
     const id = this.editingId();
     try {
       const saved = await firstValueFrom(
-        id ? this.service.update(id, request) : this.service.create(request),
+        id
+          ? this.adminMode()
+            ? this.adminService.updatePlace(id, request)
+            : this.service.update(id, request)
+          : this.service.create(request),
       );
       // Criou agora: daqui em diante o formulário edita esse registro,
       // para uma nova tentativa (ex.: foto falhou) não duplicar o cadastro.
       this.editingId.set(saved.id);
       if (await this.applyGalleryChanges(saved.id)) {
-        if (!id) {
+        if (this.adminMode()) {
+          // Administração: volta à lista de locais do painel; dono e
+          // status de aprovação não mudaram.
+          this.toast.success(`Local “${saved.name}” atualizado.`);
+          void this.router.navigate(['/admin'], {
+            queryParams: { aba: 'places' },
+          });
+        } else if (!id) {
           // Cadastro novo entra na fila: Meus locais explica a espera.
           const live = saved.approvalStatus === 'approved';
           void this.router.navigate(['/meus-locais'], {

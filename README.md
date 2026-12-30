@@ -345,6 +345,7 @@ no PWA, as fotos já vistas ficam em cache (`/uploads/**`, 30 dias).
 | `/parking-lots/new` | Novo local (só dono aprovado/admin; começa escolhendo o tipo; nasce aguardando aprovação) |
 | `/parking-lots/:id/edit` | Editar local (tipo travado) |
 | `/admin` | **Administração** (só `isAdmin`: visão geral, **solicitações de dono**, fila de aprovação de locais, locais, usuários — bloquear/desbloquear e **excluir conta** digitando o e-mail, com resumo do que vai embora) |
+| `/admin/locais/:id/editar` | **Editar qualquer local** (só `isAdmin`; mesmo formulário do dono em modo admin, com banner do dono; salvar volta a `/admin?aba=places` com toast) |
 
 As rotas logadas (`/conta`, `/avisos`, `/minhas-avaliacoes` e as do dono) são
 protegidas por guard; sem token (ou com token expirado), cai no login com
@@ -408,7 +409,7 @@ src/app/
               decisões/configuração do dono),
               RealtimeService (hub SignalR /hubs/realtime: só logado,
               reconexão com backoff, eventos de aviso/reserva/pontos),
-              AdminService (/admin-api + badge das filas de locais e de donos), ReviewsService,
+              AdminService (/admin-api + badge das filas de locais e de donos), ToastService (feedback flutuante global que some sozinho), ReviewsService,
               MetricsService, erro da API,
               PwaService (convite de instalação e aviso de atualização)
   shared/     models TypeScript espelhando os DTOs do backend, tipos de local
@@ -1903,3 +1904,86 @@ contrato acima. Teste: abrir `/planos` direto (F5 funciona),
 conferir os 4 cards/preços e os CTAs de WhatsApp, entrar com conta
 Essencial/Plus/Pro e conferir os cadeados das telas acima, a conta
 mostrando o plano e a troca de plano na aba Usuários do `/admin`.
+
+## Polimento visual + toast que some sozinho (30/12/2026)
+
+Etapa só de front, **sem migration e sem backend**, sem trocar a
+identidade (azul-petróleo + champanhe) nem a escala aprovada (base
+13,5px, botões 38px, inputs 40px):
+
+- **Toast global** (`core/toast.service.ts` + `shared/toast-host.ts`,
+  montado no `app-root`): antes cada tela tinha seu `feedback` e
+  algumas esqueciam o timer — a notificaçãozinha de aprovar/alterar
+  nunca sumia sozinha. Agora o ciclo de vida mora num lugar só:
+  sucesso some em ~4s, info ~4,5s, erro ~6,5s; animação de entrada
+  e saída; botão × para fechar na mão; passar o mouse (ou focar)
+  pausa a contagem; vários empilham sem sobrepor (teto de 3, mensagem
+  repetida renova o tempo em vez de duplicar); `aria-live` educado
+  para sucesso e assertivo para erro. Todas as telas que mostravam
+  feedback flutuante migraram para ele (admin, Meus locais, editores
+  de cardápio/câmeras/cupons/eventos/reservas, avaliações, Minhas
+  avaliações e Minhas reservas).
+- **Fluidez e conforto** (`src/styles.css`): transições consistentes
+  com tokens de movimento (`--dur-fast/--dur-med/--ease-soft`), botão
+  eleva 1px no hover (só com mouse) e responde ao toque, card de
+  local eleva de leve com zoom contido na foto, abas/chips/toggles
+  com troca de estado suave, foco de teclado com anel bem visível,
+  `--faint` um degrau mais escuro para legenda/placeholder legível,
+  `text-wrap: balance/pretty` nos títulos/textos e respeito a
+  `prefers-reduced-motion` (que já existia e continua valendo).
+- **Busca pública rola até os resultados**: Enter no campo de busca
+  (envia na hora, fecha o teclado no celular), localização obtida e
+  filtro aplicado descem suavemente até mapa/resultados quando eles
+  ainda não estão à vista — principalmente no celular, onde os
+  filtros ocupam a tela. Digitar não rola a cada tecla, o
+  carregamento inicial não rola, ordenar/limpar filtros não rolam e
+  quem prefere movimento reduzido vai direto, sem animação.
+- **Admin → Usuários refeita**: cabeçalho com contagem
+  ("4 de 4 contas"), busca por nome/e-mail (da API, como antes) +
+  chips de filtro rápido locais (Todos, Donos, Dono em análise,
+  Plano pago, Administração, Bloqueados), cards com avatar de
+  iniciais, selos claros de papel/plano/bloqueado, grade de dados
+  (locais, conta desde, plano válido até), editor de plano em painel
+  próprio dentro do card e ações organizadas na lateral (no celular
+  viram linha embaixo, 390px sem rolagem horizontal). Estados de
+  carregando (skeleton), erro com retry e vazio (busca sem resultado
+  × filtro sem ninguém, com "Ver todos"). Nenhum endpoint ou regra
+  mudou: plano continua `PUT /admin-api/users/{id}/plan`, bloquear/
+  excluir seguem com as mesmas confirmações.
+
+Publicação: preservar `src/environments/environment.ts` com a URL
+real da API (no zip ele segue placeholder) e o `wrangler.jsonc`
+(agora com `name: "mare"` — endereço atual
+https://new-parking-web.mareapp.workers.dev), commit/push no
+repositório do front; a Cloudflare publica sozinha. Como o endereço
+mudou de subdomínio, quem instalou o PWA ou ligou push no endereço
+antigo precisa reinstalar/reativar no novo. Teste: aprovar um local
+no `/admin` e ver o toast sumir sozinho, buscar um local no celular
+e apertar Enter (desce até os resultados), "Usar minha localização"
+idem, e a aba Usuários no desktop e no celular.
+
+
+## Edição de qualquer local pelo admin (30/12/2026)
+
+No painel `/admin`, cada card de local (fila de aprovação e aba
+**Locais**) ganhou o botão **Editar**, que abre o **mesmo formulário**
+do dono em modo administração na rota `/admin/locais/:id/editar`
+(guard `adminGuard`, como o painel):
+
+- Banner claro no topo: "Editando como administrador — local de
+  {dono}. Salvar não muda o dono nem o status de aprovação."
+- Carrega, salva e mexe na galeria pelas rotas `/admin-api/places/...`
+  (a API exige `isAdmin`; dono comum é barrado no guard e receberia
+  403 da API). Tipo continua imutável e as validações são as mesmas
+  do dono. Sem caixa de "reenviar para aprovação" neste modo.
+- Salvar volta para `/admin?aba=places` com **toast** de sucesso
+  (toast global, some sozinho); voltar/cancelar também retornam ao
+  painel. Cardápio, cupons, eventos, câmeras e reservas de terceiros
+  não são editáveis por aqui — só dados do local e galeria.
+
+Publicação: preservar `src/environments/environment.ts` com a URL
+real da API (no zip ele segue placeholder) e o `wrangler.jsonc`
+(`name: "mare"`), commit/push nos dois repositórios (backend junto,
+sem migration). Teste: editar um local de outro dono pela aba
+Locais, salvar e conferir o toast e a lista atualizada, no desktop e
+no celular.
