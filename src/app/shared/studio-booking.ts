@@ -43,7 +43,7 @@ export function professionalInitials(name: string | null | undefined): string {
     .avatar-img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .avatar-initials {
       display: grid; place-items: center; width: 100%; height: 100%;
-      font-weight: 800; color: var(--primary-dark);
+      font-weight: 800; color: var(--heading);
       background:
         radial-gradient(120% 140% at 85% 0%, rgb(198 165 107 / 0.45), transparent 55%),
         linear-gradient(135deg, var(--accent-soft) 0%, var(--primary-soft) 100%);

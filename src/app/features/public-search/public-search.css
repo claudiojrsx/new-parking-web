@@ -89,13 +89,13 @@
 
 .toggle:hover {
   border-color: var(--border-strong);
-  color: var(--primary-dark);
+  color: var(--heading);
 }
 
 .toggle:has(input:checked) {
   background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary-dark);
+  border-color: var(--primary-ink);
+  color: var(--heading);
 }
 
 .toggle:has(input:focus-visible) {
@@ -108,7 +108,7 @@
   height: 18px;
   flex: none;
   margin: 0;
-  accent-color: var(--primary);
+  accent-color: var(--primary-ink);
   cursor: pointer;
 }
 
@@ -305,12 +305,12 @@
 
 .type-tab:hover {
   background: var(--surface-2);
-  color: var(--primary-dark);
+  color: var(--heading);
 }
 
 .type-tab.is-active {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   color: #fff;
 }
 
@@ -359,14 +359,14 @@
 }
 
 .food-chip:hover {
-  border-color: var(--primary);
-  color: var(--primary-dark);
+  border-color: var(--primary-ink);
+  color: var(--heading);
 }
 
 .food-chip.is-active {
   background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary-dark);
+  border-color: var(--primary-ink);
+  color: var(--heading);
 }
 
 .food-chip.is-active app-place-type-icon {

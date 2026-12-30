@@ -39,7 +39,7 @@
   background: var(--surface); box-shadow: var(--shadow);
   color: var(--text-2);
 }
-.menu-summary strong { color: var(--primary-dark); font-size: 1.05rem; }
+.menu-summary strong { color: var(--heading); font-size: 1.05rem; }
 .summary-sold-out { color: var(--danger); }
 .summary-hint { margin-left: auto; }
 
@@ -72,7 +72,7 @@
 }
 .field .price-input input { padding-left: 2.5rem; font-variant-numeric: tabular-nums; }
 .price-field small { display: block; margin-top: 0.35rem; }
-.price-preview { color: var(--primary); }
+.price-preview { color: var(--primary-ink); }
 .price-preview.is-invalid { color: var(--danger); }
 
 .toggle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -84,12 +84,12 @@
   font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.toggle-chip:hover, .quick-toggle:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.toggle-chip:hover, .quick-toggle:hover:not(:disabled) { border-color: var(--primary-ink); color: var(--primary-ink); }
 .toggle-chip.is-on, .quick-toggle.is-on {
   background: var(--success-soft); border-color: var(--success-border); color: var(--success);
 }
 .toggle-chip.is-featured.is-on, .quick-toggle.is-featured.is-on {
-  background: var(--accent-soft); border-color: var(--menu-border); color: #5a4520;
+  background: var(--accent-soft); border-color: var(--menu-border); color: var(--accent-ink-strong);
 }
 .quick-toggle { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.84rem; }
 .quick-toggle:disabled { opacity: 0.55; cursor: wait; }
@@ -120,10 +120,10 @@
 .suggestion-chip {
   min-height: 34px; padding: 0.3rem 0.85rem;
   border: 1px dashed var(--border-strong); border-radius: 999px;
-  background: var(--surface-2); color: var(--primary);
+  background: var(--surface-2); color: var(--primary-ink);
   font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer;
 }
-.suggestion-chip:hover { border-color: var(--accent); background: var(--accent-soft); color: #5a4520; }
+.suggestion-chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink-strong); }
 
 .empty-menu {
   text-align: center; padding: 2.6rem 1.5rem;
@@ -156,7 +156,7 @@
   background: var(--surface); color: var(--text-2); cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.arrow-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+.arrow-btn:hover:not(:disabled) { border-color: var(--primary-ink); color: var(--primary-ink); background: var(--primary-soft); }
 .arrow-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
 .rename-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; flex: 1; min-width: 240px; }
@@ -165,14 +165,14 @@
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--text);
 }
-.rename-form input:focus { outline: none; border-color: var(--primary); box-shadow: var(--ring); }
+.rename-form input:focus { outline: none; border-color: var(--primary-ink); box-shadow: var(--ring); }
 
 .rename-error { flex-basis: 100%; margin: 0; }
 .confirm-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
   background: var(--danger-soft); border: 1px solid var(--danger-border);
   border-radius: var(--radius-sm); padding: 0.7rem 0.9rem;
-  font-size: 0.92rem; font-weight: 600; color: #82303a; margin-bottom: 0.8rem;
+  font-size: 0.92rem; font-weight: 600; color: var(--danger-ink); margin-bottom: 0.8rem;
 }
 .confirm-bar span { margin-right: auto; }
 .item-body .rename-error { flex-basis: 100%; margin: 0; }
@@ -203,9 +203,9 @@
   display: flex; align-items: baseline; justify-content: space-between;
   gap: 0.8rem; margin: 0;
 }
-.item-name { font-weight: 700; color: var(--primary-dark); overflow-wrap: anywhere; }
+.item-name { font-weight: 700; color: var(--heading); overflow-wrap: anywhere; }
 .item-price {
-  flex: none; font-weight: 800; color: var(--primary);
+  flex: none; font-weight: 800; color: var(--primary-ink);
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .item-desc {

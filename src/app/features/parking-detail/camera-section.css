@@ -46,12 +46,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.camera-chip:hover { border-color: var(--primary); color: var(--primary); }
+.camera-chip:hover { border-color: var(--primary-ink); color: var(--primary-ink); }
 
 .camera-chip.is-active {
   background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--primary-ink);
+  color: var(--primary-ink);
 }
 
 .camera-chip-dot {

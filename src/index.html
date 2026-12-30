@@ -22,7 +22,24 @@
   <meta property="og:description" content="Estacionamentos, quiosques, bares, pizzarias, cafés, sorveterias e estúdios de beleza perto de você, com vagas, preços, movimento e horário atualizados pelo dono, direto no mapa — sem precisar de conta.">
   <meta property="og:locale" content="pt_BR">
   <meta name="twitter:card" content="summary">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
+  <!-- Tema antes da primeira pintura (sem piscar branco): automático
+       segue o sistema; escolha manual fica em localStorage 'mare-theme'.
+       O ThemeService mantém sincronizado depois que o app sobe. -->
+  <style>html{background:#f4f5f6}html[data-theme="dark"]{background:#0b1620}</style>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('mare-theme');
+        var dark = saved === 'dark' ||
+          (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#0b1620' : '#13283a');
+      } catch (e) { /* sem localStorage: tema claro */ }
+    })();
+  </script>
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

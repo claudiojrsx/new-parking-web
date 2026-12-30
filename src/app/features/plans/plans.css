@@ -65,9 +65,9 @@
 }
 
 .plan-badge.is-current {
-  background: #eef6f1;
+  background: var(--success-soft-2);
   border-color: var(--success-border);
-  color: #24553f;
+  color: var(--success-ink);
 }
 
 .plan-badge {
@@ -111,7 +111,7 @@
   font-size: 1.72rem;
   font-weight: 750;
   letter-spacing: -0.03em;
-  color: var(--primary-dark);
+  color: var(--heading);
 }
 
 .plan-period {
@@ -202,7 +202,7 @@
 }
 
 .plans-table thead th {
-  color: var(--primary-dark);
+  color: var(--heading);
   font-weight: 700;
   border-bottom: 2px solid var(--border-strong);
 }

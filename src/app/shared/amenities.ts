@@ -266,7 +266,7 @@ export function amenityLabel(code: string): string {
 
     .amenity-chip svg {
       flex: none;
-      color: var(--primary);
+      color: var(--primary-ink);
     }
 
     .amenity-more {
@@ -293,7 +293,7 @@ export function amenityLabel(code: string): string {
 
     button.amenity-chip.is-toggle.is-selected {
       background: var(--primary);
-      border-color: var(--primary);
+      border-color: var(--primary-ink);
       color: #fff;
     }
 

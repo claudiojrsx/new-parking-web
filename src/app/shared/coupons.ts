@@ -30,8 +30,8 @@ export const TICKET_ICON_PATH =
       display: inline-flex; align-items: center; gap: 0.35rem;
       padding: 0.22rem 0.7rem; border-radius: 999px;
       font-size: 0.83rem; font-weight: 700; white-space: nowrap;
-      background: var(--accent); color: var(--primary-dark);
-      border: 1px solid #b08d4f; font-variant-numeric: tabular-nums;
+      background: var(--accent); color: var(--on-accent);
+      border: 1px solid var(--accent-deep); font-variant-numeric: tabular-nums;
     }
   `,
 })

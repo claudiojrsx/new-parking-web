@@ -93,7 +93,7 @@ import { PushService } from '../core/push.service';
       display: grid;
       place-items: center;
       border-radius: 12px;
-      border: 1px solid #e4d4b2;
+      border: 1px solid var(--accent-border);
       background: var(--accent-soft);
       color: var(--accent-ink);
     }
@@ -107,7 +107,7 @@ import { PushService } from '../core/push.service';
     }
 
     .push-text strong {
-      color: var(--primary-dark);
+      color: var(--heading);
     }
 
     .push-note {
@@ -158,7 +158,7 @@ import { PushService } from '../core/push.service';
 
     .switch:checked {
       background: var(--primary);
-      border-color: var(--primary);
+      border-color: var(--primary-ink);
     }
 
     .switch:checked::after {

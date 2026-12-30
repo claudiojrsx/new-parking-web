@@ -11,7 +11,7 @@
   border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
-  color: var(--primary);
+  color: var(--primary-ink);
   font-weight: 600;
   font-size: 0.9rem;
   text-decoration: none;
@@ -23,8 +23,8 @@
 
 .back:hover {
   background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary-dark);
+  border-color: var(--primary-ink);
+  color: var(--heading);
 }
 
 h1 {
@@ -57,7 +57,7 @@ legend {
   margin-bottom: 1.1rem;
   font-weight: 700;
   font-size: 1.02rem;
-  color: var(--primary-dark);
+  color: var(--heading);
   letter-spacing: -0.015em;
 }
 
@@ -73,8 +73,8 @@ legend + * {
   flex: none;
   border-radius: 9px;
   background: var(--accent-soft);
-  border: 1px solid #e4d4b2;
-  color: #5a4520;
+  border: 1px solid var(--accent-border);
+  color: var(--accent-ink-strong);
   font-size: 0.9rem;
   font-weight: 800;
 }
@@ -177,7 +177,7 @@ legend + * {
 }
 
 .location-map:focus-within {
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   box-shadow: var(--ring);
 }
 
@@ -222,7 +222,7 @@ legend + * {
   cursor: pointer;
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--primary-ink);
   padding: 0.35rem 0;
   border-radius: var(--radius-sm);
 }
@@ -284,7 +284,7 @@ legend + * {
 }
 
 .photo-field.is-drag-over {
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   background: var(--primary-soft);
 }
 
@@ -348,7 +348,7 @@ legend + * {
 .photo-cover-badge {
   left: 0.45rem;
   background: var(--accent);
-  color: var(--primary-dark);
+  color: var(--on-accent);
 }
 
 .photo-new-badge {
@@ -373,12 +373,12 @@ legend + * {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-2);
-  color: var(--primary);
+  color: var(--primary-ink);
   cursor: pointer;
 }
 
 .photo-action:hover:not(:disabled) {
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   background: var(--primary-soft);
 }
 
@@ -406,7 +406,7 @@ legend + * {
   padding: 0.8rem;
   border: 1.5px dashed var(--border);
   border-radius: var(--radius-sm, 10px);
-  color: var(--primary);
+  color: var(--primary-ink);
   font-weight: 700;
   font-size: 0.88rem;
   text-align: center;
@@ -415,7 +415,7 @@ legend + * {
 }
 
 .photo-add:hover {
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   background: var(--primary-soft);
 }
 
@@ -467,7 +467,7 @@ legend + * {
   width: 20px;
   height: 20px;
   flex: none;
-  accent-color: var(--primary);
+  accent-color: var(--primary-ink);
   cursor: pointer;
 }
 
@@ -547,4 +547,4 @@ legend + * {
 
 /* aprovação no formulário (recusado/pendente/suspenso) */
 .resubmit-check{display:flex;align-items:center;gap:.5rem;margin-top:.6rem;font-weight:600;cursor:pointer}
-.resubmit-check input{width:18px;height:18px;accent-color:var(--primary)}
+.resubmit-check input{width:18px;height:18px;accent-color:var(--primary-ink)}

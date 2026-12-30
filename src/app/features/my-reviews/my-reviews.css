@@ -52,7 +52,7 @@
 }
 
 .review-top h2 a {
-  color: var(--primary-dark);
+  color: var(--heading);
   text-decoration: none;
 }
 
@@ -156,7 +156,7 @@
 .star-input-label {
   margin-left: 0.5rem;
   font-weight: 700;
-  color: var(--primary-dark);
+  color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
 
@@ -178,7 +178,7 @@
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-sm);
   background: var(--danger-soft);
-  color: #82303a;
+  color: var(--danger-ink);
   font-size: 0.92rem;
   font-weight: 600;
 }

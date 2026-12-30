@@ -20,7 +20,7 @@
    borda no tom do primary-soft (mesma família dos chips do detalhe) */
 .weather-card {
   padding: 1rem 1.05rem 0.85rem;
-  border: 1px solid #d7e3eb; border-radius: var(--radius);
+  border: 1px solid var(--primary-border); border-radius: var(--radius);
   background: linear-gradient(180deg, var(--primary-soft), var(--surface) 62%);
   box-shadow: var(--shadow);
 }
@@ -36,12 +36,12 @@
 }
 .weather-icon {
   flex: none; display: grid; place-items: center;
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 .weather-now-text { min-width: 0; }
 .weather-temperature {
   margin: 0; font-size: 2.3rem; font-weight: 700; line-height: 1.05;
-  letter-spacing: -0.02em; color: var(--primary-dark);
+  letter-spacing: -0.02em; color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
 .weather-unit { font-size: 0.55em; font-weight: 600; color: var(--muted); }
@@ -52,7 +52,7 @@
 /* onda em destaque à direita, separada por hairline */
 .weather-sea {
   margin-left: auto; padding-left: 1.4rem;
-  border-left: 1px solid #d7e3eb;
+  border-left: 1px solid var(--primary-border);
   text-align: right;
 }
 .weather-sea-label {
@@ -61,7 +61,7 @@
 }
 .weather-wave {
   margin: 0.1rem 0 0; font-size: 1.9rem; font-weight: 700; line-height: 1.1;
-  letter-spacing: -0.02em; color: var(--primary);
+  letter-spacing: -0.02em; color: var(--primary-ink);
   font-variant-numeric: tabular-nums;
 }
 .weather-sea-state {
@@ -85,7 +85,7 @@
   font-size: 0.78rem; color: var(--muted); font-weight: 600;
 }
 .weather-stats dd {
-  margin: 0.1rem 0 0; font-weight: 700; color: var(--primary-dark);
+  margin: 0.1rem 0 0; font-weight: 700; color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
 
@@ -95,7 +95,7 @@
   border-top: 1px solid var(--border);
   font-size: 0.82rem; color: var(--muted);
 }
-.weather-source a { color: var(--primary); font-weight: 600; }
+.weather-source a { color: var(--primary-ink); font-weight: 600; }
 
 @media (max-width: 480px) {
   .weather-sea { padding-left: 1rem; }

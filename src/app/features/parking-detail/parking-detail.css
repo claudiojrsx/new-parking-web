@@ -113,7 +113,7 @@
 .price-grid dd {
   margin: 0.1rem 0 0;
   font-weight: 700;
-  color: var(--primary-dark);
+  color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
 
@@ -133,7 +133,7 @@
   gap: 0.8rem 1.1rem;
   padding: 1rem 1.1rem;
   margin-bottom: 1.25rem;
-  border: 1px solid #e4d4b2;
+  border: 1px solid var(--accent-border);
   border-radius: var(--radius);
   background: linear-gradient(180deg, var(--accent-soft), var(--surface) 75%);
 }
@@ -235,7 +235,7 @@
 .week-hours li.is-today {
   background: var(--accent-soft);
   font-weight: 700;
-  color: var(--primary-dark);
+  color: var(--heading);
 }
 
 .today-tag {
@@ -243,7 +243,7 @@
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   background: var(--accent);
-  color: var(--primary-dark);
+  color: var(--on-accent);
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -256,7 +256,7 @@
 }
 
 .is-today .week-hours-label {
-  color: var(--primary-dark);
+  color: var(--heading);
 }
 
 @media (min-width: 760px) {
@@ -322,7 +322,7 @@
 .detail-price-level strong {
   font-size: 1.15rem;
   letter-spacing: 0.08em;
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .detail-type-row {

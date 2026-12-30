@@ -33,7 +33,7 @@
 /* validar no balcão */
 .validate-card {
   padding: 1.15rem 1.2rem 1.2rem; margin-bottom: 1rem;
-  border: 1px solid #d7e3eb; border-top: 3px solid var(--primary);
+  border: 1px solid var(--primary-border); border-top: 3px solid var(--primary);
   border-radius: var(--radius); background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -60,13 +60,13 @@
   border-radius: var(--radius); border: 1px solid;
 }
 .validate-result.is-valid {
-  background: var(--success-soft); border-color: var(--success-border); color: #1e4d37;
+  background: var(--success-soft); border-color: var(--success-border); color: var(--success-ink-strong);
 }
 .validate-result.is-warning {
-  background: var(--accent-soft); border-color: #e4d4b2; color: #5a4520;
+  background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-ink-strong);
 }
 .validate-result.is-invalid {
-  background: var(--danger-soft); border-color: var(--danger-border); color: #82303a;
+  background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-ink);
 }
 .validate-headline {
   display: flex; align-items: center; gap: 0.55rem;
@@ -83,13 +83,13 @@
   border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); box-shadow: var(--shadow); color: var(--text-2);
 }
-.coupon-summary strong { color: var(--primary-dark); font-size: 1.05rem; }
+.coupon-summary strong { color: var(--heading); font-size: 1.05rem; }
 .summary-hint { margin-left: auto; }
 
 /* formulário */
 .coupon-form {
   padding: 1.15rem 1.2rem 1.2rem; margin-bottom: 1rem;
-  border: 1px solid #e4d4b2; border-top: 3px solid var(--accent);
+  border: 1px solid var(--accent-border); border-top: 3px solid var(--accent);
   border-radius: var(--radius); background: var(--surface);
   box-shadow: var(--shadow-hover); scroll-margin-top: 84px;
 }
@@ -113,7 +113,7 @@
   font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.toggle-chip:hover, .quick-toggle:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.toggle-chip:hover, .quick-toggle:hover:not(:disabled) { border-color: var(--primary-ink); color: var(--primary-ink); }
 .toggle-chip.is-on, .quick-toggle.is-on {
   background: var(--success-soft); border-color: var(--success-border); color: var(--success);
 }
@@ -161,10 +161,10 @@
   font-size: 0.83rem; font-weight: 700; border: 1px solid;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.status-chip.is-reward { background: var(--accent); border-color: #b08d4f; color: var(--primary-dark); }
+.status-chip.is-reward { background: var(--accent); border-color: var(--accent-deep); color: var(--on-accent); }
 .status-chip.is-active { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
-.status-chip.is-scheduled { background: var(--primary-soft); border-color: #d7e3eb; color: var(--primary); }
-.status-chip.is-exhausted { background: var(--accent-soft); border-color: #e4d4b2; color: #5a4520; }
+.status-chip.is-scheduled { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary-ink); }
+.status-chip.is-exhausted { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-ink-strong); }
 .status-chip.is-paused, .status-chip.is-expired {
   background: var(--surface-2); border-color: var(--border); color: var(--muted);
 }
@@ -182,7 +182,7 @@
 }
 .campaign-counters dd {
   margin: 0; font-size: 1.18rem; font-weight: 800;
-  color: var(--primary-dark); font-variant-numeric: tabular-nums;
+  color: var(--heading); font-variant-numeric: tabular-nums;
 }
 
 .claimed-bar {
@@ -201,7 +201,7 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
   background: var(--danger-soft); border: 1px solid var(--danger-border);
   border-radius: var(--radius-sm); padding: 0.7rem 0.9rem;
-  font-size: 0.92rem; font-weight: 600; color: #82303a; margin-top: 0.8rem;
+  font-size: 0.92rem; font-weight: 600; color: var(--danger-ink); margin-top: 0.8rem;
 }
 .confirm-bar span { margin-right: auto; }
 

@@ -12,7 +12,7 @@
 .state-card p { margin: 0 auto 1.1rem; max-width: 52ch; }
 
 .empty { padding: 2.2rem 1.4rem; text-align: center; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); }
-.empty-icon { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 0.7rem; border-radius: 50%; background: var(--accent-soft); border: 1px solid #e4d4b2; color: var(--accent-ink); }
+.empty-icon { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 0.7rem; border-radius: 50%; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-ink); }
 .empty h2 { margin: 0 0 0.5rem; }
 .empty p { margin: 0 auto 1.1rem; max-width: 54ch; }
 
@@ -23,7 +23,7 @@
 .reservation-list { display: grid; gap: 0.8rem; }
 .reservation-card {
   padding: 1rem 1.1rem 1.05rem;
-  border: 1px solid #e4d4b2; border-radius: var(--radius);
+  border: 1px solid var(--accent-border); border-radius: var(--radius);
   background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%);
   box-shadow: var(--shadow);
 }
@@ -31,8 +31,8 @@
   border-color: var(--border);
   background: var(--surface);
 }
-.reservation-top h3 a { color: var(--primary-dark); text-decoration: none; }
-.reservation-top h3 a:hover { color: var(--primary); text-decoration: underline; }
+.reservation-top h3 a { color: var(--heading); text-decoration: none; }
+.reservation-top h3 a:hover { color: var(--primary-ink); text-decoration: underline; }
 
 .confirm-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
@@ -41,4 +41,4 @@
   background: var(--danger-soft);
 }
 .confirm-bar span { flex: 1; min-width: 200px; font-weight: 600; }
-.reservation-service{margin:.45rem 0 0;font-weight:700;color:var(--primary);overflow-wrap:anywhere}
+.reservation-service{margin:.45rem 0 0;font-weight:700;color:var(--primary-ink);overflow-wrap:anywhere}

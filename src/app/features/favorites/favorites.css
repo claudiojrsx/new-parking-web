@@ -86,10 +86,10 @@
 .account-invite {
   margin: 0.8rem 0 0;
   padding: 0.7rem 0.9rem;
-  border: 1px solid #e4d4b2;
+  border: 1px solid var(--accent-border);
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
-  color: #5a4520;
+  color: var(--accent-ink-strong);
   font-size: 0.92rem;
   max-width: 62ch;
 }

@@ -172,7 +172,7 @@ import { chipPrices, spotsState } from './parking-info';
       font-weight: 700;
       font-size: 1.05rem;
       letter-spacing: -0.02em;
-      color: var(--primary-dark);
+      color: var(--heading);
     }
 
     .distance-badge {
@@ -180,8 +180,8 @@ import { chipPrices, spotsState } from './parking-info';
       padding: 0.18rem 0.65rem;
       border-radius: 999px;
       background: var(--accent-soft);
-      border: 1px solid #e4d4b2;
-      color: #5a4520;
+      border: 1px solid var(--accent-border);
+      color: var(--accent-ink-strong);
       font-weight: 700;
       font-size: 0.82rem;
       font-variant-numeric: tabular-nums;
@@ -228,8 +228,8 @@ import { chipPrices, spotsState } from './parking-info';
 
     .price-chip {
       background: var(--primary-soft);
-      color: var(--primary);
-      border: 1px solid #d7e3eb;
+      color: var(--primary-ink);
+      border: 1px solid var(--primary-border);
     }
 
     .lot-hours {
@@ -287,8 +287,8 @@ import { chipPrices, spotsState } from './parking-info';
       font-size: 0.83rem;
       font-weight: 700;
       background: var(--accent-soft);
-      color: #5a4520;
-      border: 1px solid #e4d4b2;
+      color: var(--accent-ink-strong);
+      border: 1px solid var(--accent-border);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }

@@ -10,13 +10,15 @@ import { NotificationsService } from './core/notifications.service';
 import { PointsService } from './core/points.service';
 import { PushService } from './core/push.service';
 import { RealtimeService } from './core/realtime.service';
+import { ThemeService } from './core/theme.service';
 import { formatPoints } from './shared/points';
 import { PwaPrompts } from './shared/pwa-prompts';
+import { ThemeToggle } from './shared/theme-toggle';
 import { ToastHost } from './shared/toast-host';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, PwaPrompts, ToastHost],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, PwaPrompts, ThemeToggle, ToastHost],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -39,6 +41,8 @@ export class App {
    * de ligar, em /avisos ou /conta — nunca ao abrir).
    */
   private readonly push = inject(PushService);
+  /** Tema claro/escuro/automático do aparelho (interruptor no topo e menus). */
+  readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

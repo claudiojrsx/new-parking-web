@@ -49,7 +49,7 @@ import { MetricsService } from '../core/metrics.service';
       border-radius: 999px;
       border: 1px solid rgb(19 40 58 / 0.12);
       background: rgb(255 255 255 / 0.92);
-      color: var(--primary);
+      color: var(--primary-ink);
       cursor: pointer;
       box-shadow: 0 2px 10px rgb(19 40 58 / 0.18);
       backdrop-filter: blur(6px);

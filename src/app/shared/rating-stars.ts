@@ -77,7 +77,7 @@ import { Component, computed, input } from '@angular/core';
     }
 
     .rating-average {
-      color: var(--primary-dark);
+      color: var(--heading);
       font-weight: 700;
     }
 

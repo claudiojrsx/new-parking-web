@@ -34,7 +34,7 @@
 }
 
 .pwa-banner-text strong {
-  color: var(--primary-dark);
+  color: var(--heading);
 }
 
 .pwa-banner-text span {
@@ -96,7 +96,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--accent);
-  color: var(--primary-dark);
+  color: var(--on-accent);
   font: inherit;
   font-weight: 700;
   cursor: pointer;

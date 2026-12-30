@@ -56,7 +56,7 @@
 .destination-body { padding: 1.1rem 1.25rem 1.25rem; }
 .destination-body h2 { margin: 0 0 0.25rem; font-size: 1.45rem; }
 .destination-address, .destination-rating { margin: 0 0 0.6rem; }
-.price-level { color: var(--primary); letter-spacing: 0.08em; }
+.price-level { color: var(--primary-ink); letter-spacing: 0.08em; }
 
 .type-row, .status-row, .reason-row, .price-row, .card-actions, .summary-actions {
   display: flex;
@@ -72,7 +72,7 @@
 .summary-card {
   padding: 1.1rem 1.25rem 1.25rem;
   margin-bottom: 1.4rem;
-  border-color: #e4d4b2;
+  border-color: var(--accent-border);
   background: linear-gradient(180deg, var(--accent-soft), var(--surface) 70%);
 }
 
@@ -185,7 +185,7 @@
 .reason-row { margin: 0 0 0.65rem; }
 .reason-badge {
   background: var(--accent-soft);
-  border: 1px solid #e4d4b2;
+  border: 1px solid var(--accent-border);
   color: var(--accent-ink);
 }
 
@@ -199,7 +199,7 @@
 .price-chip {
   background: var(--surface-2);
   border: 1px solid var(--border);
-  color: var(--primary-dark);
+  color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
 

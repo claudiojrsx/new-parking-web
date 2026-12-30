@@ -58,12 +58,12 @@
 }
 
 .shortcut:hover {
-  border-color: #e4d4b2;
+  border-color: var(--accent-border);
   box-shadow: var(--shadow-hover);
 }
 
 .shortcut strong {
-  color: var(--primary-dark);
+  color: var(--heading);
   font-size: 1.02rem;
 }
 
@@ -106,7 +106,7 @@
   height: 18px;
   flex: none;
   margin-top: 0.15rem;
-  accent-color: var(--primary);
+  accent-color: var(--primary-ink);
 }
 
 .danger-card {
@@ -119,7 +119,7 @@
 }
 
 .owner-card {
-  border-color: #e4d4b2;
+  border-color: var(--accent-border);
   background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%);
 }
 
@@ -142,7 +142,7 @@
   font-size: 0.78rem;
   font-weight: 700;
   background: var(--accent-soft);
-  border: 1px solid #e4d4b2;
+  border: 1px solid var(--accent-border);
   color: var(--accent-ink);
 }
 
@@ -194,7 +194,7 @@
 }
 
 .pref-text strong {
-  color: var(--primary-dark);
+  color: var(--heading);
 }
 
 .switch {
@@ -230,7 +230,7 @@
 
 .switch:checked {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
 }
 
 .switch:checked::after {

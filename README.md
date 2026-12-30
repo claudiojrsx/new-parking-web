@@ -2126,3 +2126,47 @@ reagendar pela grade e cancelar outro com motivo → trocar para
 confirmação manual e repetir (pedido aguardando; confirmar na
 fila) → conta Plus no mesmo local vê o cadeado Pro → bar continua
 com a reserva genérica de mesa.
+
+## Modo escuro (30/12/2026)
+
+Mesmo design e escala de sempre (azul-petróleo + champanhe, base
+13,5px), agora com tema escuro compatível: fundo azul-marinho
+profundo `#0b1620` (não preto puro), cards `#112433` com borda
+sutil `#1e3448`, champanhe como destaque, texto branco-azulado
+`#f2f6f8`, verde suave `#7fd1a8` para "aberto agora". O tema claro
+não mudou de cor: as cores que estavam fixas nos componentes viraram
+tokens em `src/styles.css` com os valores exatos de antes, e o
+escuro só redefine as variáveis em `:root[data-theme="dark"]`
+(inclui busca, detalhe, admin, formulários, modais, toast global,
+skeleton, badges, popup/controles do mapa — os tiles do Leaflet
+seguem claros —, grade da agenda e planos; fotos não escurecem).
+
+**Preferência**: automática por padrão, seguindo o
+`prefers-color-scheme` do aparelho. Interruptor
+Automático/Claro/Escuro no rodapé, no menu da conta e no menu
+mobile, mais botão rápido lua/sol no topo. A escolha manual fica em
+`localStorage` (`mare-theme`) e vale no próximo acesso; um script
+inline no `index.html` aplica o tema antes da primeira pintura (sem
+piscar branco) e o `meta theme-color` acompanha (`#13283a` claro,
+`#0b1620` escuro). Sem migration e sem mudança no backend.
+
+**Testado nesta etapa**: build de produção 0 erros (só warnings de
+budget já conhecidos) e Chromium headless com stub da API **16/16**
+— automático seguindo sistema escuro e claro, botão do topo
+trocando e persistindo após reload, interruptor do rodapé
+Escuro/Automático, busca/login/planos/detalhe/admin em 390px nos
+dois temas sem overflow, desktop 1280px, meta theme-color. Contraste
+amostrado da paleta escura: texto 14,6:1, secundário 8,1:1, links
+8,9:1, branco no botão primário 6,4:1, champanhe 9,8:1, sucesso
+8,1:1, perigo 8,3:1. Screenshot mobile da busca no escuro
+conferido. Não testado: Galaxy/PWA instalado, produção e detalhe
+com dados completos da API real (stub parcial mostrou o estado de
+erro, já no tema).
+
+Publicação: só o front — preservar
+`src/environments/environment.ts` com a URL real da API (no zip
+segue placeholder) e o `wrangler.jsonc` (`name: "mare"`),
+commit/push no repositório do front. **Roteiro de teste no ar**:
+abrir a Maré com o celular em tema escuro (abre escura sozinha) →
+tocar no sol do topo (fica clara e continua clara ao recarregar) →
+rodapé/menu → Tema → Automático (volta a seguir o aparelho).

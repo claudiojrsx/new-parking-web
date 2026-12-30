@@ -75,13 +75,13 @@
 }
 
 .notice:hover {
-  border-color: #e4d4b2;
+  border-color: var(--accent-border);
   box-shadow: var(--shadow-hover);
 }
 
 /* Não lido: fundo champanhe bem suave + ponto + título mais forte. */
 .notice.is-unread {
-  border-color: #e4d4b2;
+  border-color: var(--accent-border);
   background: linear-gradient(180deg, var(--accent-soft), var(--surface) 70%);
 }
 
@@ -94,19 +94,19 @@
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface-2);
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .notice-icon.is-coupons {
   background: var(--accent-soft);
-  border-color: #e4d4b2;
+  border-color: var(--accent-border);
   color: var(--accent-ink);
 }
 
 .notice-icon.is-movement {
   background: var(--primary-soft);
-  border-color: #cfdee7;
-  color: var(--primary);
+  border-color: var(--primary-border);
+  color: var(--primary-ink);
 }
 
 .notice-icon.is-decisions {
@@ -118,27 +118,27 @@
 /* eventos: azul-marinho da marca com o calendário champanhe */
 .notice-icon.is-events {
   background: var(--primary-dark);
-  border-color: var(--primary-dark);
+  border-color: var(--heading);
   color: #e9d9b8;
 }
 
 /* pontos: estrela champanhe sobre o fundo suave da marca */
 .notice-icon.is-points {
   background: var(--accent-soft);
-  border-color: #e4d4b2;
+  border-color: var(--accent-border);
   color: var(--accent-ink);
 }
 
 .notice-icon.is-reservations {
   background: var(--primary-soft);
-  border-color: #d7e3eb;
-  color: var(--primary);
+  border-color: var(--primary-border);
+  color: var(--primary-ink);
 }
 
 /* administração: azul-petróleo cheio com escudo/prancheta champanhe */
 .notice-icon.is-admin {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   color: #e9d9b8;
 }
 
@@ -165,7 +165,7 @@
 .notice-title {
   flex: 1;
   min-width: 0;
-  color: var(--primary-dark);
+  color: var(--heading);
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.35;
@@ -240,6 +240,6 @@
   margin: 0 auto 0.9rem;
   border-radius: 50%;
   background: var(--accent-soft);
-  border: 1px solid #e4d4b2;
+  border: 1px solid var(--accent-border);
   color: var(--accent-ink);
 }

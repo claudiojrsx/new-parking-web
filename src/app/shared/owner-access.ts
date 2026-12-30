@@ -114,7 +114,7 @@ export function canCreatePlacesOf(account: {
       background: currentColor;
     }
     .is-pending {
-      background: var(--accent-soft); border-color: #e4d4b2;
+      background: var(--accent-soft); border-color: var(--accent-border);
       color: var(--accent-ink);
     }
     .is-approved {

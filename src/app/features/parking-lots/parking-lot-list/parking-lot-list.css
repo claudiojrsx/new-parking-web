@@ -143,7 +143,7 @@
 }
 
 .badge-off {
-  background: #eef0f2;
+  background: var(--skeleton);
   border-color: var(--border);
   color: var(--muted);
 }
@@ -165,13 +165,13 @@
   padding: 0.32rem 0.75rem;
   border-radius: 999px;
   background: var(--primary-soft);
-  border: 1px solid #d7e3eb;
+  border: 1px solid var(--primary-border);
   font-size: 0.86rem;
   color: var(--muted);
 }
 
 .price strong {
-  color: var(--primary-dark);
+  color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
 
@@ -207,7 +207,7 @@
 .spots-count strong {
   font-size: 1.55rem;
   line-height: 1;
-  color: var(--primary-dark);
+  color: var(--heading);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
@@ -221,7 +221,7 @@
 .occupancy {
   height: 6px;
   border-radius: 999px;
-  background: #e2e7eb;
+  background: var(--skeleton-2);
   overflow: hidden;
   margin: 0.65rem 0 0.95rem;
 }
@@ -230,7 +230,7 @@
   display: block;
   height: 100%;
   min-width: 0;
-  background: linear-gradient(90deg, var(--primary), #4f81a0);
+  background: linear-gradient(90deg, var(--primary), var(--primary-mid));
   border-radius: inherit;
   transition:
     width 0.3s ease,
@@ -238,11 +238,11 @@
 }
 
 .occupancy span.occ-mid {
-  background: linear-gradient(90deg, #a9854c, var(--accent));
+  background: linear-gradient(90deg, var(--accent-mid), var(--accent));
 }
 
 .occupancy span.occ-high {
-  background: linear-gradient(90deg, #8c323b, var(--danger));
+  background: linear-gradient(90deg, var(--danger-strong), var(--danger));
 }
 
 .spots-controls {
@@ -278,7 +278,7 @@
 
 .spots-controls input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   box-shadow: var(--ring);
 }
 
@@ -290,7 +290,7 @@
   line-height: 1;
   padding: 0.45rem 0;
   background: var(--surface);
-  color: var(--primary);
+  color: var(--primary-ink);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   cursor: pointer;
@@ -303,7 +303,7 @@
 
 .btn-step:hover:not(:disabled) {
   background: var(--primary-soft);
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
 }
 
 .btn-step:disabled {
@@ -338,7 +338,7 @@
   padding: 0.7rem 0.9rem;
   font-size: 0.92rem;
   font-weight: 600;
-  color: #82303a;
+  color: var(--danger-ink);
 }
 
 .confirm-bar span {
@@ -441,13 +441,13 @@
 
 .live-title {
   font-weight: 700;
-  color: var(--primary-dark);
+  color: var(--heading);
 }
 
 .live-price {
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .live-controls {
@@ -475,13 +475,13 @@
 }
 
 .btn-live:hover:not(:disabled) {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--primary-ink);
+  color: var(--primary-ink);
 }
 
 .btn-live.is-active {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   color: #fff;
 }
 
@@ -495,8 +495,8 @@
 .arrival-notice{margin-bottom:1.15rem}
 .approval-note{display:grid;gap:.55rem;padding:.8rem .95rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);font-size:.9rem;line-height:1.5}
 .approval-note p{margin:0}
-.approval-note.is-pending{background:var(--accent-soft);border-color:#e4d4b2}
-.approval-note.is-approved{background:#eef6f1;border-color:var(--success-border)}
+.approval-note.is-pending{background:var(--accent-soft);border-color:var(--accent-border)}
+.approval-note.is-approved{background:var(--success-soft-2);border-color:var(--success-border)}
 .approval-note.is-rejected,.approval-note.is-suspended{background:var(--danger-soft);border-color:var(--danger-border)}
 .approval-reason{overflow-wrap:anywhere}
 .btn-resubmit{justify-self:start}
@@ -514,7 +514,7 @@
 }
 
 /* Badge de pedidos de reserva aguardando decisão (atalho Reservas). */
-.pending-reservations-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 .35rem;border-radius:999px;background:var(--accent);color:var(--primary-dark);font-size:.78rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.pending-reservations-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 .35rem;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:.78rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 
 .lot-search {
   display: flex;

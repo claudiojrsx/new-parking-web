@@ -106,7 +106,7 @@ export function isPlaceLive(place: {
       background: currentColor;
     }
     .is-pending {
-      background: var(--accent-soft); border-color: #e4d4b2;
+      background: var(--accent-soft); border-color: var(--accent-border);
       color: var(--accent-ink);
     }
     .is-approved {
@@ -147,8 +147,8 @@ export class ApprovalBadge {
       display: inline-flex; align-items: center; gap: 0.35rem;
       padding: 0.22rem 0.7rem; border-radius: 999px;
       font-size: 0.83rem; font-weight: 700; white-space: nowrap;
-      background: var(--primary-soft); color: var(--primary);
-      border: 1px solid #d7e3eb;
+      background: var(--primary-soft); color: var(--primary-ink);
+      border: 1px solid var(--primary-border);
     }
     .verified-badge svg { color: var(--accent-ink); flex: none; }
   `,

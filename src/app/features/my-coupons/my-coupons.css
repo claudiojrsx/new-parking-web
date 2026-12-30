@@ -23,7 +23,7 @@
 .coupon-card {
   display: flex; flex-wrap: wrap; gap: 1rem;
   padding: 1.05rem 1.15rem;
-  border: 1px solid #e4d4b2; border-radius: var(--radius);
+  border: 1px solid var(--accent-border); border-radius: var(--radius);
   background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%);
   box-shadow: var(--shadow);
   animation: page-in 0.35s var(--ease-out) both;
@@ -64,7 +64,7 @@
 
 .coupon-code {
   margin: 0.55rem 0 0; font-size: 1.6rem; font-weight: 800;
-  letter-spacing: 0.08em; color: var(--primary-dark);
+  letter-spacing: 0.08em; color: var(--heading);
   font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
 .coupon-card.is-used .coupon-code {
@@ -86,7 +86,7 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
   background: var(--danger-soft); border: 1px solid var(--danger-border);
   border-radius: var(--radius-sm); padding: 0.7rem 0.9rem;
-  font-size: 0.92rem; font-weight: 600; color: #82303a; margin-top: 0.8rem;
+  font-size: 0.92rem; font-weight: 600; color: var(--danger-ink); margin-top: 0.8rem;
 }
 .confirm-bar span { margin-right: auto; }
 
@@ -106,8 +106,8 @@
 
 .account-invite {
   margin: 0.8rem 0 0; padding: 0.7rem 0.9rem;
-  border: 1px solid #e4d4b2; border-radius: var(--radius-sm);
-  background: var(--accent-soft); color: #5a4520;
+  border: 1px solid var(--accent-border); border-radius: var(--radius-sm);
+  background: var(--accent-soft); color: var(--accent-ink-strong);
   font-size: 0.92rem; max-width: 62ch;
 }
 .account-invite a { font-weight: 700; }

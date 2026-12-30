@@ -118,7 +118,7 @@ export class EventCategoryIcon {
       padding: 0.22rem 0.7rem; border-radius: 999px;
       font-size: 0.83rem; font-weight: 700; white-space: nowrap;
       background: var(--accent-soft); color: var(--accent-ink);
-      border: 1px solid #e4d4b2; font-variant-numeric: tabular-nums;
+      border: 1px solid var(--accent-border); font-variant-numeric: tabular-nums;
     }
     .today-event-badge.is-ongoing {
       background: var(--success-soft); color: var(--success);

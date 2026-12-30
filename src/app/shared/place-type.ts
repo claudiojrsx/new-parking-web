@@ -306,44 +306,44 @@ export class PlaceTypeIcon {
       font-weight: 700;
       white-space: nowrap;
       background: var(--primary-soft);
-      border: 1px solid #d7e3eb;
-      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      color: var(--primary-ink);
     }
 
     .type-badge.is-kiosk {
       background: var(--accent-soft);
-      border-color: #e4d4b2;
+      border-color: var(--accent-border);
       color: var(--accent-ink);
     }
 
     .type-badge.is-bar {
-      background: #e8ecf0;
-      border-color: #ccd5dd;
-      color: var(--primary-dark);
+      background: var(--type-neutral-bg);
+      border-color: var(--type-neutral-border);
+      color: var(--heading);
     }
 
     .type-badge.is-pizzeria {
-      background: #f7ece7;
-      border-color: #e3c8ba;
-      color: #7e3c22;
+      background: var(--type-pizza-bg);
+      border-color: var(--type-pizza-border);
+      color: var(--type-pizza-ink);
     }
 
     .type-badge.is-cafe {
-      background: #f3ece4;
-      border-color: #ddcbb6;
-      color: #5d4126;
+      background: var(--type-cafe-bg);
+      border-color: var(--type-cafe-border);
+      color: var(--type-cafe-ink);
     }
 
     .type-badge.is-ice-cream {
-      background: #f9e8ee;
-      border-color: #e8c3d2;
-      color: #8a2f4d;
+      background: var(--type-ice-bg);
+      border-color: var(--type-ice-border);
+      color: var(--type-ice-ink);
     }
 
     .type-badge.is-beauty {
-      background: #f5eaf0;
-      border-color: #e0c6d4;
-      color: #653d52;
+      background: var(--type-beauty-bg);
+      border-color: var(--type-beauty-border);
+      color: var(--type-beauty-ink);
     }
   `,
 })
@@ -407,7 +407,7 @@ export class PlaceTypeBadge {
 
     .is-moderate {
       background: var(--accent-soft);
-      border: 1px solid #e4d4b2;
+      border: 1px solid var(--accent-border);
       color: var(--accent-ink);
     }
 

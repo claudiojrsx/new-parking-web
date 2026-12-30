@@ -22,7 +22,7 @@
 .event-day:last-child { margin-bottom: 0; }
 .event-day.is-today {
   padding: 0.85rem 0.95rem 0.95rem;
-  border: 1px solid #e4d4b2; border-radius: var(--radius);
+  border: 1px solid var(--accent-border); border-radius: var(--radius);
   background: linear-gradient(180deg, var(--accent-soft), var(--surface) 60%);
   box-shadow: var(--shadow);
 }
@@ -41,7 +41,7 @@
   border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); box-shadow: var(--shadow);
 }
-.event-day.is-today .event-item { border-color: #e4d4b2; }
+.event-day.is-today .event-item { border-color: var(--accent-border); }
 .event-item.is-ongoing {
   border-color: var(--success-border);
   background: linear-gradient(180deg, var(--success-soft), var(--surface) 65%);
@@ -50,7 +50,7 @@
 .event-icon {
   width: 38px; height: 38px; flex: none;
   display: grid; place-items: center;
-  border-radius: 11px; border: 1px solid #e4d4b2;
+  border-radius: 11px; border: 1px solid var(--accent-border);
   background: var(--accent-soft); color: var(--accent-ink);
 }
 .event-item.is-ongoing .event-icon {
@@ -92,15 +92,15 @@
 .category-chip {
   padding: 0.14rem 0.6rem; border-radius: 999px;
   font-size: 0.8rem; font-weight: 700;
-  background: var(--accent-soft); border: 1px solid #e4d4b2; color: var(--accent-ink);
+  background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-ink);
 }
 .event-time {
-  font-weight: 700; color: var(--primary-dark);
+  font-weight: 700; color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
 .midnight-chip {
   padding: 0.1rem 0.55rem; border-radius: 999px;
   font-size: 0.78rem; font-weight: 700;
-  background: var(--primary-soft); border: 1px solid #d7e3eb; color: var(--primary);
+  background: var(--primary-soft); border: 1px solid var(--primary-border); color: var(--primary-ink);
 }
 .event-description { margin: 0.35rem 0 0; overflow-wrap: anywhere; }

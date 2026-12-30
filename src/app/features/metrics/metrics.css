@@ -64,7 +64,7 @@
 
 .metric-card.is-highlight {
   background: linear-gradient(150deg, var(--primary-dark), var(--primary));
-  border-color: var(--primary-dark);
+  border-color: var(--heading);
   color: #fff;
 }
 
@@ -92,7 +92,7 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.1;
-  color: var(--primary-dark);
+  color: var(--heading);
 }
 
 .metric-hint {
