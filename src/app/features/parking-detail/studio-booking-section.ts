@@ -27,7 +27,7 @@ import {
 } from '../../shared/studio-booking';
 import { ReservationSection } from './reservation-section';
 
-type BookingState = 'loading' | 'guided' | 'fallback' | 'hidden';
+type BookingState = 'loading' | 'guided' | 'unavailable' | 'fallback' | 'hidden';
 
 /** Slot da grade já deduplicado para a tela (qualquer profissional). */
 export interface SlotOption {
@@ -50,9 +50,11 @@ export interface SlotOption {
  * conta, como a reserva de sempre (a escolha pode ser feita antes
  * de entrar; o convite de login aparece no resumo, com retorno).
  *
- * Agenda desligada/indisponível, erro ou API antiga (404): degrada
- * para a reserva genérica atual quando ela está ligada, e some em
- * silêncio quando não está — nunca quebra o detalhe.
+ * Agenda LIGADA mas incompleta/indisponível (sem serviços, sem
+ * profissionais, sem horários ou plano): estado honesto com convite
+ * para falar com o local — NUNCA a reserva genérica, que o servidor
+ * recusa nesse caso (bug da Sonora em 30/12/2026). Reserva genérica
+ * só com a agenda desligada, erro de rede ou API antiga (404).
  *
  * Sucesso: confirmação automática mostra "confirmado na hora";
  * manual, "aguardando confirmação" — nos dois casos com toast.
@@ -74,8 +76,11 @@ export class StudioBookingSection implements OnInit {
   readonly lotId = input.required<string>();
   readonly placeType = input<PlaceType>('beautyStudio');
   readonly placeName = input('');
-  /** Reserva genérica ligada neste local (fallback quando a agenda não está). */
+  /** Reserva genérica ligada neste local (fallback só com agenda desligada). */
   readonly genericEnabled = input(false);
+  /** Contato do local para o estado "agenda sendo configurada". */
+  readonly whatsAppUrl = input<string | null>(null);
+  readonly phoneUrl = input<string | null>(null);
 
   readonly isAuthenticated = this.auth.isAuthenticated;
   readonly returnUrl = this.router.url.split('?')[0];
@@ -83,6 +88,8 @@ export class StudioBookingSection implements OnInit {
 
   readonly state = signal<BookingState>('loading');
   readonly booking = signal<StudioBookingResponse | null>(null);
+  /** Motivo da indisponibilidade com a agenda ligada (copy por motivo). */
+  readonly unavailableReason = signal<string | null>(null);
 
   // Escolhas do fluxo
   readonly selectedServiceId = signal<string | null>(null);
@@ -147,6 +154,26 @@ export class StudioBookingSection implements OnInit {
     () => !!this.selectedService() && !!this.selectedSlot() && !this.sending(),
   );
 
+  /** Título do estado indisponível, sem termo técnico nem plano. */
+  readonly unavailableTitle = computed(() =>
+    this.unavailableReason() === 'plan'
+      ? 'Agenda online indisponível no momento'
+      : 'Agenda online sendo configurada',
+  );
+  readonly unavailableText = computed(() => {
+    const name = this.placeName() || 'este estúdio';
+    switch (this.unavailableReason()) {
+      case 'noServices':
+        return `${name} ainda está montando a lista de serviços para agendar por aqui. Enquanto isso, fale direto com o local para marcar seu horário.`;
+      case 'noProfessionals':
+        return `${name} ainda está cadastrando a equipe para agendar por aqui. Enquanto isso, fale direto com o local para marcar seu horário.`;
+      case 'noHours':
+        return `${name} ainda está ajustando os horários de atendimento por aqui. Enquanto isso, fale direto com o local para marcar seu horário.`;
+      default:
+        return `O agendamento online de ${name} está indisponível no momento. Fale direto com o local para marcar seu horário.`;
+    }
+  });
+
   ngOnInit(): void {
     this.studio.getPublicBooking(this.lotId()).subscribe({
       next: (booking) => {
@@ -156,7 +183,18 @@ export class StudioBookingSection implements OnInit {
           (booking.services?.length ?? 0) > 0 &&
           (booking.professionals?.length ?? 0) > 0;
         if (!usable) {
-          this.state.set(this.genericEnabled() ? 'fallback' : 'hidden');
+          // Agenda ligada mas incompleta (reason diferente de
+          // "disabled", ou enabled sem catálogo): o servidor recusa
+          // pedido genérico, então nada de formulário que não funciona.
+          const reason = booking?.unavailableReason ?? null;
+          const agendaOn =
+            booking?.enabled === true || (reason !== null && reason !== 'disabled');
+          if (agendaOn) {
+            this.unavailableReason.set(reason);
+            this.state.set('unavailable');
+          } else {
+            this.state.set(this.genericEnabled() ? 'fallback' : 'hidden');
+          }
           return;
         }
         this.booking.set({

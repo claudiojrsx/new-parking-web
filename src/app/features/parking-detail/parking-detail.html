@@ -173,7 +173,9 @@
             [lotId]="lot.id"
             [placeType]="lot.type"
             [placeName]="lot.name"
-            [genericEnabled]="!!lot.reservationsEnabled" />
+            [genericEnabled]="!!lot.reservationsEnabled"
+            [whatsAppUrl]="whatsAppUrl(lot)"
+            [phoneUrl]="phoneUrl(lot)" />
         } @else if (lot.reservationsEnabled && lot.isVerified !== false) {
           <app-reservation-section
             [lotId]="lot.id"

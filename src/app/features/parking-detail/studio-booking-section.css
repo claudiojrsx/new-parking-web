@@ -12,7 +12,7 @@
 }
 .booking-intro { margin: 0 0 0.9rem; max-width: 68ch; }
 
-.booking-card, .booking-sent {
+.booking-card, .booking-sent, .booking-unavailable {
   padding: 1rem 1.1rem 1.05rem; border: 1px solid #e4d4b2; border-radius: var(--radius);
   background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%);
   box-shadow: var(--shadow); min-width: 0;
@@ -131,3 +131,7 @@
   .service-option, .professional-option, .day-chip, .slot-chip { transition: none; }
   .day-list { scroll-behavior: auto; }
 }
+
+.booking-unavailable p { margin: 0 0 0.55rem; }
+.booking-unavailable-title { font-weight: 700; color: var(--primary-dark); font-size: 1.02rem; }
+.booking-unavailable-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }
