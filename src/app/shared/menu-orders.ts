@@ -8,9 +8,15 @@ import { PlaceType } from './place-type';
  * a tela do dono (fila + configuração) e Meus pedidos. O contrato com
  * a API está documentado em core/menu-orders.service.ts.
  *
- * Regras da v1: sem pagamento pelo app (a conta fecha no local),
- * item com preço 0 ("Consultar") não entra no carrinho e pedir exige
- * login + validação de presença (código do local e/ou QR da mesa).
+ * Regras: item com preço 0 ("Consultar") não entra no carrinho e
+ * pedir exige login + validação de presença (código do local e/ou
+ * QR da mesa). Pagamento (pacote Goomer): o local escolhe o modo
+ * Pix — desligado (conta fecha no local), opcional (cliente escolhe
+ * Pix ou fechar no local) ou obrigatório (só Pix). O Pix é manual:
+ * QR/copia-e-cola gerado pelo servidor, cliente avisa "já paguei" e
+ * o local confirma o recebimento na fila — a tela diz isso sem
+ * prometer confirmação automática. A conta pode ser dividida em
+ * partes iguais, cada uma com seu Pix.
  */
 
 /** Tipos que podem ligar a comanda (comida e bebida). */
@@ -59,6 +65,37 @@ export function validationModeLabel(
   return VALIDATION_MODE_OPTIONS.find((option) => option.id === mode)?.label ?? 'Código do local';
 }
 
+/** Modo Pix do local: desligado, opcional para o cliente ou só Pix. */
+export type PixMode = 'off' | 'optional' | 'required';
+
+/** Como o cliente escolheu pagar o pedido. */
+export type MenuOrderPaymentChoice = 'pix' | 'payAtPlace';
+
+/** Estado do pagamento (confirmação é manual, pelo local). */
+export type MenuOrderPaymentStatus =
+  | 'unpaid'
+  | 'awaitingConfirmation'
+  | 'paid'
+  | 'refundedManual';
+
+export const PIX_MODE_OPTIONS: { id: PixMode; label: string; hint: string }[] = [
+  {
+    id: 'off',
+    label: 'Sem Pix pelo aplicativo',
+    hint: 'A conta fecha no local, do jeito de sempre.',
+  },
+  {
+    id: 'optional',
+    label: 'Pix opcional',
+    hint: 'O cliente escolhe pagar por Pix ao pedir ou fechar a conta no local.',
+  },
+  {
+    id: 'required',
+    label: 'Só Pix',
+    hint: 'Todo pedido pelo cardápio paga por Pix ao pedir.',
+  },
+];
+
 /** Configuração da comanda do local (visão do dono). */
 export interface MenuOrderSettings {
   enabled: boolean;
@@ -68,6 +105,16 @@ export interface MenuOrderSettings {
   /** Já existe um código gerado? (o valor nunca volta na leitura) */
   hasCode: boolean;
   codeExpiresAtUtc?: string | null;
+  /** Modo Pix; ausente em API antiga = 'off'. */
+  pixMode?: PixMode;
+  /** Nome de quem recebe o Pix (vai no QR). */
+  pixReceiverName?: string | null;
+  /** Cidade de quem recebe o Pix (vai no QR). */
+  pixReceiverCity?: string | null;
+  /** Já existe chave Pix cadastrada? (o valor nunca volta inteiro) */
+  hasPixKey?: boolean;
+  /** Chave mascarada para reconhecer (ex.: •••1234). */
+  pixKeyMasked?: string | null;
 }
 
 /** Resposta de gerar/trocar o código: o valor só aparece aqui, uma vez. */
@@ -101,6 +148,8 @@ export interface MenuOrderingInfo {
   /** Motivo de não estar aceitando agora (ex.: fechado), quando houver. */
   unavailableReason?: string | null;
   tablesEnabled: boolean;
+  /** Modo Pix do local; ausente em API antiga = 'off'. */
+  pixMode?: PixMode;
 }
 
 /** Validação de presença aceita: vale até validUntilUtc. */
@@ -118,12 +167,32 @@ export type MenuOrderStatus =
   | 'rejected'
   | 'cancelled';
 
+/** Adicional/opção escolhido numa linha do pedido (snapshot). */
+export interface MenuOrderItemOption {
+  groupName: string;
+  optionName: string;
+  priceDelta: number;
+}
+
 export interface MenuOrderItem {
   name: string;
   unitPrice: number;
   quantity: number;
   note?: string | null;
   lineTotal: number;
+  /** Adicionais/opções escolhidos; ausente/vazio = item simples. */
+  options?: MenuOrderItemOption[];
+}
+
+/** Parte da divisão da conta (cada uma com seu Pix). */
+export interface MenuOrderSplitPart {
+  id: string;
+  /** 0-based ou 1-based conforme o servidor; a tela mostra index+1 se vier 0-based. */
+  index: number;
+  amount: number;
+  paymentStatus: MenuOrderPaymentStatus;
+  pixPayload?: string | null;
+  pixTxId?: string | null;
 }
 
 export interface MenuOrder {
@@ -139,11 +208,92 @@ export interface MenuOrder {
   createdAtUtc: string;
   /** Só na visão do dono. */
   customerName?: string | null;
+  /** Pagamento; ausentes em API antiga = fecha no local, sem Pix. */
+  paymentStatus?: MenuOrderPaymentStatus;
+  paymentMethod?: MenuOrderPaymentChoice;
+  /** Copia-e-cola do Pix do pedido inteiro (quando paymentMethod=pix). */
+  pixPayload?: string | null;
+  pixTxId?: string | null;
+  /** Pagou e o pedido foi recusado/cancelado: dono deve estornar na mão. */
+  refundPending?: boolean;
+  /** Divisão da conta: em quantas pessoas e as partes geradas. */
+  splitPeople?: number | null;
+  splitParts?: MenuOrderSplitPart[];
 }
 
 export interface CreateMenuOrderRequest {
-  items: { menuItemId: string; quantity: number; note?: string }[];
+  items: {
+    menuItemId: string;
+    quantity: number;
+    note?: string;
+    /** Ids das opções/adicionais escolhidos (vazio = item simples). */
+    optionIds?: string[];
+  }[];
   note?: string;
+  /** 'pix' ou 'payAtPlace' conforme o pixMode do local. */
+  paymentChoice?: MenuOrderPaymentChoice;
+}
+
+/** Pedido pago por Pix (ou com partes Pix) — mostra QR/status. */
+export function isPixOrder(order: MenuOrder): boolean {
+  return order.paymentMethod === 'pix' || !!order.pixPayload || (order.splitParts?.length ?? 0) > 0;
+}
+
+export function hasSplit(order: MenuOrder): boolean {
+  return (order.splitParts?.length ?? 0) > 0;
+}
+
+/** Rótulo honesto do pagamento (confirmação manual pelo local). */
+export function menuOrderPaymentLabel(order: MenuOrder): string {
+  if (order.refundPending) return 'Estorno pendente';
+  switch (order.paymentStatus) {
+    case 'paid':
+      return 'Pago via Pix';
+    case 'awaitingConfirmation':
+      return 'Pix aguardando confirmação do local';
+    case 'refundedManual':
+      return 'Estorno manual registrado';
+    case 'unpaid':
+      return isPixOrder(order) ? 'Pix aguardando pagamento' : 'Fecha no local';
+    default:
+      return 'Fecha no local';
+  }
+}
+
+export function menuOrderPaymentClass(order: MenuOrder): string {
+  if (order.refundPending) return 'is-refund';
+  switch (order.paymentStatus) {
+    case 'paid':
+      return 'is-paid';
+    case 'awaitingConfirmation':
+      return 'is-awaiting';
+    case 'refundedManual':
+      return 'is-refund';
+    case 'unpaid':
+      return isPixOrder(order) ? 'is-unpaid' : 'is-at-place';
+    default:
+      return 'is-at-place';
+  }
+}
+
+export function splitPartPaymentLabel(part: MenuOrderSplitPart): string {
+  switch (part.paymentStatus) {
+    case 'paid':
+      return 'Parte paga';
+    case 'awaitingConfirmation':
+      return 'Aguardando confirmação do local';
+    case 'refundedManual':
+      return 'Estorno manual registrado';
+    default:
+      return 'Aguardando pagamento';
+  }
+}
+
+/** Número da parte para mostrar (1-based), venha o index 0 ou 1-based. */
+export function splitPartNumber(order: MenuOrder, part: MenuOrderSplitPart): number {
+  const parts = order.splitParts ?? [];
+  const zeroBased = parts.some((candidate) => candidate.index === 0);
+  return zeroBased ? part.index + 1 : part.index;
 }
 
 /** Pedido ainda em andamento (fila do dono / destaque do cliente). */

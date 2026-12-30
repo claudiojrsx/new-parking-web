@@ -96,6 +96,19 @@
           </div>
         </div>
 
+        <label class="switch-row auto-print-row">
+          <input type="checkbox" [ngModel]="autoPrint()" (ngModelChange)="setAutoPrint($event)"
+            [ngModelOptions]="{ standalone: true }" />
+          <span>
+            <strong>Imprimir cupom automaticamente</strong>
+            <span class="muted small">
+              Quando um pedido novo chegar na fila de hoje (com esta tela aberta),
+              o cupom de cozinha de 80&nbsp;mm imprime sozinho. Desligado, use o
+              botão Imprimir de cada pedido.
+            </span>
+          </span>
+        </label>
+
         @if (ordersError()) {
           <p class="alert alert-error" role="alert">{{ ordersError() }}</p>
         } @else if (ordersLoading() && orders().length === 0) {
@@ -160,7 +173,8 @@
         <h2>Configuração da comanda</h2>
         <p class="muted">
           O cliente monta o pedido pelo cardápio e valida que está no local antes de
-          enviar. Não há pagamento pelo aplicativo: a conta fecha no local.
+          enviar. Com o Pix ligado, ele paga ao pedir e você confirma o
+          recebimento aqui na fila (confirmação manual).
         </p>
 
         @if (settingsError()) {
@@ -198,6 +212,70 @@
               [ngModel]="formCodeValidHours()" (ngModelChange)="formCodeValidHours.set($event)"
               [ngModelOptions]="{ standalone: true }" [disabled]="orderingLocked()" />
           </label>
+        }
+
+
+        <fieldset class="mode-fieldset pix-fieldset" [disabled]="orderingLocked()">
+          <legend>Pagamento por Pix</legend>
+          @for (option of pixModeOptions; track option.id) {
+            <label class="mode-option" [class.is-active]="formPixMode() === option.id">
+              <input type="radio" name="pixMode" [value]="option.id"
+                [ngModel]="formPixMode()" (ngModelChange)="formPixMode.set($event)"
+                [ngModelOptions]="{ standalone: true }" />
+              <span>
+                <strong>{{ option.label }}</strong>
+                <span class="muted small">{{ option.hint }}</span>
+              </span>
+            </label>
+          }
+        </fieldset>
+
+        @if (formPixMode() !== 'off') {
+          <div class="pix-settings">
+            @if (settings()?.hasPixKey && !formClearPixKey()) {
+              <p class="muted">
+                Chave Pix cadastrada:
+                <strong>{{ settings()?.pixKeyMasked || '••••' }}</strong>.
+                Para trocar, digite a nova abaixo; deixar vazio mantém a atual.
+              </p>
+            }
+            <label class="field">
+              <span>{{ settings()?.hasPixKey ? 'Nova chave Pix (opcional)' : 'Chave Pix do local *' }}</span>
+              <input type="text" autocomplete="off" maxlength="140"
+                placeholder="E-mail, telefone com DDD, CPF/CNPJ ou chave aleatória"
+                [ngModel]="formPixKey()" (ngModelChange)="formPixKey.set($event)"
+                [ngModelOptions]="{ standalone: true }" [disabled]="orderingLocked()" />
+              <small class="muted">
+                É para esta chave que o Pix do cliente vai. Confira com cuidado —
+                chave errada manda o dinheiro para outra conta.
+              </small>
+            </label>
+            <div class="pix-settings-row">
+              <label class="field">
+                <span>Nome de quem recebe *</span>
+                <input type="text" maxlength="80" placeholder="Ex.: Quiosque Galera LTDA"
+                  [ngModel]="formPixReceiverName()" (ngModelChange)="formPixReceiverName.set($event)"
+                  [ngModelOptions]="{ standalone: true }" [disabled]="orderingLocked()" />
+              </label>
+              <label class="field">
+                <span>Cidade *</span>
+                <input type="text" maxlength="60" placeholder="Ex.: Santos"
+                  [ngModel]="formPixReceiverCity()" (ngModelChange)="formPixReceiverCity.set($event)"
+                  [ngModelOptions]="{ standalone: true }" [disabled]="orderingLocked()" />
+              </label>
+            </div>
+            @if (settings()?.hasPixKey) {
+              <label class="switch-row">
+                <input type="checkbox" [ngModel]="formClearPixKey()"
+                  (ngModelChange)="formClearPixKey.set($event)"
+                  [ngModelOptions]="{ standalone: true }" [disabled]="orderingLocked()" />
+                <span>
+                  <strong>Remover a chave cadastrada ao salvar</strong>
+                  <span class="muted small">Sem chave, o Pix para de ser oferecido ao cliente.</span>
+                </span>
+              </label>
+            }
+          </div>
         }
 
         <div class="card-actions">
@@ -358,6 +436,49 @@
   }
 </main>
 
+<!-- Cupom de cozinha 80mm: invisível na tela, só sai no @media print. -->
+@if (printTicket(); as ticket) {
+  <section class="kitchen-ticket" aria-hidden="true">
+    <h1>{{ lot()?.name || ticket.placeName }}</h1>
+    <p class="ticket-sub">Pedido pelo cardápio — Maré</p>
+    <p class="ticket-line"><span>Mesa/local</span><strong>{{ ticket.tableName || 'Balcão' }}</strong></p>
+    <p class="ticket-line"><span>Cliente</span><strong>{{ ticket.customerName || 'Cliente' }}</strong></p>
+    <p class="ticket-line"><span>Horário</span><strong>{{ ticketWhen(ticket) }}</strong></p>
+    <p class="ticket-line"><span>Status</span><strong>{{ ticketStatusLabel(ticket) }}</strong></p>
+    <hr />
+    <ul class="ticket-items">
+      @for (item of ticket.items; track $index) {
+        <li>
+          <span class="ticket-item-top">
+            <strong>{{ item.quantity }}× {{ item.name }}</strong>
+            <span>{{ money(item.lineTotal) }}</span>
+          </span>
+          @if (item.options && item.options.length > 0) {
+            @for (option of item.options; track $index) {
+              <span class="ticket-option">+ {{ optionLabel(option) }}</span>
+            }
+          }
+          @if (item.note) {
+            <span class="ticket-note">Obs.: {{ item.note }}</span>
+          }
+        </li>
+      }
+    </ul>
+    @if (ticket.note) {
+      <p class="ticket-note">Obs. do pedido: {{ ticket.note }}</p>
+    }
+    <hr />
+    <p class="ticket-total"><span>Total</span><strong>{{ money(ticket.total) }}</strong></p>
+    <p class="ticket-line"><span>Pagamento</span><strong>{{ ticketPaymentLabel(ticket) }}</strong></p>
+    @if (orderHasSplit(ticket)) {
+      <p class="ticket-line">
+        <span>Divisão</span>
+        <strong>{{ (ticket.splitParts?.length ?? 0) }} partes</strong>
+      </p>
+    }
+  </section>
+}
+
 <!-- Card de um pedido da fila. -->
 <ng-template #orderCard let-order>
   <article class="order-card" [class.is-new]="order.status === 'received'">
@@ -369,7 +490,10 @@
         </strong>
         <p class="muted small">{{ whenLabel(order) }}</p>
       </div>
-      <app-menu-order-status [status]="order.status" />
+      <span class="order-chips">
+        <app-menu-order-status [status]="order.status" />
+        <app-menu-order-payment [order]="order" />
+      </span>
     </div>
 
     <ul class="order-items">
@@ -377,6 +501,13 @@
         <li>
           <span><strong>{{ item.quantity }}×</strong> {{ item.name }}</span>
           <span class="order-item-total">{{ money(item.lineTotal) }}</span>
+          @if (item.options && item.options.length > 0) {
+            <span class="order-item-options">
+              @for (option of item.options; track $index) {
+                <span>+ {{ optionLabel(option) }}</span>
+              }
+            </span>
+          }
           @if (item.note) {
             <span class="order-item-note">“{{ item.note }}”</span>
           }
@@ -392,9 +523,45 @@
     }
 
     <p class="order-total-row">
-      <span>Total (fecha no local)</span>
+      <span>{{ isPix(order) ? 'Total' : 'Total (fecha no local)' }}</span>
       <strong>{{ money(order.total) }}</strong>
     </p>
+
+    @if (order.refundPending) {
+      <div class="refund-box" role="alert">
+        <span>
+          <strong>Estorno pendente:</strong> este pedido foi pago por Pix e não
+          seguiu. Devolva o valor pelo seu banco e marque aqui.
+        </span>
+        <button type="button" class="btn btn-danger" (click)="refundManual(order)"
+          [disabled]="isBusy(order.id)">
+          {{ isBusy(order.id) ? 'Registrando…' : 'Marcar estorno manual feito' }}
+        </button>
+      </div>
+    }
+
+    @if (orderHasSplit(order)) {
+      <div class="split-box">
+        <strong>Conta dividida em {{ (order.splitParts?.length ?? 0) }} partes</strong>
+        <ul class="split-parts">
+          @for (part of order.splitParts; track part.id) {
+            <li class="split-part">
+              <div class="split-part-top">
+                <span>Parte {{ partNumber(order, part) }} de {{ (order.splitParts?.length ?? 0) }}</span>
+                <strong>{{ money(part.amount) }}</strong>
+                <span class="muted small">{{ partStatusLabel(part) }}</span>
+                @if (canConfirmSplitPart(part)) {
+                  <button type="button" class="btn btn-secondary btn-small"
+                    (click)="confirmSplitPart(order, part)" [disabled]="isPartBusy(part)">
+                    {{ isPartBusy(part) ? 'Confirmando…' : 'Confirmar parte' }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+    }
 
     @if (dialog()?.id === order.id) {
       <div class="dialog-box" role="group"
@@ -418,6 +585,17 @@
       </div>
     } @else {
       <div class="order-actions">
+        <button type="button" class="btn btn-ghost" (click)="printOrder(order)">
+          Imprimir cupom
+        </button>
+        @if (canConfirmPayment(order)) {
+          <button type="button" class="btn btn-secondary" (click)="confirmPayment(order)"
+            [disabled]="isBusy(order.id)">
+            {{ order.paymentStatus === 'awaitingConfirmation'
+              ? 'Confirmar recebimento do Pix'
+              : 'Confirmar Pix recebido' }}
+          </button>
+        }
         @switch (order.status) {
           @case ('received') {
             <button type="button" class="btn btn-primary" (click)="runAction(order, 'accept')"

@@ -1433,3 +1433,126 @@ button,
 .cart-bar-button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:1rem;min-height:50px;padding:.7rem 1.1rem;border:1px solid var(--primary-dark);border-radius:999px;background:var(--primary);color:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:var(--shadow-hover)}
 .cart-bar-button strong{color:var(--accent)}
 @media (max-width:480px){.cart-bar{bottom:.6rem}.order-placed-actions .btn{flex:1}}
+
+/* Pacote Goomer no editor de cardápio (global p/ não estourar o budget do componente) */
+/* estoque + grupos de adicionais (pacote Goomer) */
+.stock-field{max-width:300px}
+.stock-field small{display:block;margin-top:.35rem}
+.item-meta{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 0}
+.item-meta-chip{padding:.08rem .55rem;border-radius:999px;border:1px solid var(--primary-border);background:var(--primary-soft);color:var(--primary-ink);font-size:.76rem;font-weight:800}
+.item-meta-chip.is-out{border-color:var(--danger-border);background:var(--danger-soft);color:var(--danger-ink)}
+.option-groups{margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.option-groups-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.7rem}
+.option-groups-head h3{margin:0 0 .25rem;font-size:1rem}
+.option-groups-head p{margin:0;max-width:56ch}
+.option-groups-hint{margin:.7rem 0 0}
+.group-form,.option-form{margin-top:.8rem;padding:.9rem;border:1px solid var(--accent-border);border-radius:var(--radius-sm);background:var(--accent-soft)}
+.group-form .field,.option-form .field{margin-bottom:.6rem}
+.group-form-row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:flex-end}
+.group-form-row .field{flex:1 1 130px;margin-bottom:0}
+.group-form-row .toggle-chip{margin-bottom:.15rem}
+.group-form-actions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;margin-top:.7rem}
+.option-group{margin-top:.8rem;padding:.85rem .95rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}
+.option-group-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.6rem}
+.option-group-head strong{color:var(--heading);margin-right:.5rem}
+.option-group-actions{display:flex;flex-wrap:wrap;gap:.35rem}
+.option-empty{margin:.55rem 0 0}
+.option-list{display:grid;gap:.4rem;margin:.65rem 0 0;padding:0;list-style:none}
+.option-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;padding:.5rem .65rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
+.option-name{font-weight:700;color:var(--heading);overflow-wrap:anywhere}
+.option-price{color:var(--primary-ink);font-weight:800;font-variant-numeric:tabular-nums}
+.option-row-actions{margin-left:auto;display:flex;gap:.3rem}
+.option-confirm{flex-basis:100%}
+@media (max-width:560px){.option-groups-head .btn{flex:1}.group-form-actions .btn{flex:1}}
+
+/* Pacote Goomer no detalhe: montagem de adicionais + escolha de pagamento
+   (global, como o resto do carrinho, p/ budget do componente). */
+.cart-build-row{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-top:.25rem}
+.cart-build-row .cart-add{margin-top:0}
+.cart-line-options{display:grid;gap:.15rem;margin:.35rem 0 0;padding:0;list-style:none;color:var(--text-2);font-size:.88rem}
+.order-placed-main{flex:1;min-width:min(320px,100%)}
+.payment-choice{display:grid;gap:.55rem;margin:0 0 .9rem;padding:0;border:none}
+.payment-choice legend{font-weight:700;color:var(--text-2);margin-bottom:.55rem}
+.payment-option{display:flex;gap:.7rem;align-items:flex-start;padding:.8rem .95rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);cursor:pointer}
+.payment-option.is-active{border-color:var(--primary-border);background:var(--primary-soft)}
+.payment-option input{width:18px;height:18px;margin-top:.15rem;accent-color:var(--primary);flex:none}
+.payment-option span{display:grid;gap:.1rem;min-width:0}
+.payment-required-note{margin:0}
+.builder-backdrop{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgb(11 22 32 / .55);padding:0}
+.builder-sheet{width:min(560px,100%);max-height:92dvh;overflow-y:auto;padding:1.05rem 1.1rem 1.15rem;border:1px solid var(--border);border-bottom:none;border-radius:var(--radius-lg) var(--radius-lg) 0 0;background:var(--surface);box-shadow:var(--shadow-hover)}
+@media (min-width:640px){.builder-backdrop{align-items:center;padding:1rem}.builder-sheet{border-bottom:1px solid var(--border);border-radius:var(--radius-lg)}}
+.builder-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;margin-bottom:.8rem}
+.builder-head h3{margin:0;color:var(--heading);overflow-wrap:anywhere}
+.builder-head p{margin:.2rem 0 0}
+.builder-close{flex:none;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--border-strong);border-radius:50%;background:var(--surface);color:var(--muted);cursor:pointer}
+.builder-close:hover{background:var(--surface-2);color:var(--text)}
+.builder-groups{display:grid;gap:.9rem}
+.builder-group{margin:0;padding:0;border:none;min-width:0}
+.builder-group legend{display:flex;flex-wrap:wrap;align-items:baseline;gap:.45rem;margin-bottom:.5rem;padding:0}
+.builder-group legend strong{color:var(--heading)}
+.builder-rule{padding:.08rem .55rem;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-2);font-size:.74rem;font-weight:800}
+.builder-rule.is-required{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent-ink-strong)}
+.builder-options{display:grid;gap:.45rem}
+.builder-option{display:flex;align-items:center;gap:.65rem;padding:.65rem .8rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;min-width:0}
+.builder-option.is-selected{border-color:var(--primary-border);background:var(--primary-soft)}
+.builder-option input{width:18px;height:18px;accent-color:var(--primary);flex:none}
+.builder-option-name{flex:1;min-width:0;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.builder-option-delta{flex:none;color:var(--primary-ink);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.builder-note{margin-top:.9rem}
+.builder-errors{display:grid;gap:.15rem;margin:.8rem 0 0;padding:.65rem .8rem;border:1px solid var(--accent-border);border-radius:var(--radius-sm);background:var(--accent-soft);color:var(--accent-ink-strong);font-weight:600;font-size:.9rem}
+.builder-foot{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:1rem;padding-top:.85rem;border-top:1px solid var(--border);background:var(--surface)}
+.builder-foot .qty-stepper{margin-top:0}
+.builder-add{flex:1;min-width:180px}
+.builder-add:disabled{opacity:.55;cursor:not-allowed}
+
+/* Meus pedidos: pagamento Pix + divisão (global, como o carrinho) */
+.order-chips{display:inline-flex;flex-wrap:wrap;gap:.4rem;justify-content:flex-end}
+.order-item-options{flex-basis:100%;display:grid;gap:.1rem;color:var(--text-2);font-size:.88rem}
+.order-refund{margin:.7rem 0 0;padding:.7rem .85rem;border:1px solid var(--danger-border);border-radius:var(--radius-sm);background:var(--danger-soft);color:var(--danger-ink);font-weight:600;line-height:1.5}
+.split-box{margin-top:.85rem;padding:.9rem 1rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.split-box p{margin:.3rem 0 0}
+.split-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.6rem;margin-top:.65rem}
+.split-field{margin:0;max-width:160px}
+.split-parts{display:grid;gap:.7rem;margin:.75rem 0 0;padding:0;list-style:none}
+.split-part{padding:.75rem .85rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}
+.split-part-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem .8rem}
+.split-part-top strong{color:var(--heading);font-variant-numeric:tabular-nums}
+.split-part .pix-panel{margin-top:.65rem}
+
+/* Dono: Pix nas configurações + estorno (global, como o resto da comanda) */
+.auto-print-row{margin:.9rem 0 0}
+.pix-fieldset{margin-top:1.1rem}
+.pix-settings{display:grid;gap:.7rem;margin-bottom:1rem;padding:.95rem 1rem;border:1px solid var(--primary-border);border-radius:var(--radius);background:var(--primary-soft)}
+.pix-settings p{margin:0}
+.pix-settings .field{margin:0}
+.pix-settings .field small{display:block;margin-top:.3rem}
+.pix-settings-row{display:grid;gap:.7rem}
+@media (min-width:560px){.pix-settings-row{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.pix-settings .switch-row{margin:0;background:var(--surface)}
+.refund-box{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.8rem;padding:.8rem .9rem;border:1px solid var(--danger-border);border-radius:var(--radius-sm);background:var(--danger-soft);color:var(--danger-ink);line-height:1.5}
+.refund-box span{flex:1;min-width:200px}
+.btn-small{min-height:34px;padding:.32rem .8rem;font-size:.86rem}
+
+/* Cupom de cozinha 80mm: escondido na tela, limpo no papel.
+   @page fixa a largura da bobina; o resto do app some na impressão. */
+.kitchen-ticket{display:none}
+@media print{
+  @page{size:80mm auto;margin:3mm}
+  body{background:#fff!important}
+  body:has(.kitchen-ticket) .topbar,
+  body:has(.kitchen-ticket) .app-footer,
+  body:has(.kitchen-ticket) app-toast-host,
+  body:has(.kitchen-ticket) app-pwa-prompts,
+  body:has(.kitchen-ticket) main{display:none!important}
+  .kitchen-ticket{display:block;width:72mm;margin:0 auto;color:#000;background:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.45}
+  .kitchen-ticket h1{margin:0;text-align:center;font-size:17px;overflow-wrap:anywhere}
+  .ticket-sub{margin:.1rem 0 .6rem;text-align:center}
+  .ticket-line{display:flex;justify-content:space-between;gap:1rem;margin:.12rem 0}
+  .ticket-line strong{text-align:right;overflow-wrap:anywhere}
+  .kitchen-ticket hr{border:none;border-top:1px dashed #000;margin:.55rem 0}
+  .ticket-items{display:grid;gap:.45rem;margin:0;padding:0;list-style:none}
+  .ticket-item-top{display:flex;justify-content:space-between;gap:1rem;font-size:13px}
+  .ticket-option,.ticket-note{display:block;margin-left:1rem;overflow-wrap:anywhere}
+  .ticket-note{font-style:italic}
+  .ticket-total{display:flex;justify-content:space-between;gap:1rem;margin:.2rem 0;font-size:15px}
+}

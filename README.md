@@ -2261,3 +2261,110 @@ Pro liga a comanda num local de comida → gera o código e uma mesa
 com QR → cliente logado pede digitando o código (e outro pelo QR da
 mesa) → dono aceita, marca pronto e entregue vendo a fila atualizar
 → cliente acompanha em Meus pedidos.
+
+## Pacote Goomer completo — adicionais, Pix, impressão e divisão (30/12/2026)
+
+A comanda digital ganha o pacote completo estilo Goomer, sobre a v1:
+adicionais/opções por item, estoque, pagamento Pix manual (QR +
+copia-e-cola, cliente avisa "já paguei", dono confirma), divisão da
+conta em partes com Pix próprio e cupom de cozinha 80mm com
+auto-imprimir opcional. Continua recurso do plano **Pro**
+(`planFeatures.menuOrdering`), nos tipos de comida.
+
+**Dono — cardápio** (`/meus-locais/:id/cardapio`): cada item tem
+**estoque** opcional (vazio = ilimitado; zerou, o visitante vê
+esgotado) e **grupos de adicionais/opções** gerenciados dentro do
+formulário do item já salvo (item novo salva e fica aberto para
+montar os grupos): nome do grupo, obrigatório/opcional, mínimo e
+máximo de escolhas, e opções com preço adicional (vazio = sem custo
+extra). Na lista, selos de estoque e de grupos. Depois de cada
+mexida em grupo/opção o cardápio é relido inteiro do servidor.
+
+**Cliente** (detalhe público): item com grupos abre a **montagem**
+(folha/modal) com validação de obrigatório/mínimo/máximo — o botão
+de adicionar trava e diz o que falta —, preço recalculando ao
+marcar, quantidade e observação. Cada montagem vira **linha própria
+do carrinho** (mesmo item com adicionais diferentes = linhas
+separadas, com os adicionais listados); montagem idêntica junta na
+mesma linha. Item sem grupo segue o fluxo de sempre. Esgotado
+(`isSoldOut`/estoque zerado) não adiciona.
+
+**Pagamento Pix**: o dono escolhe o modo na configuração da comanda
+— **desligado** (conta fecha no local), **opcional** (cliente
+escolhe Pix ou fechar no local no carrinho) ou **só Pix** (trava o
+Pix). Chave Pix com máscara na leitura (`hasPixKey`/`pixKeyMasked`;
+digitar troca, omitir preserva, opção de remover), nome e cidade do
+recebedor obrigatórios com Pix ligado. Pedido Pix mostra **QR
+desenhado no aparelho** (lib `qrcode`) + **copia-e-cola com botão
+copiar** + **"Já paguei"**, com texto honesto de que a confirmação
+é manual pelo local. **Meus pedidos** mostra o selo do pagamento,
+reabre QR/copiar/"já paguei" e acompanha a confirmação (polling
+também esperando Pix). Na **fila do dono**: selo de pagamento,
+**confirmar recebimento**, opções do item visíveis no pedido e
+**marcar estorno manual** quando `refundPending` (pagou e o pedido
+foi recusado/cancelado).
+
+**Divisão da conta**: em Meus pedidos, pedido Pix divide em **N
+partes iguais** (2–20, com prévia por pessoa); cada parte tem valor,
+QR/copia-e-cola e "já paguei" próprios, e a tela **confere a soma
+das partes contra o total**. O dono confirma parte a parte na fila.
+
+**Impressão de cozinha**: botão **Imprimir cupom** em cada pedido e
+**auto-imprimir opcional** (interruptor na fila, padrão desligado,
+guardado no aparelho por local): pedido novo na fila de hoje — via
+tempo real ou polling — imprime o cupom do mais novo uma vez (vários
+de uma vez: imprime o mais novo e avisa; aba oculta espera voltar).
+Cupom **80mm** via `@media print` global (`@page` 80mm, só o cupom
+sai: local, mesa, cliente, horário, itens + adicionais + observações,
+total, pagamento e divisão).
+
+**Contrato consumido** (documentado em `core/menu.service.ts` e
+`core/menu-orders.service.ts`): item com `optionGroups`
+(`{id,name,required,minSelections,maxSelections,options:[{id,name,
+priceDelta}]}`), `stockQuantity` (null = ilimitado) e `isSoldOut`;
+grupos/opções do dono em rotas aninhadas no item —
+`POST /parking-lots/{id}/menu/items/{itemId}/option-groups`,
+`PUT|DELETE .../option-groups/{groupId}`,
+`POST .../option-groups/{groupId}/options`,
+`PUT|DELETE .../options/{optionId}` (padrão do editor; conferir com
+o backend). Settings ganham `pixMode`/`pixReceiverName`/
+`pixReceiverCity`/`hasPixKey`/`pixKeyMasked` e o PUT aceita `pixKey`
+(omitido preserva) e `clearPixKey`; o `menu-ordering` público expõe
+`pixMode`. Criar pedido manda `items[].optionIds` e `paymentChoice`
+(`pix`|`payAtPlace`). Pedido traz `paymentStatus`
+(`unpaid|awaitingConfirmation|paid|refundedManual`), `paymentMethod`,
+`pixPayload`, `pixTxId`, `refundPending`, `splitPeople`,
+`splitParts` e `items[].options`. Cliente:
+`POST /me/menu-orders/{id}/payment/claim-paid`,
+`POST /me/menu-orders/{id}/split {people}`,
+`POST /me/menu-orders/{id}/split/{partId}/claim-paid`. Dono:
+`POST /parking-lots/{id}/menu-orders/{orderId}/payment/confirm`,
+`.../payment/refund-manual` e `.../split/{partId}/confirm`. API
+antiga sem os campos novos degrada para a v1 (sem grupos, Pix
+desligado, fecha no local). Sem variável nova; proxy/ngsw já cobrem.
+
+**Testado nesta etapa**: build de produção 0 erros (só warnings de
+budget de CSS já conhecidos) e Chromium headless com stub fiel ao
+contrato **63/63** a 390px nos dois temas, sem overflow — montagem
+com obrigatório bloqueando e preço recalculando (30+8+5=43),
+carrinho com linhas separadas e total conferindo, checkout Pix
+opcional/obrigatório/desligado, QR/copiar/"já paguei" no pedido
+recém-enviado e em Meus pedidos, divisão em 3 com soma conferindo e
+claim por parte, dono confirmando recebimento, estorno manual e
+parte da divisão, imprimir cupom (conteúdo + `@media print` 80mm) e
+auto-imprimir ao chegar pedido novo, settings Pix com máscara e
+troca de chave, editor criando grupo/opção com validação e estoque
+atualizando. Screenshots conferidos (montagem, Pix, fila do dono,
+claro e escuro). Não testado: API real junto (backend em paralelo —
+em especial as rotas de grupos/opções assumidas acima), Pix de
+verdade em aplicativo de banco, impressão em papel/impressora
+térmica 80mm, SignalR real de pedido novo, Galaxy/PWA e produção.
+
+Publicação: front + backend do pacote juntos. Preservar
+`src/environments/environment.ts` com a URL real da API (no zip
+segue placeholder) e o `wrangler.jsonc` (`name: "mare"`),
+commit/push nos dois repositórios. **Roteiro de teste no ar**: dono
+Pro cadastra chave Pix e liga o modo opcional → monta um grupo
+obrigatório num item → cliente pede montando adicionais, paga o QR
+no banco, toca "já paguei" → dono confirma na fila e imprime o
+cupom → outro pedido dividido em 2, cada parte paga e confirmada.

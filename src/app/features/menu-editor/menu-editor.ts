@@ -18,6 +18,8 @@ import { ParkingLotsService } from '../../core/parking-lots.service';
 import { ToastService } from '../../core/toast.service';
 import {
   MenuCategoryResponse,
+  MenuItemOption,
+  MenuItemOptionGroup,
   MenuItemResponse,
   MenuResponse,
   ParkingLotResponse,
@@ -28,6 +30,7 @@ import {
   formatMenuPriceInput,
   parseMenuPriceInput,
 } from '../../shared/menu';
+import { formatBrl } from '../../shared/menu-orders';
 import { PlaceTypeBadge, menuPhrases, placeTypeMeta } from '../../shared/place-type';
 import { serviceDurationLabel } from '../../shared/studio-booking';
 
@@ -45,6 +48,14 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
  * toggle esgotado/destaque em um toque na lista). No estúdio de
  * beleza cada serviço tem também a duração em minutos (5–480,
  * padrão 30), que é o tempo que ele ocupa na agenda.
+ *
+ * Pacote Goomer: cada item de comida pode ter estoque (vazio =
+ * ilimitado; zerou, aparece esgotado para o visitante) e grupos de
+ * adicionais/opções (nome, obrigatório, mínimo/máximo de escolhas e
+ * opções com preço adicional), gerenciados dentro do formulário do
+ * item já salvo — item novo salva primeiro, depois monta os grupos.
+ * Depois de cada mexida em grupo/opção o cardápio é relido inteiro,
+ * então a tela sempre mostra o que o servidor guardou.
  *
  * Erro da API nunca perde o que foi digitado: o formulário fica aberto
  * com os valores. Se o item salva mas a foto falha, o formulário passa
@@ -121,7 +132,7 @@ export class MenuEditor implements OnInit, OnDestroy {
   );
   readonly soldOutCount = computed(() =>
     this.categories().reduce(
-      (sum, category) => sum + category.items.filter((item) => !item.isAvailable).length,
+      (sum, category) => sum + category.items.filter((item) => this.isSoldOut(item)).length,
       0,
     ),
   );
@@ -163,6 +174,8 @@ export class MenuEditor implements OnInit, OnDestroy {
   readonly formPrice = signal('');
   /** Duração do serviço (só estúdio): input numérico entrega number/null. */
   readonly formDuration = signal<number | string | null>(30);
+  /** Estoque do item (comida): vazio = ilimitado. number/null do input. */
+  readonly formStock = signal<number | string | null>(null);
   readonly formAvailable = signal(true);
   readonly formFeatured = signal(false);
   readonly formError = signal<string | null>(null);
@@ -174,6 +187,37 @@ export class MenuEditor implements OnInit, OnDestroy {
   readonly formPhotoPreview = signal<string | null>(null);
   /** Remover a foto atual ao salvar. */
   readonly formPhotoRemoved = signal(false);
+
+  // Grupos de adicionais/opções do item em edição
+  /** Item salvo aberto no formulário (null = item novo, sem grupos ainda). */
+  readonly editingItem = computed<MenuItemResponse | null>(() => {
+    const id = this.editingItemId();
+    if (!id) return null;
+    for (const category of this.categories()) {
+      const found = category.items.find((item) => item.id === id);
+      if (found) return found;
+    }
+    return null;
+  });
+  readonly editingGroups = computed<MenuItemOptionGroup[]>(
+    () => this.editingItem()?.optionGroups ?? [],
+  );
+  /** Formulário de grupo aberto: groupId null = grupo novo. */
+  readonly groupFormOpen = signal(false);
+  readonly groupFormId = signal<string | null>(null);
+  readonly groupFormName = signal('');
+  readonly groupFormRequired = signal(false);
+  readonly groupFormMin = signal<number | string | null>(0);
+  readonly groupFormMax = signal<number | string | null>(1);
+  readonly groupFormError = signal<string | null>(null);
+  readonly confirmDeleteGroupId = signal<string | null>(null);
+  /** Formulário de opção aberto: optionId null = opção nova no grupo. */
+  readonly optionFormGroupId = signal<string | null>(null);
+  readonly optionFormId = signal<string | null>(null);
+  readonly optionFormName = signal('');
+  readonly optionFormPrice = signal('');
+  readonly optionFormError = signal<string | null>(null);
+  readonly confirmDeleteOptionKey = signal<string | null>(null);
 
   /** Preço digitado já formatado ("R$ 12,90" / "Consultar"); null = inválido. */
   readonly formPricePreview = computed(() => {
@@ -212,6 +256,44 @@ export class MenuEditor implements OnInit, OnDestroy {
 
   isBusy(key: string): boolean {
     return this.busy().has(key);
+  }
+
+  /** Esgotado para o visitante: isSoldOut do servidor ou indisponível. */
+  isSoldOut(item: MenuItemResponse): boolean {
+    return item.isSoldOut ?? !item.isAvailable;
+  }
+
+  /** "Estoque: 5" / "Sem estoque"; null = ilimitado (não mostra nada). */
+  stockLabel(item: MenuItemResponse): string | null {
+    if (item.stockQuantity === null || item.stockQuantity === undefined) return null;
+    return item.stockQuantity <= 0 ? 'Sem estoque' : `Estoque: ${item.stockQuantity}`;
+  }
+
+  /** "2 grupos de adicionais"; null = item simples. */
+  groupsLabel(item: MenuItemResponse): string | null {
+    const count = item.optionGroups?.length ?? 0;
+    if (count === 0) return null;
+    return count === 1 ? '1 grupo de adicionais' : `${count} grupos de adicionais`;
+  }
+
+  /** "+ R$ 5,00" da opção; 0 = "sem custo extra". */
+  optionPriceLabel(option: MenuItemOption): string {
+    return option.priceDelta > 0 ? `+ ${formatBrl(option.priceDelta)}` : 'sem custo extra';
+  }
+
+  /** "Obrigatório · escolha de 1 a 2" / "Opcional · até 3". */
+  groupRuleLabel(group: MenuItemOptionGroup): string {
+    const min = group.required ? Math.max(1, group.minSelections) : group.minSelections;
+    const max = group.maxSelections;
+    const range =
+      min > 0 && max > min
+        ? `escolha de ${min} a ${max}`
+        : max === 1
+          ? 'escolha 1'
+          : min > 0
+            ? `escolha pelo menos ${min}`
+            : `escolha até ${max}`;
+    return `${group.required ? 'Obrigatório' : 'Opcional'} · ${range}`;
   }
 
   // ----- carregamento -----
@@ -386,6 +468,8 @@ export class MenuEditor implements OnInit, OnDestroy {
     this.formDescription.set('');
     this.formPrice.set('');
     this.formDuration.set(30);
+    this.formStock.set(null);
+    this.resetGroupForms();
     this.formAvailable.set(true);
     this.formFeatured.set(false);
     this.formPhotoUrl.set(null);
@@ -403,6 +487,8 @@ export class MenuEditor implements OnInit, OnDestroy {
     this.formDescription.set(item.description ?? '');
     this.formPrice.set(formatMenuPriceInput(item.price));
     this.formDuration.set(item.durationMinutes ?? 30);
+    this.formStock.set(item.stockQuantity ?? null);
+    this.resetGroupForms();
     this.formAvailable.set(item.isAvailable);
     this.formFeatured.set(item.isFeatured);
     this.formPhotoUrl.set(item.photoUrl);
@@ -418,7 +504,19 @@ export class MenuEditor implements OnInit, OnDestroy {
     this.formOpen.set(false);
     this.editingItemId.set(null);
     this.formError.set(null);
+    this.resetGroupForms();
     this.clearPendingPhoto();
+  }
+
+  private resetGroupForms(): void {
+    this.groupFormOpen.set(false);
+    this.groupFormId.set(null);
+    this.groupFormError.set(null);
+    this.confirmDeleteGroupId.set(null);
+    this.optionFormGroupId.set(null);
+    this.optionFormId.set(null);
+    this.optionFormError.set(null);
+    this.confirmDeleteOptionKey.set(null);
   }
 
   onPhotoSelected(event: Event): void {
@@ -483,11 +581,29 @@ export class MenuEditor implements OnInit, OnDestroy {
       durationMinutes = duration;
     }
 
+    // Estoque só na comida. Input numérico entrega number/null:
+    // vazio = ilimitado (null), senão inteiro >= 0.
+    let stockQuantity: number | null | undefined;
+    if (!this.isStudio()) {
+      const stockText = String(this.formStock() ?? '').trim();
+      if (stockText === '') {
+        stockQuantity = null;
+      } else {
+        const stock = Number(stockText);
+        if (!Number.isInteger(stock) || stock < 0) {
+          this.formError.set('Estoque inválido: informe um número inteiro a partir de 0 — ou deixe vazio para ilimitado.');
+          return;
+        }
+        stockQuantity = stock;
+      }
+    }
+
     const payload = {
       name,
       description: this.formDescription().trim() || null,
       price,
       ...(durationMinutes !== undefined ? { durationMinutes } : {}),
+      ...(stockQuantity !== undefined ? { stockQuantity } : {}),
       isAvailable: this.formAvailable(),
       isFeatured: this.formFeatured(),
     };
@@ -525,10 +641,19 @@ export class MenuEditor implements OnInit, OnDestroy {
       }
 
       this.formSaving.set(false);
-      this.closeForm();
-      this.toast.success(
-        editingId ? `“${saved.name}” atualizado.` : `“${saved.name}” entrou ${this.phrases().inThe}.`,
-      );
+      if (!editingId && !this.isStudio()) {
+        // Item novo de comida: fica aberto já salvo para montar os
+        // grupos de adicionais sem precisar procurar o item na lista.
+        this.openEditItem(saved);
+        this.toast.success(
+          `“${saved.name}” entrou ${this.phrases().inThe}. Se quiser, monte os adicionais aqui embaixo.`,
+        );
+      } else {
+        this.closeForm();
+        this.toast.success(
+          editingId ? `“${saved.name}” atualizado.` : `“${saved.name}” entrou ${this.phrases().inThe}.`,
+        );
+      }
     } catch (err: unknown) {
       this.formSaving.set(false);
       this.formError.set(
@@ -649,10 +774,226 @@ export class MenuEditor implements OnInit, OnDestroy {
     });
   }
 
+  // ----- grupos de adicionais/opções do item em edição -----
+
+  openNewGroup(): void {
+    this.groupFormId.set(null);
+    this.groupFormName.set('');
+    this.groupFormRequired.set(false);
+    this.groupFormMin.set(0);
+    this.groupFormMax.set(1);
+    this.groupFormError.set(null);
+    this.groupFormOpen.set(true);
+    this.optionFormGroupId.set(null);
+    this.confirmDeleteGroupId.set(null);
+  }
+
+  openEditGroup(group: MenuItemOptionGroup): void {
+    this.groupFormId.set(group.id);
+    this.groupFormName.set(group.name);
+    this.groupFormRequired.set(group.required);
+    this.groupFormMin.set(group.minSelections);
+    this.groupFormMax.set(group.maxSelections);
+    this.groupFormError.set(null);
+    this.groupFormOpen.set(true);
+    this.optionFormGroupId.set(null);
+    this.confirmDeleteGroupId.set(null);
+  }
+
+  closeGroupForm(): void {
+    this.groupFormOpen.set(false);
+    this.groupFormId.set(null);
+    this.groupFormError.set(null);
+  }
+
+  saveGroup(): void {
+    const item = this.editingItem();
+    if (!item || this.isBusy('group-form')) return;
+    const name = this.groupFormName().trim();
+    // Inputs numéricos entregam number/null: converter antes de validar.
+    const min = Number(String(this.groupFormMin() ?? '').trim());
+    const max = Number(String(this.groupFormMax() ?? '').trim());
+    const required = this.groupFormRequired();
+    if (!name) {
+      this.groupFormError.set('Dê um nome ao grupo (ex.: Tamanho, Adicionais, Ponto da carne).');
+      return;
+    }
+    if (!Number.isInteger(min) || min < 0 || !Number.isInteger(max) || max < 1) {
+      this.groupFormError.set('Mínimo e máximo precisam ser números inteiros (máximo pelo menos 1).');
+      return;
+    }
+    if (max < min) {
+      this.groupFormError.set('O máximo de escolhas não pode ser menor que o mínimo.');
+      return;
+    }
+    if (required && min < 1) {
+      this.groupFormError.set('Grupo obrigatório pede mínimo de pelo menos 1 escolha.');
+      return;
+    }
+    const request = { name, required, minSelections: min, maxSelections: max };
+    const groupId = this.groupFormId();
+    this.setBusy('group-form', true);
+    this.groupFormError.set(null);
+    const call = groupId
+      ? this.menuService.updateOptionGroup(this.lotId, item.id, groupId, request)
+      : this.menuService.createOptionGroup(this.lotId, item.id, request);
+    call.subscribe({
+      next: () => {
+        this.setBusy('group-form', false);
+        this.closeGroupForm();
+        this.toast.success(
+          groupId ? `Grupo “${name}” atualizado.` : `Grupo “${name}” criado. Agora adicione as opções dele.`,
+        );
+        this.reloadMenuKeepingForm();
+      },
+      error: (err: unknown) => {
+        this.setBusy('group-form', false);
+        this.groupFormError.set(apiErrorMessage(err, 'Não foi possível salvar o grupo.'));
+      },
+    });
+  }
+
+  askDeleteGroup(id: string): void {
+    this.confirmDeleteGroupId.set(id);
+    this.closeGroupForm();
+  }
+
+  deleteGroup(group: MenuItemOptionGroup): void {
+    const item = this.editingItem();
+    const key = `group:${group.id}`;
+    if (!item || this.isBusy(key)) return;
+    this.setBusy(key, true);
+    this.menuService.deleteOptionGroup(this.lotId, item.id, group.id).subscribe({
+      next: () => {
+        this.setBusy(key, false);
+        this.confirmDeleteGroupId.set(null);
+        this.toast.success(`Grupo “${group.name}” removido.`);
+        this.reloadMenuKeepingForm();
+      },
+      error: (err: unknown) => {
+        this.setBusy(key, false);
+        this.error.set(apiErrorMessage(err, 'Não foi possível remover o grupo.'));
+      },
+    });
+  }
+
+  openNewOption(group: MenuItemOptionGroup): void {
+    this.optionFormGroupId.set(group.id);
+    this.optionFormId.set(null);
+    this.optionFormName.set('');
+    this.optionFormPrice.set('');
+    this.optionFormError.set(null);
+    this.confirmDeleteOptionKey.set(null);
+    this.closeGroupForm();
+  }
+
+  openEditOption(group: MenuItemOptionGroup, option: MenuItemOption): void {
+    this.optionFormGroupId.set(group.id);
+    this.optionFormId.set(option.id);
+    this.optionFormName.set(option.name);
+    this.optionFormPrice.set(formatMenuPriceInput(option.priceDelta));
+    this.optionFormError.set(null);
+    this.confirmDeleteOptionKey.set(null);
+    this.closeGroupForm();
+  }
+
+  closeOptionForm(): void {
+    this.optionFormGroupId.set(null);
+    this.optionFormId.set(null);
+    this.optionFormError.set(null);
+  }
+
+  saveOption(group: MenuItemOptionGroup): void {
+    const item = this.editingItem();
+    if (!item || this.isBusy('option-form')) return;
+    const name = this.optionFormName().trim();
+    const priceDelta = parseMenuPriceInput(this.optionFormPrice());
+    if (!name) {
+      this.optionFormError.set('Dê um nome à opção (ex.: Bacon, Queijo extra, Grande).');
+      return;
+    }
+    if (priceDelta === null) {
+      this.optionFormError.set('Preço adicional inválido. Use o formato 5,00 — ou deixe vazio para sem custo extra.');
+      return;
+    }
+    const request = { name, priceDelta };
+    const optionId = this.optionFormId();
+    this.setBusy('option-form', true);
+    this.optionFormError.set(null);
+    const call = optionId
+      ? this.menuService.updateOption(this.lotId, item.id, group.id, optionId, request)
+      : this.menuService.createOption(this.lotId, item.id, group.id, request);
+    call.subscribe({
+      next: () => {
+        this.setBusy('option-form', false);
+        this.closeOptionForm();
+        this.toast.success(
+          optionId ? `Opção “${name}” atualizada.` : `Opção “${name}” entrou no grupo “${group.name}”.`,
+        );
+        this.reloadMenuKeepingForm();
+      },
+      error: (err: unknown) => {
+        this.setBusy('option-form', false);
+        this.optionFormError.set(apiErrorMessage(err, 'Não foi possível salvar a opção.'));
+      },
+    });
+  }
+
+  optionKey(groupId: string, optionId: string): string {
+    return `${groupId}:${optionId}`;
+  }
+
+  deleteOption(group: MenuItemOptionGroup, option: MenuItemOption): void {
+    const item = this.editingItem();
+    const key = `option:${option.id}`;
+    if (!item || this.isBusy(key)) return;
+    this.setBusy(key, true);
+    this.menuService.deleteOption(this.lotId, item.id, group.id, option.id).subscribe({
+      next: () => {
+        this.setBusy(key, false);
+        this.confirmDeleteOptionKey.set(null);
+        this.toast.success(`Opção “${option.name}” removida.`);
+        this.reloadMenuKeepingForm();
+      },
+      error: (err: unknown) => {
+        this.setBusy(key, false);
+        this.error.set(apiErrorMessage(err, 'Não foi possível remover a opção.'));
+      },
+    });
+  }
+
+  /** Relê o cardápio sem fechar o formulário do item (grupos/opções). */
+  private reloadMenuKeepingForm(): void {
+    this.menuService.getMenu(this.lotId).subscribe({
+      next: (menu) => this.menu.set(menu),
+      error: () => {
+        this.toast.error('Salvou, mas não consegui reler o cardápio. Recarregue a página para conferir.');
+      },
+    });
+  }
+
   // ----- estado local -----
 
   /** Insere/atualiza o item na categoria dele (move se trocou de categoria). */
-  private upsertItem(item: MenuItemResponse): void {
+  private upsertItem(incoming: MenuItemResponse): void {
+    // Resposta sem optionGroups/stockQuantity/isSoldOut (API antiga ou
+    // toggle rápido): preserva o que a tela já tinha do item.
+    let item = incoming;
+    for (const category of this.menu()?.categories ?? []) {
+      const existing = category.items.find((current) => current.id === incoming.id);
+      if (existing) {
+        item = {
+          ...incoming,
+          optionGroups: incoming.optionGroups ?? existing.optionGroups,
+          stockQuantity:
+            incoming.stockQuantity === undefined
+              ? existing.stockQuantity
+              : incoming.stockQuantity,
+          isSoldOut: incoming.isSoldOut ?? existing.isSoldOut,
+        };
+        break;
+      }
+    }
     this.menu.update((menu) => {
       if (!menu) return menu;
       return {

@@ -30,7 +30,7 @@
         } @else if (isValidated()) {
           <p>
             <strong>{{ validationLabel() }}</strong> — monte seu pedido aqui embaixo.
-            Sem pagamento pelo aplicativo: a conta fecha no local.
+            {{ paymentHint() }}
           </p>
         } @else if (mesaToken() && !isLoggedIn()) {
           <p>
@@ -51,7 +51,7 @@
             } @else {
               apontando a câmera para o QR code da sua mesa.
             }
-            Sem pagamento pelo aplicativo: a conta fecha no local.
+            {{ paymentHint() }}
           </p>
         }
         @if (validationError()) {
@@ -62,13 +62,26 @@
 
     @if (placedOrder(); as order) {
       <div class="order-placed" role="status">
-        <div>
+        <div class="order-placed-main">
           <strong>Pedido enviado!</strong>
           <app-menu-order-status [status]="order.status" />
+          <app-menu-order-payment [order]="order" />
           <p class="muted small">
-            {{ money(order.total) }}@if (order.tableName) { · {{ order.tableName }} } ·
-            a conta fecha no local, sem pagamento pelo aplicativo.
+            {{ money(order.total) }}@if (order.tableName) { · {{ order.tableName }} }
+            @if (!placedIsPix()) { · a conta fecha no local. }
           </p>
+          @if (placedIsPix()) {
+            <app-pix-payment
+              [payload]="order.pixPayload"
+              [amount]="order.total"
+              [status]="order.paymentStatus"
+              [busy]="claimingPlaced()"
+              (claimPaid)="claimPlacedPaid()" />
+            <p class="muted small">
+              Quer dividir com a mesa? Em Meus pedidos dá para dividir a conta
+              em partes, cada uma com seu Pix.
+            </p>
+          }
         </div>
         <div class="order-placed-actions">
           <a class="btn btn-primary" routerLink="/meus-pedidos">Acompanhar pedido</a>
@@ -141,7 +154,7 @@
         </h3>
         <ul class="menu-featured-grid">
           @for (item of featuredItems(); track item.id) {
-            <li class="menu-item is-featured-card" [class.is-sold-out]="!item.isAvailable">
+            <li class="menu-item is-featured-card" [class.is-sold-out]="isSoldOut(item)">
               <app-menu-item-thumb class="menu-thumb is-large" [photoUrl]="item.photoUrl" [name]="item.name" />
               <span class="menu-item-body">
                 <span class="menu-item-top">
@@ -156,7 +169,7 @@
                   @if (durationLabel(item); as duration) {
                     <span class="menu-badge is-duration">{{ duration }}</span>
                   }
-                  @if (!item.isAvailable) {
+                  @if (isSoldOut(item)) {
                     <span class="menu-badge is-sold-out">Esgotado</span>
                   }
                 </span>
@@ -173,7 +186,7 @@
         <h3>{{ category.name }}</h3>
         <ul class="menu-items">
           @for (item of category.items; track item.id) {
-            <li class="menu-item" [class.is-sold-out]="!item.isAvailable">
+            <li class="menu-item" [class.is-sold-out]="isSoldOut(item)">
               <app-menu-item-thumb class="menu-thumb" [photoUrl]="item.photoUrl" [name]="item.name" />
               <span class="menu-item-body">
                 <span class="menu-item-top">
@@ -183,7 +196,7 @@
                 @if (item.description) {
                   <span class="menu-item-desc muted">{{ item.description }}</span>
                 }
-                @if (item.isFeatured || !item.isAvailable || durationLabel(item)) {
+                @if (item.isFeatured || isSoldOut(item) || durationLabel(item)) {
                   <span class="menu-badges">
                     @if (item.isFeatured) {
                       <span class="menu-badge is-featured">Destaque</span>
@@ -191,7 +204,7 @@
                     @if (durationLabel(item); as duration) {
                       <span class="menu-badge is-duration">{{ duration }}</span>
                     }
-                    @if (!item.isAvailable) {
+                    @if (isSoldOut(item)) {
                       <span class="menu-badge is-sold-out">Esgotado</span>
                     }
                   </span>
@@ -208,22 +221,29 @@
       <div id="menu-cart-panel" class="cart-panel" aria-label="Seu pedido">
         <h3>Seu pedido</h3>
         <ul class="cart-lines">
-          @for (line of cart(); track line.itemId) {
+          @for (line of cart(); track line.lineId) {
             <li class="cart-line">
               <div class="cart-line-top">
                 <span class="cart-line-name">{{ line.name }}</span>
                 <span class="cart-line-total">{{ money(line.price * line.quantity) }}</span>
               </div>
+              @if (line.options.length > 0) {
+                <ul class="cart-line-options">
+                  @for (option of line.options; track option.optionId) {
+                    <li>+ {{ cartOptionLabel(option) }}</li>
+                  }
+                </ul>
+              }
               <div class="cart-line-controls">
                 <span class="qty-stepper" role="group" [attr.aria-label]="'Quantidade de ' + line.name">
-                  <button type="button" (click)="setQuantity(line.itemId, line.quantity - 1)"
+                  <button type="button" (click)="setQuantity(line.lineId, line.quantity - 1)"
                     [attr.aria-label]="'Tirar um ' + line.name">−</button>
                   <span aria-live="polite">{{ line.quantity }}</span>
-                  <button type="button" (click)="setQuantity(line.itemId, line.quantity + 1)"
+                  <button type="button" (click)="setQuantity(line.lineId, line.quantity + 1)"
                     [attr.aria-label]="'Adicionar mais um ' + line.name">+</button>
                 </span>
                 <span class="muted small">{{ money(line.price) }} cada</span>
-                <button type="button" class="cart-remove" (click)="setQuantity(line.itemId, 0)">Remover</button>
+                <button type="button" class="cart-remove" (click)="setQuantity(line.lineId, 0)">Remover</button>
               </div>
               <input
                 class="cart-note"
@@ -232,7 +252,7 @@
                 placeholder="Observação (ex.: sem cebola, ponto da carne…)"
                 [attr.aria-label]="'Observação para ' + line.name"
                 [ngModel]="line.note"
-                (ngModelChange)="setLineNote(line.itemId, $event)"
+                (ngModelChange)="setLineNote(line.lineId, $event)"
                 [ngModelOptions]="{ standalone: true }"
               />
             </li>
@@ -255,10 +275,43 @@
           <span>Total</span>
           <strong>{{ money(cartTotal()) }}</strong>
         </p>
-        <p class="muted small cart-honest">
-          Sem pagamento pelo aplicativo: você pede aqui e a conta fecha no local,
-          do jeito de sempre.
-        </p>
+        @if (pixMode() !== 'off') {
+          <fieldset class="payment-choice">
+            <legend>Como você quer pagar?</legend>
+            <label class="payment-option" [class.is-active]="paymentChoice() === 'pix'">
+              <input type="radio" name="paymentChoice" value="pix"
+                [ngModel]="paymentChoice()" (ngModelChange)="paymentChoice.set($event)"
+                [ngModelOptions]="{ standalone: true }" />
+              <span>
+                <strong>Pagar por Pix agora</strong>
+                <span class="muted small">
+                  Ao enviar, você recebe o QR e o copia-e-cola. Depois de pagar,
+                  toque em “Já paguei” e o local confirma o recebimento.
+                </span>
+              </span>
+            </label>
+            @if (pixMode() === 'optional') {
+              <label class="payment-option" [class.is-active]="paymentChoice() === 'payAtPlace'">
+                <input type="radio" name="paymentChoice" value="payAtPlace"
+                  [ngModel]="paymentChoice()" (ngModelChange)="paymentChoice.set($event)"
+                  [ngModelOptions]="{ standalone: true }" />
+                <span>
+                  <strong>Fechar a conta no local</strong>
+                  <span class="muted small">Você pede aqui e paga no local, do jeito de sempre.</span>
+                </span>
+              </label>
+            } @else {
+              <p class="muted small payment-required-note">
+                Neste local, pedido pelo cardápio paga só por Pix.
+              </p>
+            }
+          </fieldset>
+        } @else {
+          <p class="muted small cart-honest">
+            Sem pagamento pelo aplicativo: você pede aqui e a conta fecha no local,
+            do jeito de sempre.
+          </p>
+        }
 
         @if (!isLoggedIn()) {
           <p class="cart-step">
@@ -334,6 +387,81 @@
       </div>
     }
 
+
+    @if (builderItem(); as item) {
+      <div class="builder-backdrop" (click)="closeBuilder()">
+        <div class="builder-sheet" role="dialog" aria-modal="true"
+          [attr.aria-label]="'Montar ' + item.name" (click)="$event.stopPropagation()">
+          <div class="builder-head">
+            <div>
+              <h3>{{ item.name }}</h3>
+              <p class="muted small">{{ money(item.price) }}@if (item.description) { · {{ item.description }} }</p>
+            </div>
+            <button type="button" class="builder-close" aria-label="Fechar montagem" (click)="closeBuilder()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
+
+          <div class="builder-groups">
+            @for (group of item.optionGroups ?? []; track group.id) {
+              <fieldset class="builder-group">
+                <legend>
+                  <strong>{{ group.name }}</strong>
+                  <span class="builder-rule" [class.is-required]="group.required">
+                    {{ groupRuleLabel(group) }}
+                  </span>
+                  <span class="muted small">{{ selectedCount(group) }}/{{ groupMax(group) }}</span>
+                </legend>
+                <div class="builder-options">
+                  @for (option of group.options; track option.id) {
+                    <label class="builder-option" [class.is-selected]="isOptionSelected(group, option)">
+                      <input
+                        [type]="groupMax(group) === 1 ? 'radio' : 'checkbox'"
+                        [name]="'builder-' + group.id"
+                        [checked]="isOptionSelected(group, option)"
+                        (change)="toggleOption(group, option)" />
+                      <span class="builder-option-name">{{ option.name }}</span>
+                      <span class="builder-option-delta">{{ optionDeltaLabel(option) }}</span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
+            }
+          </div>
+
+          <label class="field builder-note">
+            <span>Observação (opcional)</span>
+            <input type="text" maxlength="200"
+              placeholder="Ex.: sem cebola, ponto da carne…"
+              [ngModel]="builderNote()" (ngModelChange)="builderNote.set($event)"
+              [ngModelOptions]="{ standalone: true }" />
+          </label>
+
+          @if (builderErrors().length > 0) {
+            <p class="builder-errors" role="alert">
+              @for (error of builderErrors(); track error) {
+                <span>{{ error }}</span>
+              }
+            </p>
+          }
+
+          <div class="builder-foot">
+            <span class="qty-stepper" role="group" aria-label="Quantidade deste item montado">
+              <button type="button" (click)="setBuilderQuantity(builderQuantity() - 1)"
+                aria-label="Tirar um">−</button>
+              <span aria-live="polite">{{ builderQuantity() }}</span>
+              <button type="button" (click)="setBuilderQuantity(builderQuantity() + 1)"
+                aria-label="Adicionar mais um">+</button>
+            </span>
+            <button type="button" class="btn btn-primary builder-add"
+              [disabled]="builderErrors().length > 0" (click)="confirmBuilder()">
+              Adicionar · {{ money(builderUnitPrice() * builderQuantity()) }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
     @if (searching() && visibleCategories().length === 0) {
       <p class="menu-empty muted">
         Tente outro nome — ou limpe a busca para ver {{ phrases().whole }}.
@@ -348,15 +476,25 @@
   @if (orderingOn()) {
     @if (item.price <= 0) {
       <span class="cart-consult">Preço a consultar no local — não entra no pedido pelo aplicativo.</span>
-    } @else if (canOrderNow() && item.isAvailable) {
-      @if (quantityOf(item.id) === 0) {
+    } @else if (canOrderNow() && !isSoldOut(item)) {
+      @if (hasOptionGroups(item)) {
+        <span class="cart-build-row">
+          <button type="button" class="btn btn-secondary cart-add" (click)="addToCart(item)"
+            [attr.aria-label]="'Montar ' + item.name + ' com adicionais'">
+            {{ totalQuantityOf(item.id) > 0 ? 'Montar outro' : 'Montar e adicionar' }}
+          </button>
+          @if (totalQuantityOf(item.id) > 0) {
+            <span class="muted small">{{ totalQuantityOf(item.id) }} no pedido</span>
+          }
+        </span>
+      } @else if (quantityOf(item.id) === 0) {
         <button type="button" class="btn btn-secondary cart-add" (click)="addToCart(item)"
           [attr.aria-label]="'Adicionar ' + item.name + ' ao pedido'">
           Adicionar
         </button>
       } @else {
         <span class="qty-stepper" role="group" [attr.aria-label]="'Quantidade de ' + item.name + ' no pedido'">
-          <button type="button" (click)="setQuantity(item.id, quantityOf(item.id) - 1)"
+          <button type="button" (click)="setPlainQuantity(item, quantityOf(item.id) - 1)"
             [attr.aria-label]="'Tirar um ' + item.name + ' do pedido'">−</button>
           <span aria-live="polite">{{ quantityOf(item.id) }} no pedido</span>
           <button type="button" (click)="addToCart(item)"

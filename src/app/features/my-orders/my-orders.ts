@@ -1,18 +1,26 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api-error';
 import { MenuOrdersService } from '../../core/menu-orders.service';
 import { RealtimeService } from '../../core/realtime.service';
 import { ToastService } from '../../core/toast.service';
+import { MenuOrderPaymentChip, PixPaymentPanel } from '../../shared/menu-payment';
 import {
   MENU_ORDER_STEPS,
   MenuOrder,
+  MenuOrderItemOption,
+  MenuOrderSplitPart,
   MenuOrderStatusChip,
   formatBrl,
+  hasSplit,
   isActiveMenuOrder,
+  isPixOrder,
   menuOrderStepIndex,
   menuOrderWhenLabel,
+  splitPartNumber,
+  splitPartPaymentLabel,
 } from '../../shared/menu-orders';
 
 type MyOrdersState = 'loading' | 'ready' | 'error';
@@ -27,12 +35,25 @@ const POLL_MS = 20_000;
  * Cancelar só antes de o local aceitar, com confirmação na tela.
  *
  * Status ao vivo: tempo real (menuOrderChanged e o aviso genérico)
- * recarrega em silêncio; polling leve cobre a queda da conexão.
- * A conta fecha no local — a tela repete isso sem prometer pagamento.
+ * recarrega em silêncio; polling leve cobre a queda da conexão
+ * (inclusive esperando confirmação de Pix depois da entrega).
+ *
+ * Pagamento (pacote Goomer): pedido Pix mostra o selo do pagamento
+ * e reabre QR/copia-e-cola + "Já paguei" aqui; a confirmação é
+ * manual pelo local. Dá para dividir a conta em N partes iguais,
+ * cada uma com seu Pix e seu "já paguei"; a soma das partes é
+ * conferida na tela contra o total.
  */
 @Component({
   selector: 'app-my-orders',
-  imports: [RouterLink, NgTemplateOutlet, MenuOrderStatusChip],
+  imports: [
+    RouterLink,
+    NgTemplateOutlet,
+    FormsModule,
+    MenuOrderStatusChip,
+    MenuOrderPaymentChip,
+    PixPaymentPanel,
+  ],
   templateUrl: './my-orders.html',
   styleUrl: './my-orders.css',
 })
@@ -50,6 +71,12 @@ export class MyOrders implements OnInit {
   readonly items = signal<MenuOrder[]>([]);
   readonly confirmCancelId = signal<string | null>(null);
   readonly cancellingIds = signal<ReadonlySet<string>>(new Set());
+  /** Operações de pagamento em andamento (claim/split por pedido/parte). */
+  readonly paymentBusy = signal<ReadonlySet<string>>(new Set());
+  /** Quantas pessoas na divisão, por pedido (input numérico: number/null). */
+  readonly splitPeopleInput = signal<ReadonlyMap<string, number | string | null>>(new Map());
+  /** Pedidos com o painel Pix aberto (reabrir QR/copia-e-cola). */
+  readonly pixOpenIds = signal<ReadonlySet<string>>(new Set());
 
   readonly active = computed<MenuOrder[]>(() =>
     this.items()
@@ -77,7 +104,7 @@ export class MyOrders implements OnInit {
       this.realtime.notificationCreated$.subscribe(reload),
     ];
     const pollTimer = setInterval(() => {
-      if (document.visibilityState === 'visible' && this.active().length > 0) {
+      if (document.visibilityState === 'visible' && this.needsPolling()) {
         this.load(true);
       }
     }, POLL_MS);
@@ -106,6 +133,182 @@ export class MyOrders implements OnInit {
 
   canCancel(order: MenuOrder): boolean {
     return order.status === 'received';
+  }
+
+  /** Polling enquanto houver pedido ativo ou Pix esperando confirmação. */
+  private needsPolling(): boolean {
+    return this.items().some(
+      (order) =>
+        isActiveMenuOrder(order) ||
+        order.paymentStatus === 'awaitingConfirmation' ||
+        order.refundPending === true ||
+        (order.splitParts ?? []).some(
+          (part) => part.paymentStatus === 'awaitingConfirmation',
+        ),
+    );
+  }
+
+  // ----- pagamento Pix -----
+
+  isPix(order: MenuOrder): boolean {
+    return isPixOrder(order);
+  }
+
+  orderHasSplit(order: MenuOrder): boolean {
+    return hasSplit(order);
+  }
+
+  /** "+ Bacon · + R$ 5,00" da opção escolhida no item do pedido. */
+  optionLabel(option: MenuOrderItemOption): string {
+    const delta = option.priceDelta > 0 ? ` · + ${formatBrl(option.priceDelta)}` : '';
+    return `${option.groupName}: ${option.optionName}${delta}`;
+  }
+
+  isPaymentBusy(key: string): boolean {
+    return this.paymentBusy().has(key);
+  }
+
+  isPixOpen(order: MenuOrder): boolean {
+    // Pedido Pix ainda não pago abre sozinho; pago fica recolhido.
+    if (order.paymentStatus === 'unpaid' || order.paymentStatus === 'awaitingConfirmation') {
+      return true;
+    }
+    return this.pixOpenIds().has(order.id);
+  }
+
+  togglePixOpen(order: MenuOrder): void {
+    this.pixOpenIds.update((ids) => {
+      const next = new Set(ids);
+      if (next.has(order.id)) next.delete(order.id);
+      else next.add(order.id);
+      return next;
+    });
+  }
+
+  claimPaid(order: MenuOrder): void {
+    const key = `claim:${order.id}`;
+    if (this.isPaymentBusy(key)) return;
+    this.setPaymentBusy(key, true);
+    this.menuOrders.claimPaidMine(order.id).subscribe({
+      next: (updated) => {
+        this.setPaymentBusy(key, false);
+        this.mergeOrder(updated);
+        this.toast.success('Aviso enviado! Agora é aguardar o local confirmar o recebimento.');
+      },
+      error: (err: unknown) => {
+        this.setPaymentBusy(key, false);
+        this.toast.error(apiErrorMessage(err, 'Não foi possível avisar o pagamento agora.'));
+        this.load(true);
+      },
+    });
+  }
+
+  // ----- divisão da conta -----
+
+  /** Pode dividir? Pix, sem divisão ainda e pedido não encerrado sem entrega. */
+  canSplit(order: MenuOrder): boolean {
+    return (
+      this.isPix(order) &&
+      !hasSplit(order) &&
+      order.paymentStatus !== 'paid' &&
+      order.status !== 'rejected' &&
+      order.status !== 'cancelled'
+    );
+  }
+
+  splitPeopleValue(order: MenuOrder): number | string | null {
+    return this.splitPeopleInput().get(order.id) ?? 2;
+  }
+
+  setSplitPeople(order: MenuOrder, value: number | string | null): void {
+    this.splitPeopleInput.update((map) => new Map(map).set(order.id, value));
+  }
+
+  /** Prévia por pessoa ("≈ R$ 25,00 por pessoa"); null = número inválido. */
+  splitPreview(order: MenuOrder): string | null {
+    const people = this.parsedSplitPeople(order);
+    if (!people) return null;
+    return `≈ ${formatBrl(Math.round((order.total / people) * 100) / 100)} por pessoa`;
+  }
+
+  private parsedSplitPeople(order: MenuOrder): number | null {
+    const people = Number(String(this.splitPeopleValue(order) ?? '').trim());
+    if (!Number.isInteger(people) || people < 2 || people > 20) return null;
+    return people;
+  }
+
+  splitOrder(order: MenuOrder): void {
+    const key = `split:${order.id}`;
+    const people = this.parsedSplitPeople(order);
+    if (!people || this.isPaymentBusy(key)) {
+      if (!people) this.toast.error('Informe entre 2 e 20 pessoas para dividir a conta.');
+      return;
+    }
+    this.setPaymentBusy(key, true);
+    this.menuOrders.splitMine(order.id, people).subscribe({
+      next: (updated) => {
+        this.setPaymentBusy(key, false);
+        this.mergeOrder(updated);
+        this.toast.success(`Conta dividida em ${people} partes, cada uma com seu Pix.`);
+      },
+      error: (err: unknown) => {
+        this.setPaymentBusy(key, false);
+        this.toast.error(apiErrorMessage(err, 'Não foi possível dividir a conta agora.'));
+        this.load(true);
+      },
+    });
+  }
+
+  claimSplitPart(order: MenuOrder, part: MenuOrderSplitPart): void {
+    const key = `claim-part:${part.id}`;
+    if (this.isPaymentBusy(key)) return;
+    this.setPaymentBusy(key, true);
+    this.menuOrders.claimSplitPartMine(order.id, part.id).subscribe({
+      next: (updated) => {
+        this.setPaymentBusy(key, false);
+        this.mergeOrder(updated);
+        this.toast.success('Aviso enviado! O local confirma o recebimento da parte.');
+      },
+      error: (err: unknown) => {
+        this.setPaymentBusy(key, false);
+        this.toast.error(apiErrorMessage(err, 'Não foi possível avisar o pagamento da parte.'));
+        this.load(true);
+      },
+    });
+  }
+
+  partNumber(order: MenuOrder, part: MenuOrderSplitPart): number {
+    return splitPartNumber(order, part);
+  }
+
+  partStatusLabel(part: MenuOrderSplitPart): string {
+    return splitPartPaymentLabel(part);
+  }
+
+  /** Soma das partes conferida contra o total (em centavos). */
+  splitSumLabel(order: MenuOrder): string {
+    const parts = order.splitParts ?? [];
+    const sumCents = parts.reduce((sum, part) => sum + Math.round(part.amount * 100), 0);
+    const totalCents = Math.round(order.total * 100);
+    const sum = formatBrl(sumCents / 100);
+    return sumCents === totalCents
+      ? `Soma das partes: ${sum} — confere com o total.`
+      : `Soma das partes: ${sum} (total do pedido: ${formatBrl(order.total)}).`;
+  }
+
+  private mergeOrder(updated: MenuOrder): void {
+    this.items.update((items) =>
+      items.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)),
+    );
+  }
+
+  private setPaymentBusy(key: string, busy: boolean): void {
+    this.paymentBusy.update((keys) => {
+      const next = new Set(keys);
+      if (busy) next.add(key);
+      else next.delete(key);
+      return next;
+    });
   }
 
   cancel(order: MenuOrder): void {

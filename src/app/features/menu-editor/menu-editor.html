@@ -181,6 +181,26 @@
               </label>
             }
 
+            @if (!isStudio()) {
+              <label class="field stock-field">
+                <span>Estoque (opcional)</span>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  placeholder="Vazio = ilimitado"
+                  [ngModel]="formStock()"
+                  (ngModelChange)="formStock.set($event)"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+                <small class="muted">
+                  Quantas unidades ainda tem. Zerou, o item aparece esgotado para o
+                  visitante. Vazio = não controla estoque.
+                </small>
+              </label>
+            }
+
             <label class="field">
               <span>Descrição</span>
               <textarea
@@ -238,6 +258,177 @@
             <p class="muted small">JPEG, PNG ou WebP, até 5 MB. Sem foto, o visitante vê um placeholder no tema.</p>
           </div>
         </div>
+
+
+        @if (!isStudio()) {
+          <section class="option-groups" aria-label="Adicionais e opções do item">
+            <div class="option-groups-head">
+              <div>
+                <h3>Adicionais e opções</h3>
+                <p class="muted small">
+                  Grupos que o cliente monta ao pedir — ex.: “Tamanho” obrigatório
+                  (Pequena/Grande) ou “Adicionais” até 3 (bacon, queijo extra…),
+                  cada opção com seu preço adicional.
+                </p>
+              </div>
+              @if (editingItemId() && !groupFormOpen()) {
+                <button type="button" class="btn btn-secondary" (click)="openNewGroup()">
+                  Novo grupo
+                </button>
+              }
+            </div>
+
+            @if (!editingItemId()) {
+              <p class="muted option-groups-hint">
+                Salve o item primeiro — aí os grupos de adicionais são montados aqui,
+                sem sair desta tela.
+              </p>
+            } @else {
+              @if (groupFormOpen()) {
+                <div class="group-form" role="group" aria-label="Formulário do grupo de adicionais">
+                  <label class="field">
+                    <span>Nome do grupo *</span>
+                    <input type="text" maxlength="80" placeholder="Ex.: Tamanho, Adicionais, Ponto da carne"
+                      [ngModel]="groupFormName()" (ngModelChange)="groupFormName.set($event)"
+                      [ngModelOptions]="{ standalone: true }" />
+                  </label>
+                  <div class="group-form-row">
+                    <label class="field">
+                      <span>Mínimo de escolhas</span>
+                      <input type="number" inputmode="numeric" min="0" step="1"
+                        [ngModel]="groupFormMin()" (ngModelChange)="groupFormMin.set($event)"
+                        [ngModelOptions]="{ standalone: true }" />
+                    </label>
+                    <label class="field">
+                      <span>Máximo de escolhas</span>
+                      <input type="number" inputmode="numeric" min="1" step="1"
+                        [ngModel]="groupFormMax()" (ngModelChange)="groupFormMax.set($event)"
+                        [ngModelOptions]="{ standalone: true }" />
+                    </label>
+                    <button type="button" class="toggle-chip" [class.is-on]="groupFormRequired()"
+                      [attr.aria-pressed]="groupFormRequired()"
+                      (click)="groupFormRequired.set(!groupFormRequired())">
+                      {{ groupFormRequired() ? 'Obrigatório' : 'Opcional' }}
+                    </button>
+                  </div>
+                  @if (groupFormError()) {
+                    <p class="field-error" role="alert">{{ groupFormError() }}</p>
+                  }
+                  <div class="group-form-actions">
+                    <button type="button" class="btn btn-ghost" (click)="closeGroupForm()">Cancelar</button>
+                    <button type="button" class="btn btn-primary" [disabled]="isBusy('group-form')" (click)="saveGroup()">
+                      @if (isBusy('group-form')) { <span class="spinner" aria-hidden="true"></span> Salvando… }
+                      @else { {{ groupFormId() ? 'Salvar grupo' : 'Criar grupo' }} }
+                    </button>
+                  </div>
+                </div>
+              }
+
+              @if (editingGroups().length === 0 && !groupFormOpen()) {
+                <p class="muted option-groups-hint">
+                  Nenhum grupo ainda: o cliente pede este item do jeito simples.
+                </p>
+              }
+
+              @for (group of editingGroups(); track group.id) {
+                <article class="option-group">
+                  <header class="option-group-head">
+                    <div>
+                      <strong>{{ group.name }}</strong>
+                      <span class="muted small">{{ groupRuleLabel(group) }}</span>
+                    </div>
+                    <div class="option-group-actions">
+                      <button type="button" class="btn btn-ghost btn-small" (click)="openNewOption(group)">
+                        Nova opção
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-small" (click)="openEditGroup(group)">
+                        Editar grupo
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-small btn-danger-text"
+                        (click)="askDeleteGroup(group.id)">Remover grupo</button>
+                    </div>
+                  </header>
+
+                  @if (confirmDeleteGroupId() === group.id) {
+                    <div class="confirm-bar" role="alert">
+                      <span>Remover o grupo “{{ group.name }}” e as opções dele?</span>
+                      <button type="button" class="btn btn-danger"
+                        [disabled]="isBusy('group:' + group.id)" (click)="deleteGroup(group)">
+                        {{ isBusy('group:' + group.id) ? 'Removendo…' : 'Sim, remover' }}
+                      </button>
+                      <button type="button" class="btn btn-ghost" (click)="confirmDeleteGroupId.set(null)">Cancelar</button>
+                    </div>
+                  }
+
+                  @if (group.options.length === 0) {
+                    <p class="muted small option-empty">
+                      Grupo sem opções ainda — adicione a primeira para o cliente poder escolher.
+                    </p>
+                  } @else {
+                    <ul class="option-list">
+                      @for (option of group.options; track option.id) {
+                        <li class="option-row">
+                          <span class="option-name">{{ option.name }}</span>
+                          <span class="option-price">{{ optionPriceLabel(option) }}</span>
+                          <span class="option-row-actions">
+                            <button type="button" class="btn btn-ghost btn-small"
+                              (click)="openEditOption(group, option)">Editar</button>
+                            <button type="button" class="btn btn-ghost btn-small btn-danger-text"
+                              (click)="confirmDeleteOptionKey.set(optionKey(group.id, option.id))">Remover</button>
+                          </span>
+                          @if (confirmDeleteOptionKey() === optionKey(group.id, option.id)) {
+                            <span class="confirm-bar option-confirm" role="alert">
+                              <span>Remover “{{ option.name }}”?</span>
+                              <button type="button" class="btn btn-danger"
+                                [disabled]="isBusy('option:' + option.id)" (click)="deleteOption(group, option)">
+                                {{ isBusy('option:' + option.id) ? 'Removendo…' : 'Sim, remover' }}
+                              </button>
+                              <button type="button" class="btn btn-ghost"
+                                (click)="confirmDeleteOptionKey.set(null)">Cancelar</button>
+                            </span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+
+                  @if (optionFormGroupId() === group.id) {
+                    <div class="option-form" role="group" aria-label="Formulário da opção">
+                      <label class="field">
+                        <span>Nome da opção *</span>
+                        <input type="text" maxlength="80" placeholder="Ex.: Bacon, Queijo extra, Grande"
+                          [ngModel]="optionFormName()" (ngModelChange)="optionFormName.set($event)"
+                          [ngModelOptions]="{ standalone: true }" />
+                      </label>
+                      <label class="field price-field">
+                        <span>Preço adicional</span>
+                        <span class="price-input">
+                          <span class="price-prefix" aria-hidden="true">R$</span>
+                          <input type="text" inputmode="decimal" placeholder="0,00"
+                            aria-label="Preço adicional em reais, com vírgula"
+                            [ngModel]="optionFormPrice()" (ngModelChange)="optionFormPrice.set($event)"
+                            [ngModelOptions]="{ standalone: true }" />
+                        </span>
+                        <small class="muted">Vazio ou 0 = sem custo extra.</small>
+                      </label>
+                      @if (optionFormError()) {
+                        <p class="field-error" role="alert">{{ optionFormError() }}</p>
+                      }
+                      <div class="group-form-actions">
+                        <button type="button" class="btn btn-ghost" (click)="closeOptionForm()">Cancelar</button>
+                        <button type="button" class="btn btn-primary" [disabled]="isBusy('option-form')"
+                          (click)="saveOption(group)">
+                          @if (isBusy('option-form')) { <span class="spinner" aria-hidden="true"></span> Salvando… }
+                          @else { {{ optionFormId() ? 'Salvar opção' : 'Adicionar opção' }} }
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </article>
+              }
+            }
+          </section>
+        }
 
         <div class="item-form-actions">
           <button type="button" class="btn btn-ghost" [disabled]="formSaving()" (click)="closeForm()">Cancelar</button>
@@ -373,7 +564,7 @@
             } @else {
               <ul class="item-list">
                 @for (item of category.items; track item.id; let ii = $index) {
-                  <li class="item-row" [class.is-sold-out]="!item.isAvailable">
+                  <li class="item-row" [class.is-sold-out]="isSoldOut(item)">
                     <app-menu-item-thumb class="item-thumb" [photoUrl]="item.photoUrl" [name]="item.name" />
                     <div class="item-body">
                       <p class="item-top">
@@ -387,6 +578,16 @@
                       </p>
                       @if (item.description) {
                         <p class="item-desc muted">{{ item.description }}</p>
+                      }
+                      @if (stockLabel(item) || groupsLabel(item)) {
+                        <p class="item-meta">
+                          @if (stockLabel(item); as stock) {
+                            <span class="item-meta-chip" [class.is-out]="stock === 'Sem estoque'">{{ stock }}</span>
+                          }
+                          @if (groupsLabel(item); as groups) {
+                            <span class="item-meta-chip">{{ groups }}</span>
+                          }
+                        </p>
                       }
                       <div class="item-actions">
                         <button

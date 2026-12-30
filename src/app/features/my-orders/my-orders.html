@@ -3,8 +3,9 @@
     <p class="eyebrow">Comanda digital</p>
     <h1>Meus pedidos</h1>
     <p class="muted">
-      Pedidos que você fez pelo cardápio, com o status ao vivo.
-      A conta fecha no local, sem pagamento pelo aplicativo.
+      Pedidos que você fez pelo cardápio, com o status ao vivo. Onde o local
+      aceita Pix, o pagamento e a divisão da conta ficam aqui também —
+      a confirmação do recebimento é feita pelo local.
     </p>
   </div>
 
@@ -64,7 +65,10 @@
           {{ whenLabel(order) }}@if (order.tableName) { · {{ order.tableName }} }
         </p>
       </div>
-      <app-menu-order-status [status]="order.status" />
+      <span class="order-chips">
+        <app-menu-order-status [status]="order.status" />
+        <app-menu-order-payment [order]="order" />
+      </span>
     </div>
 
     @if (stepIndex(order) >= 0) {
@@ -83,6 +87,13 @@
         <li>
           <span><strong>{{ item.quantity }}×</strong> {{ item.name }}</span>
           <span class="order-item-total">{{ money(item.lineTotal) }}</span>
+          @if (item.options && item.options.length > 0) {
+            <span class="order-item-options">
+              @for (option of item.options; track $index) {
+                <span>+ {{ optionLabel(option) }}</span>
+              }
+            </span>
+          }
           @if (item.note) {
             <span class="order-item-note">“{{ item.note }}”</span>
           }
@@ -98,9 +109,85 @@
     }
 
     <p class="order-total-row">
-      <span>Total (fecha no local)</span>
+      <span>{{ isPix(order) ? 'Total' : 'Total (fecha no local)' }}</span>
       <strong>{{ money(order.total) }}</strong>
     </p>
+
+    @if (order.refundPending) {
+      <p class="order-refund" role="status">
+        Este pedido foi pago por Pix e não seguiu: o local foi avisado para
+        fazer o estorno manualmente. Se demorar, fale com a equipe do local.
+      </p>
+    }
+
+    @if (isPix(order) && !orderHasSplit(order)) {
+      @if (isPixOpen(order)) {
+        <app-pix-payment
+          [payload]="order.pixPayload"
+          [amount]="order.total"
+          [status]="order.paymentStatus"
+          [busy]="isPaymentBusy('claim:' + order.id)"
+          (claimPaid)="claimPaid(order)" />
+      } @else {
+        <div class="order-actions">
+          <button type="button" class="btn btn-ghost" (click)="togglePixOpen(order)">
+            Ver Pix do pedido
+          </button>
+        </div>
+      }
+    }
+
+    @if (canSplit(order)) {
+      <div class="split-box">
+        <strong>Dividir a conta</strong>
+        <p class="muted small">
+          Divide o total em partes iguais, cada uma com seu QR Pix — cada
+          pessoa paga a sua e toca em “Já paguei” na parte dela.
+        </p>
+        <div class="split-row">
+          <label class="field split-field">
+            <span>Quantas pessoas?</span>
+            <input type="number" inputmode="numeric" min="2" max="20" step="1"
+              [ngModel]="splitPeopleValue(order)"
+              (ngModelChange)="setSplitPeople(order, $event)"
+              [ngModelOptions]="{ standalone: true }" />
+          </label>
+          <button type="button" class="btn btn-secondary" (click)="splitOrder(order)"
+            [disabled]="isPaymentBusy('split:' + order.id) || !splitPreview(order)">
+            {{ isPaymentBusy('split:' + order.id) ? 'Dividindo…' : 'Dividir conta' }}
+          </button>
+          @if (splitPreview(order); as preview) {
+            <span class="muted small">{{ preview }}</span>
+          }
+        </div>
+      </div>
+    }
+
+    @if (orderHasSplit(order)) {
+      <div class="split-box">
+        <strong>Conta dividida em {{ (order.splitParts?.length ?? 0) }} partes</strong>
+        <p class="muted small">{{ splitSumLabel(order) }}</p>
+        <ul class="split-parts">
+          @for (part of order.splitParts; track part.id) {
+            <li class="split-part">
+              <div class="split-part-top">
+                <span>Parte {{ partNumber(order, part) }} de {{ (order.splitParts?.length ?? 0) }}</span>
+                <strong>{{ money(part.amount) }}</strong>
+                <span class="muted small">{{ partStatusLabel(part) }}</span>
+              </div>
+              @if (part.paymentStatus !== 'paid' && part.paymentStatus !== 'refundedManual') {
+                <app-pix-payment
+                  [payload]="part.pixPayload"
+                  [amount]="part.amount"
+                  [status]="part.paymentStatus"
+                  [busy]="isPaymentBusy('claim-part:' + part.id)"
+                  (claimPaid)="claimSplitPart(order, part)" />
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
 
     @if (canCancel(order)) {
       @if (confirmCancelId() === order.id) {

@@ -21,17 +21,28 @@ import { ParkingLotsService } from '../../core/parking-lots.service';
 import { RealtimeService } from '../../core/realtime.service';
 import { ToastService } from '../../core/toast.service';
 import { ParkingLotResponse } from '../../shared/models';
+import { MenuOrderPaymentChip } from '../../shared/menu-payment';
 import {
   MenuOrder,
+  MenuOrderItemOption,
   MenuOrderSettings,
+  MenuOrderSplitPart,
   MenuOrderStatusChip,
   MenuOrderTable,
   MenuOrderValidationMode,
+  PIX_MODE_OPTIONS,
+  PixMode,
   VALIDATION_MODE_OPTIONS,
   formatBrl,
+  hasSplit,
   isMenuOrderingType,
+  isPixOrder,
   localDateKey,
+  menuOrderPaymentLabel,
+  menuOrderStatusLabel,
   menuOrderWhenLabel,
+  splitPartNumber,
+  splitPartPaymentLabel,
   validUntilLabel,
 } from '../../shared/menu-orders';
 import { PlanLock } from '../../shared/plan-lock';
@@ -59,13 +70,31 @@ const POLL_MS = 15_000;
  * - Mesas: CRUD + QR por mesa gerado no aparelho (lib `qrcode`, sem
  *   serviço externo), baixar/imprimir/copiar link e regenerar token
  *   (o QR impresso antigo para de valer).
+ * - Pagamento Pix (pacote Goomer): modo desligado/opcional/só Pix,
+ *   chave (mascarada na leitura, trocar/limpar), nome e cidade do
+ *   recebedor. Na fila, selo de pagamento, confirmar recebimento,
+ *   confirmar parte da divisão e marcar estorno manual quando o
+ *   pedido pago foi recusado/cancelado (refundPending).
+ * - Impressão de cozinha: cupom 80mm (@media print global) por
+ *   pedido e auto-imprimir opcional (desligado por padrão, guardado
+ *   no aparelho): quando um pedido novo aparece na fila de hoje
+ *   (tempo real ou polling), imprime o mais novo uma vez. Se a aba
+ *   estiver oculta, espera ela voltar para não perder o cupom.
  *
  * Travado pelo plano, a configuração não salva, mas a fila continua
  * visível e acionável — pedido que já chegou não fica sem resposta.
  */
 @Component({
   selector: 'app-menu-order-manager',
-  imports: [FormsModule, RouterLink, PlaceTypeBadge, PlanLock, MenuOrderStatusChip, NgTemplateOutlet],
+  imports: [
+    FormsModule,
+    RouterLink,
+    PlaceTypeBadge,
+    PlanLock,
+    MenuOrderStatusChip,
+    MenuOrderPaymentChip,
+    NgTemplateOutlet,
+  ],
   templateUrl: './menu-order-manager.html',
   styleUrl: './menu-order-manager.css',
 })
@@ -93,6 +122,12 @@ export class MenuOrderManager implements OnInit, OnDestroy {
   /** Input numérico: ngModel entrega number/null — nunca .trim() direto. */
   readonly formCodeValidHours = signal<number | string | null>(12);
   readonly settingsSaving = signal(false);
+  // Pix do local (chave digitada só vai no salvar; leitura vem mascarada)
+  readonly formPixMode = signal<PixMode>('off');
+  readonly formPixKey = signal('');
+  readonly formPixReceiverName = signal('');
+  readonly formPixReceiverCity = signal('');
+  readonly formClearPixKey = signal(false);
 
   // Código do local (valor só aparece ao gerar)
   readonly revealedCode = signal<{ code: string; codeExpiresAtUtc: string } | null>(null);
@@ -119,8 +154,16 @@ export class MenuOrderManager implements OnInit, OnDestroy {
   readonly dialog = signal<{ id: string; kind: DialogKind } | null>(null);
   readonly dialogReason = signal('');
   readonly dialogError = signal<string | null>(null);
+  /** Pedido no cupom de impressão (só aparece no @media print). */
+  readonly printTicket = signal<MenuOrder | null>(null);
+  /** Auto-imprimir pedido novo (padrão desligado, por aparelho/local). */
+  readonly autoPrint = signal(false);
+  /** Ids já vistos na fila de hoje (auto-imprimir só dispara p/ novo). */
+  private knownOrderIds = new Set<string>();
+  private queueSeeded = false;
 
   protected readonly modeOptions = VALIDATION_MODE_OPTIONS;
+  protected readonly pixModeOptions = PIX_MODE_OPTIONS;
 
   readonly typeLabel = computed(() => placeTypeMeta(this.lot()?.type).label);
   readonly isFoodType = computed(() => isMenuOrderingType(this.lot()?.type));
@@ -143,7 +186,12 @@ export class MenuOrderManager implements OnInit, OnDestroy {
     return (
       this.formEnabled() !== settings.enabled ||
       this.formMode() !== settings.validationMode ||
-      Number(this.formCodeValidHours()) !== Number(settings.codeValidHours ?? 12)
+      Number(this.formCodeValidHours()) !== Number(settings.codeValidHours ?? 12) ||
+      this.formPixMode() !== (settings.pixMode ?? 'off') ||
+      this.formPixKey().trim() !== '' ||
+      this.formClearPixKey() ||
+      this.formPixReceiverName().trim() !== (settings.pixReceiverName ?? '') ||
+      this.formPixReceiverCity().trim() !== (settings.pixReceiverCity ?? '')
     );
   });
   readonly isToday = computed(() => this.dateFilter() === localDateKey());
@@ -180,6 +228,11 @@ export class MenuOrderManager implements OnInit, OnDestroy {
       return;
     }
     this.lotId = id;
+    try {
+      this.autoPrint.set(localStorage.getItem(`mare.autoPrint.${id}`) === '1');
+    } catch {
+      this.autoPrint.set(false);
+    }
     this.load();
     const reload = () => this.scheduleSilentReload();
     this.subscriptions.push(
@@ -250,6 +303,11 @@ export class MenuOrderManager implements OnInit, OnDestroy {
     this.formEnabled.set(settings.enabled);
     this.formMode.set(settings.validationMode);
     this.formCodeValidHours.set(settings.codeValidHours ?? 12);
+    this.formPixMode.set(settings.pixMode ?? 'off');
+    this.formPixKey.set('');
+    this.formPixReceiverName.set(settings.pixReceiverName ?? '');
+    this.formPixReceiverCity.set(settings.pixReceiverCity ?? '');
+    this.formClearPixKey.set(false);
   }
 
   private loadTables(): void {
@@ -271,12 +329,12 @@ export class MenuOrderManager implements OnInit, OnDestroy {
       next: (orders) => {
         this.ordersLoading.set(false);
         this.ordersError.set(null);
-        this.orders.set(
-          [...orders].sort(
-            (a, b) =>
-              new Date(a.createdAtUtc).getTime() - new Date(b.createdAtUtc).getTime(),
-          ),
+        const sorted = [...orders].sort(
+          (a, b) =>
+            new Date(a.createdAtUtc).getTime() - new Date(b.createdAtUtc).getTime(),
         );
+        this.orders.set(sorted);
+        this.maybeAutoPrint(sorted);
       },
       error: (err: unknown) => {
         this.ordersLoading.set(false);
@@ -291,11 +349,13 @@ export class MenuOrderManager implements OnInit, OnDestroy {
 
   onDateChange(date: string): void {
     this.dateFilter.set(date || localDateKey());
+    this.queueSeeded = false;
     this.loadOrders(false);
   }
 
   backToToday(): void {
     this.dateFilter.set(localDateKey());
+    this.queueSeeded = false;
     this.loadOrders(false);
   }
 
@@ -311,6 +371,26 @@ export class MenuOrderManager implements OnInit, OnDestroy {
   saveSettings(): void {
     if (this.settingsSaving() || this.orderingLocked()) return;
     const hours = Math.floor(Number(this.formCodeValidHours()));
+    const pixMode = this.formPixMode();
+    const pixKey = this.formPixKey().trim();
+    const receiverName = this.formPixReceiverName().trim();
+    const receiverCity = this.formPixReceiverCity().trim();
+    if (pixMode !== 'off') {
+      const hasKey =
+        pixKey !== '' || (this.settings()?.hasPixKey === true && !this.formClearPixKey());
+      if (!hasKey) {
+        this.settingsError.set(
+          'Para aceitar Pix, cadastre a chave Pix do local (e-mail, telefone, CPF/CNPJ ou chave aleatória).',
+        );
+        return;
+      }
+      if (!receiverName || !receiverCity) {
+        this.settingsError.set(
+          'Informe o nome e a cidade de quem recebe o Pix — eles vão no QR que o cliente paga.',
+        );
+        return;
+      }
+    }
     this.settingsSaving.set(true);
     this.settingsError.set(null);
     this.menuOrders
@@ -318,6 +398,12 @@ export class MenuOrderManager implements OnInit, OnDestroy {
         enabled: this.formEnabled(),
         validationMode: this.formMode(),
         ...(Number.isFinite(hours) && hours > 0 ? { codeValidHours: hours } : {}),
+        pixMode,
+        pixReceiverName: receiverName || null,
+        pixReceiverCity: receiverCity || null,
+        // Chave omitida preserva a cadastrada; só manda quando digitada.
+        ...(pixKey ? { pixKey } : {}),
+        ...(this.formClearPixKey() ? { clearPixKey: true } : {}),
       })
       .subscribe({
         next: (settings) => {
@@ -564,7 +650,7 @@ p{color:#3b4852}</style></head><body>
 
   runAction(order: MenuOrder, action: OwnerMenuOrderAction, reason?: string): void {
     if (this.isBusy(order.id)) return;
-    this.busyIds.update((ids) => new Set(ids).add(order.id));
+    this.setOrderBusy(order.id, true);
     this.menuOrders.ownerAction(this.lotId, order.id, action, reason).subscribe({
       next: (updated) => {
         this.busyIds.update((ids) => {
@@ -615,6 +701,195 @@ p{color:#3b4852}</style></head><body>
       return;
     }
     this.runAction(order, dialog.kind, reason || undefined);
+  }
+
+  // ----- pagamento na fila -----
+
+  isPix(order: MenuOrder): boolean {
+    return isPixOrder(order);
+  }
+
+  orderHasSplit(order: MenuOrder): boolean {
+    return hasSplit(order);
+  }
+
+  /** "+ Bacon · + R$ 5,00" da opção escolhida no item do pedido. */
+  optionLabel(option: MenuOrderItemOption): string {
+    const delta = option.priceDelta > 0 ? ` · + ${formatBrl(option.priceDelta)}` : '';
+    return `${option.groupName}: ${option.optionName}${delta}`;
+  }
+
+  /** Confirmar recebimento: Pix aguardando (avisado ou não pelo cliente). */
+  canConfirmPayment(order: MenuOrder): boolean {
+    return (
+      this.isPix(order) &&
+      !hasSplit(order) &&
+      (order.paymentStatus === 'awaitingConfirmation' || order.paymentStatus === 'unpaid') &&
+      order.status !== 'rejected' &&
+      order.status !== 'cancelled'
+    );
+  }
+
+  confirmPayment(order: MenuOrder): void {
+    if (this.isBusy(order.id)) return;
+    this.setOrderBusy(order.id, true);
+    this.menuOrders.confirmPayment(this.lotId, order.id).subscribe({
+      next: (updated) => {
+        this.setOrderBusy(order.id, false);
+        this.mergeOrder(updated);
+        this.toast.success('Recebimento do Pix confirmado. O cliente já vê como pago.');
+      },
+      error: (err: unknown) => {
+        this.setOrderBusy(order.id, false);
+        this.toast.error(apiErrorMessage(err, 'Não foi possível confirmar o recebimento agora.'));
+        this.loadOrders(true);
+      },
+    });
+  }
+
+  refundManual(order: MenuOrder): void {
+    if (this.isBusy(order.id)) return;
+    this.setOrderBusy(order.id, true);
+    this.menuOrders.refundManual(this.lotId, order.id).subscribe({
+      next: (updated) => {
+        this.setOrderBusy(order.id, false);
+        this.mergeOrder(updated);
+        this.toast.success('Estorno manual registrado.');
+      },
+      error: (err: unknown) => {
+        this.setOrderBusy(order.id, false);
+        this.toast.error(apiErrorMessage(err, 'Não foi possível registrar o estorno agora.'));
+        this.loadOrders(true);
+      },
+    });
+  }
+
+  canConfirmSplitPart(part: MenuOrderSplitPart): boolean {
+    return part.paymentStatus === 'awaitingConfirmation' || part.paymentStatus === 'unpaid';
+  }
+
+  confirmSplitPart(order: MenuOrder, part: MenuOrderSplitPart): void {
+    const key = `part:${part.id}`;
+    if (this.busyIds().has(key)) return;
+    this.setOrderBusy(key, true);
+    this.menuOrders.confirmSplitPart(this.lotId, order.id, part.id).subscribe({
+      next: (updated) => {
+        this.setOrderBusy(key, false);
+        this.mergeOrder(updated);
+        this.toast.success(
+          `Parte ${this.partNumber(order, part)} confirmada como paga.`,
+        );
+      },
+      error: (err: unknown) => {
+        this.setOrderBusy(key, false);
+        this.toast.error(apiErrorMessage(err, 'Não foi possível confirmar a parte agora.'));
+        this.loadOrders(true);
+      },
+    });
+  }
+
+  partNumber(order: MenuOrder, part: MenuOrderSplitPart): number {
+    return splitPartNumber(order, part);
+  }
+
+  partStatusLabel(part: MenuOrderSplitPart): string {
+    return splitPartPaymentLabel(part);
+  }
+
+  isPartBusy(part: MenuOrderSplitPart): boolean {
+    return this.busyIds().has(`part:${part.id}`);
+  }
+
+  private mergeOrder(updated: MenuOrder): void {
+    this.orders.update((orders) =>
+      orders.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)),
+    );
+  }
+
+  private setOrderBusy(key: string, busy: boolean): void {
+    this.busyIds.update((ids) => {
+      const next = new Set(ids);
+      if (busy) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }
+
+  // ----- impressão de cozinha (cupom 80mm) -----
+
+  setAutoPrint(enabled: boolean): void {
+    this.autoPrint.set(enabled);
+    try {
+      localStorage.setItem(`mare.autoPrint.${this.lotId}`, enabled ? '1' : '0');
+    } catch {
+      // Sem localStorage: vale só nesta sessão.
+    }
+    this.toast.info(
+      enabled
+        ? 'Auto-imprimir ligado: pedido novo na fila de hoje imprime o cupom sozinho.'
+        : 'Auto-imprimir desligado.',
+    );
+  }
+
+  /** Imprime o cupom do pedido (só ele aparece no @media print). */
+  printOrder(order: MenuOrder): void {
+    this.printTicket.set(order);
+    // Espera o cupom entrar no DOM antes de abrir a impressão.
+    requestAnimationFrame(() => {
+      setTimeout(() => window.print(), 30);
+    });
+  }
+
+  /**
+   * Auto-imprimir: a primeira carga só registra o que já estava na
+   * fila; depois, pedido novo de hoje imprime o mais novo uma vez
+   * (vários de uma vez: imprime o mais novo e avisa quantos vieram).
+   * Aba oculta não imprime nem marca como visto — imprime quando a
+   * fila recarregar com a aba visível.
+   */
+  private maybeAutoPrint(orders: MenuOrder[]): void {
+    if (!this.isToday()) return;
+    if (!this.queueSeeded) {
+      this.knownOrderIds = new Set(orders.map((order) => order.id));
+      this.queueSeeded = true;
+      return;
+    }
+    const fresh = orders.filter((order) => !this.knownOrderIds.has(order.id));
+    if (fresh.length === 0) return;
+    if (!this.autoPrint()) {
+      for (const order of fresh) this.knownOrderIds.add(order.id);
+      return;
+    }
+    if (document.visibilityState !== 'visible') return;
+    for (const order of fresh) this.knownOrderIds.add(order.id);
+    const newest = fresh[fresh.length - 1];
+    if (fresh.length > 1) {
+      this.toast.info(
+        `${fresh.length} pedidos novos chegaram — imprimindo o mais novo. Confira os outros na fila.`,
+      );
+    }
+    this.printOrder(newest);
+  }
+
+  /** Horário cheio do cupom ("30/12/2026 às 19:42"). */
+  ticketWhen(order: MenuOrder): string {
+    const date = new Date(order.createdAtUtc);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  ticketStatusLabel(order: MenuOrder): string {
+    return menuOrderStatusLabel(order.status);
+  }
+
+  ticketPaymentLabel(order: MenuOrder): string {
+    return menuOrderPaymentLabel(order);
   }
 
   private actionSuccessMessage(action: OwnerMenuOrderAction): string {

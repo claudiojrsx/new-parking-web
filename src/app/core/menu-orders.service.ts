@@ -13,6 +13,7 @@ import {
   MenuOrderValidation,
   MenuOrderValidationMode,
   MenuOrderingInfo,
+  PixMode,
 } from '../shared/menu-orders';
 
 /** Ações do dono sobre um pedido (trecho final da rota). */
@@ -23,8 +24,12 @@ export type OwnerMenuOrderAction = 'accept' | 'ready' | 'deliver' | 'reject' | '
  *
  * Dono (autenticado; ligar/configurar é recurso do plano Pro):
  * - GET|PUT /parking-lots/{id}/menu-orders/settings
- *   { enabled, validationMode: 'code'|'tableQr'|'both', codeValidHours? }
- *   → settings + hasCode + codeExpiresAtUtc (o código em si nunca volta).
+ *   { enabled, validationMode: 'code'|'tableQr'|'both', codeValidHours?,
+ *     pixMode: 'off'|'optional'|'required', pixReceiverName?,
+ *     pixReceiverCity?, pixKey? (omitido preserva a cadastrada),
+ *     clearPixKey? }
+ *   → settings + hasCode + codeExpiresAtUtc + hasPixKey + pixKeyMasked
+ *   (código e chave em si nunca voltam na leitura).
  * - POST .../settings/code/regenerate → { code, codeExpiresAtUtc }
  *   (mostrar uma vez; o código anterior para de valer).
  * - Mesas: GET|POST|PUT|DELETE /parking-lots/{id}/menu-order-tables
@@ -34,18 +39,30 @@ export type OwnerMenuOrderAction = 'accept' | 'ready' | 'deliver' | 'reject' | '
  * - GET /parking-lots/{id}/menu-orders?status=&date=YYYY-MM-DD
  * - POST .../menu-orders/{orderId}/accept|ready|deliver|reject{reason}
  *   |cancel{reason?} → pedido atualizado.
+ * - Pagamento do dono: POST .../menu-orders/{orderId}/payment/confirm
+ *   (confirma o recebimento do Pix), .../payment/refund-manual
+ *   (registra que estornou na mão) e
+ *   .../menu-orders/{orderId}/split/{partId}/confirm (confirma uma
+ *   parte da divisão) → pedido atualizado.
  *
  * Cliente (logado — o interceptor anexa o JWT nas rotas públicas de
  * escrita da comanda; ver core/auth.interceptor.ts):
  * - GET /public/parking-lots/{id}/menu-ordering
- *   → { enabled, validationMode, unavailableReason?, tablesEnabled }
+ *   → { enabled, validationMode, unavailableReason?, tablesEnabled,
+ *       pixMode }
  *   (leitura pública: quem não entrou ainda vê que dá para pedir).
  * - POST .../menu-ordering/validate { code? | tableToken? }
  *   → { validUntilUtc, tableName? }.
  * - POST /public/parking-lots/{id}/menu-orders
- *   { items: [{ menuItemId, quantity, note? }], note? } → pedido.
+ *   { items: [{ menuItemId, quantity, note?, optionIds? }], note?,
+ *     paymentChoice: 'pix'|'payAtPlace' } → pedido (com pixPayload
+ *   quando Pix).
  * - GET /me/menu-orders; POST /me/menu-orders/{id}/cancel
  *   (cancelar só antes do aceite).
+ * - Pagamento do cliente: POST /me/menu-orders/{id}/payment/claim-paid
+ *   ("já paguei" — o local confirma), POST /me/menu-orders/{id}/split
+ *   { people } (divide em partes iguais, cada uma com seu Pix) e
+ *   POST /me/menu-orders/{id}/split/{partId}/claim-paid.
  *
  * As listas aceitam tanto array puro quanto { items } na resposta —
  * normalizado aqui para as telas não precisarem saber.
@@ -97,6 +114,29 @@ export class MenuOrdersService {
     return this.http.post<MenuOrder>(`${this.meBaseUrl}/menu-orders/${orderId}/cancel`, {});
   }
 
+  /** "Já paguei" do Pix do pedido inteiro; o local confirma o recebimento. */
+  claimPaidMine(orderId: string): Observable<MenuOrder> {
+    return this.http.post<MenuOrder>(
+      `${this.meBaseUrl}/menu-orders/${orderId}/payment/claim-paid`,
+      {},
+    );
+  }
+
+  /** Divide a conta em N partes iguais, cada uma com seu Pix. */
+  splitMine(orderId: string, people: number): Observable<MenuOrder> {
+    return this.http.post<MenuOrder>(`${this.meBaseUrl}/menu-orders/${orderId}/split`, {
+      people,
+    });
+  }
+
+  /** "Já paguei" de uma parte da divisão. */
+  claimSplitPartMine(orderId: string, partId: string): Observable<MenuOrder> {
+    return this.http.post<MenuOrder>(
+      `${this.meBaseUrl}/menu-orders/${orderId}/split/${partId}/claim-paid`,
+      {},
+    );
+  }
+
   // ----- dono: configuração -----
 
   getSettings(placeId: string): Observable<MenuOrderSettings> {
@@ -111,6 +151,13 @@ export class MenuOrdersService {
       enabled: boolean;
       validationMode: MenuOrderValidationMode;
       codeValidHours?: number;
+      pixMode: PixMode;
+      pixReceiverName?: string | null;
+      pixReceiverCity?: string | null;
+      /** Omitido preserva a chave cadastrada; só manda quando digitada. */
+      pixKey?: string;
+      /** true remove a chave cadastrada. */
+      clearPixKey?: boolean;
     },
   ): Observable<MenuOrderSettings> {
     return this.http.put<MenuOrderSettings>(
@@ -203,6 +250,30 @@ export class MenuOrdersService {
     return this.http.post<MenuOrder>(
       `${this.ownerBaseUrl}/${placeId}/menu-orders/${orderId}/${action}`,
       body,
+    );
+  }
+
+  /** Dono confirma que o Pix do pedido caiu na conta. */
+  confirmPayment(placeId: string, orderId: string): Observable<MenuOrder> {
+    return this.http.post<MenuOrder>(
+      `${this.ownerBaseUrl}/${placeId}/menu-orders/${orderId}/payment/confirm`,
+      {},
+    );
+  }
+
+  /** Dono registra que estornou o Pix na mão (refundPending). */
+  refundManual(placeId: string, orderId: string): Observable<MenuOrder> {
+    return this.http.post<MenuOrder>(
+      `${this.ownerBaseUrl}/${placeId}/menu-orders/${orderId}/payment/refund-manual`,
+      {},
+    );
+  }
+
+  /** Dono confirma o recebimento de uma parte da divisão. */
+  confirmSplitPart(placeId: string, orderId: string, partId: string): Observable<MenuOrder> {
+    return this.http.post<MenuOrder>(
+      `${this.ownerBaseUrl}/${placeId}/menu-orders/${orderId}/split/${partId}/confirm`,
+      {},
     );
   }
 }

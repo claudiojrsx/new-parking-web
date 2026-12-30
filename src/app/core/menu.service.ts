@@ -5,9 +5,13 @@ import { environment } from '../../environments/environment';
 import {
   CreateMenuItemRequest,
   MenuCategoryResponse,
+  MenuItemOption,
+  MenuItemOptionGroup,
   MenuItemResponse,
   MenuResponse,
   UpdateMenuItemRequest,
+  UpsertMenuOptionGroupRequest,
+  UpsertMenuOptionRequest,
 } from '../shared/models';
 
 /**
@@ -15,6 +19,17 @@ import {
  *
  * Dono (autenticado, o interceptor anexa o token):
  * /parking-lots/{id}/menu/... — categorias, itens, ordem, toggles e foto.
+ * Grupos de adicionais/opções de um item (pacote Goomer, rotas
+ * aninhadas no item, no mesmo padrão do resto do editor):
+ * - POST   /parking-lots/{id}/menu/items/{itemId}/option-groups
+ *          { name, required, minSelections, maxSelections }
+ * - PUT|DELETE .../option-groups/{groupId}
+ * - POST   .../option-groups/{groupId}/options { name, priceDelta }
+ * - PUT|DELETE .../option-groups/{groupId}/options/{optionId}
+ * O item (público e do dono) traz optionGroups, stockQuantity
+ * (null = ilimitado) e isSoldOut. Depois de mexer em grupo/opção o
+ * editor relê o cardápio inteiro, então o formato exato da resposta
+ * dessas rotas não trava a tela.
  * Público (sem login, sem token):
  * GET /public/parking-lots/{id}/menu — 404 se o local está inativo ou
  * não tem cardápio acessível.
@@ -148,6 +163,77 @@ export class MenuService {
   removeItemPhoto(parkingLotId: string, itemId: string): Observable<MenuItemResponse> {
     return this.http.delete<MenuItemResponse>(
       `${this.ownerBaseUrl}/${parkingLotId}/menu/items/${itemId}/photo`,
+    );
+  }
+
+  // ----- dono: grupos de adicionais/opções do item -----
+
+  createOptionGroup(
+    parkingLotId: string,
+    itemId: string,
+    request: UpsertMenuOptionGroupRequest,
+  ): Observable<MenuItemOptionGroup> {
+    return this.http.post<MenuItemOptionGroup>(
+      `${this.ownerBaseUrl}/${parkingLotId}/menu/items/${itemId}/option-groups`,
+      request,
+    );
+  }
+
+  updateOptionGroup(
+    parkingLotId: string,
+    itemId: string,
+    groupId: string,
+    request: UpsertMenuOptionGroupRequest,
+  ): Observable<MenuItemOptionGroup> {
+    return this.http.put<MenuItemOptionGroup>(
+      `${this.ownerBaseUrl}/${parkingLotId}/menu/items/${itemId}/option-groups/${groupId}`,
+      request,
+    );
+  }
+
+  deleteOptionGroup(
+    parkingLotId: string,
+    itemId: string,
+    groupId: string,
+  ): Observable<void> {
+    return this.http.delete<void>(
+      `${this.ownerBaseUrl}/${parkingLotId}/menu/items/${itemId}/option-groups/${groupId}`,
+    );
+  }
+
+  createOption(
+    parkingLotId: string,
+    itemId: string,
+    groupId: string,
+    request: UpsertMenuOptionRequest,
+  ): Observable<MenuItemOption> {
+    return this.http.post<MenuItemOption>(
+      `${this.ownerBaseUrl}/${parkingLotId}/menu/items/${itemId}/option-groups/${groupId}/options`,
+      request,
+    );
+  }
+
+  updateOption(
+    parkingLotId: string,
+    itemId: string,
+    groupId: string,
+    optionId: string,
+    request: UpsertMenuOptionRequest,
+  ): Observable<MenuItemOption> {
+    return this.http.put<MenuItemOption>(
+      `${this.ownerBaseUrl}/${parkingLotId}/menu/items/${itemId}/option-groups/${groupId}/options/${optionId}`,
+      request,
+    );
+  }
+
+  deleteOption(
+    parkingLotId: string,
+    itemId: string,
+    groupId: string,
+    optionId: string,
+  ): Observable<void> {
+    return this.http.delete<void>(
+      `${this.ownerBaseUrl}/${parkingLotId}/menu/items/${itemId}/option-groups/${groupId}/options/${optionId}`,
     );
   }
 

@@ -622,6 +622,28 @@ export interface ParkingLotMetricsResponse {
   daily: MetricsDailyResponse[];
 }
 
+/** Opção de um grupo de adicionais (ex.: "Bacon" +R$ 5,00). */
+export interface MenuItemOption {
+  id: string;
+  name: string;
+  /** Quanto soma ao preço do item (0 = sem custo extra). */
+  priceDelta: number;
+}
+
+/**
+ * Grupo de adicionais/opções do item (ex.: "Tamanho" obrigatório,
+ * "Adicionais" até 3). minSelections/maxSelections limitam quantas
+ * opções o cliente escolhe; required exige pelo menos uma.
+ */
+export interface MenuItemOptionGroup {
+  id: string;
+  name: string;
+  required: boolean;
+  minSelections: number;
+  maxSelections: number;
+  options: MenuItemOption[];
+}
+
 /** Item do cardápio/serviços. price 0 = exibir "Consultar". */
 export interface MenuItemResponse {
   id: string;
@@ -639,6 +661,12 @@ export interface MenuItemResponse {
   sortOrder: number;
   /** Caminho relativo (/uploads/...); resolva com resolvePhotoUrl. */
   photoUrl: string | null;
+  /** Grupos de adicionais/opções; ausente em API antiga = sem grupos. */
+  optionGroups?: MenuItemOptionGroup[];
+  /** Estoque restante; null/ausente = ilimitado (não controla). */
+  stockQuantity?: number | null;
+  /** Esgotado (estoque zerado ou indisponível); ausente = usar isAvailable. */
+  isSoldOut?: boolean;
 }
 
 /** Categoria do cardápio, com os itens já ordenados. */
@@ -678,6 +706,8 @@ export interface CreateMenuItemRequest {
   price: number;
   /** Duração do serviço (só estúdio manda; 5–480, padrão 30 no servidor). */
   durationMinutes?: number;
+  /** Estoque do item; null = ilimitado. Ausente = não mexe (API antiga). */
+  stockQuantity?: number | null;
   isAvailable: boolean;
   isFeatured: boolean;
 }
@@ -695,6 +725,20 @@ export interface UpdateMenuItemAvailabilityRequest {
 /** Toggle rápido: destaque da casa. */
 export interface UpdateMenuItemFeaturedRequest {
   isFeatured: boolean;
+}
+
+/** Criar/editar grupo de adicionais de um item. */
+export interface UpsertMenuOptionGroupRequest {
+  name: string;
+  required: boolean;
+  minSelections: number;
+  maxSelections: number;
+}
+
+/** Criar/editar opção de um grupo de adicionais. */
+export interface UpsertMenuOptionRequest {
+  name: string;
+  priceDelta: number;
 }
 
 /** Tipo de transmissão da câmera: vídeo HLS ou foto que atualiza (snapshot). */
