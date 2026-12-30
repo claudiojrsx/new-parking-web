@@ -1,0 +1,125 @@
+<main class="page my-orders-page">
+  <div class="page-head">
+    <p class="eyebrow">Comanda digital</p>
+    <h1>Meus pedidos</h1>
+    <p class="muted">
+      Pedidos que você fez pelo cardápio, com o status ao vivo.
+      A conta fecha no local, sem pagamento pelo aplicativo.
+    </p>
+  </div>
+
+  @if (state() === 'loading') {
+    <section aria-label="Carregando pedidos" aria-busy="true">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h2>Algo deu errado</h2>
+      <p class="muted">{{ error() }}</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+    </section>
+  } @else if (items().length === 0) {
+    <section class="empty">
+      <span class="empty-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>
+      </span>
+      <h2>Nenhum pedido por aqui ainda</h2>
+      <p class="muted">
+        Em quiosques, bares, pizzarias, cafés e sorveterias com a comanda ligada, você
+        pede pelo cardápio validando com o código do local ou o QR da mesa.
+      </p>
+      <a class="btn btn-primary" routerLink="/" [queryParams]="{ tipo: 'comer-e-beber' }">Explorar lugares para comer e beber</a>
+    </section>
+  } @else {
+    @if (active().length > 0) {
+      <section class="orders-section" aria-label="Pedidos em andamento">
+        <h2>Em andamento</h2>
+        <div class="order-list">
+          @for (order of active(); track order.id) {
+            <ng-container [ngTemplateOutlet]="orderCard" [ngTemplateOutletContext]="{ $implicit: order }" />
+          }
+        </div>
+      </section>
+    }
+    @if (history().length > 0) {
+      <section class="orders-section" aria-label="Histórico de pedidos">
+        <h2>Histórico</h2>
+        <div class="order-list">
+          @for (order of history(); track order.id) {
+            <ng-container [ngTemplateOutlet]="orderCard" [ngTemplateOutletContext]="{ $implicit: order }" />
+          }
+        </div>
+      </section>
+    }
+  }
+</main>
+
+<ng-template #orderCard let-order>
+  <article class="order-card" [class.is-dim]="stepIndex(order) === -1 || order.status === 'delivered'">
+    <div class="order-top">
+      <div>
+        <h3><a [routerLink]="['/local', order.placeId]">{{ order.placeName }}</a></h3>
+        <p class="muted small">
+          {{ whenLabel(order) }}@if (order.tableName) { · {{ order.tableName }} }
+        </p>
+      </div>
+      <app-menu-order-status [status]="order.status" />
+    </div>
+
+    @if (stepIndex(order) >= 0) {
+      <ol class="order-steps" [attr.aria-label]="'Etapa do pedido: ' + steps[stepIndex(order)]">
+        @for (step of steps; track step; let i = $index) {
+          <li [class.is-done]="i < stepIndex(order)" [class.is-current]="i === stepIndex(order)">
+            <span class="step-dot" aria-hidden="true"></span>
+            <span class="step-label">{{ step }}</span>
+          </li>
+        }
+      </ol>
+    }
+
+    <ul class="order-items">
+      @for (item of order.items; track $index) {
+        <li>
+          <span><strong>{{ item.quantity }}×</strong> {{ item.name }}</span>
+          <span class="order-item-total">{{ money(item.lineTotal) }}</span>
+          @if (item.note) {
+            <span class="order-item-note">“{{ item.note }}”</span>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (order.note) {
+      <p class="order-note">Sua observação: {{ order.note }}</p>
+    }
+    @if (order.rejectionReason) {
+      <p class="order-reason">Motivo do local: {{ order.rejectionReason }}</p>
+    }
+
+    <p class="order-total-row">
+      <span>Total (fecha no local)</span>
+      <strong>{{ money(order.total) }}</strong>
+    </p>
+
+    @if (canCancel(order)) {
+      @if (confirmCancelId() === order.id) {
+        <div class="confirm-bar" role="group" aria-label="Confirmar cancelamento do pedido">
+          <span>Cancelar este pedido?</span>
+          <button type="button" class="btn btn-danger" (click)="cancel(order)"
+            [disabled]="cancellingIds().has(order.id)">
+            {{ cancellingIds().has(order.id) ? 'Cancelando…' : 'Sim, cancelar' }}
+          </button>
+          <button type="button" class="btn btn-ghost" (click)="confirmCancelId.set(null)">Voltar</button>
+        </div>
+      } @else {
+        <div class="order-actions">
+          <button type="button" class="btn btn-ghost btn-danger-text" (click)="confirmCancelId.set(order.id)">
+            Cancelar pedido
+          </button>
+          <span class="muted small">Dá para cancelar até o local aceitar.</span>
+        </div>
+      }
+    }
+  </article>
+</ng-template>

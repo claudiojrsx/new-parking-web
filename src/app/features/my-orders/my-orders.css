@@ -1,0 +1,41 @@
+/* Meus pedidos — tema por tokens, claro e escuro. */
+.my-orders-page{max-width:860px}
+.page-head{margin-bottom:1.4rem}
+.page-head h1{margin:0 0 .35rem}
+.page-head p{margin:0}
+.skeleton-card{height:130px;margin-bottom:.85rem}
+.state-card,.empty{padding:2.2rem 1.4rem;text-align:center;border:1px dashed var(--border-strong);border-radius:var(--radius-lg);background:var(--surface)}
+.state-card h2,.empty h2{margin:0 0 .5rem}
+.state-card p,.empty p{margin:0 auto 1.1rem;max-width:54ch}
+.empty-icon{display:inline-grid;place-items:center;width:56px;height:56px;margin-bottom:.7rem;border-radius:50%;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent-ink)}
+.orders-section{margin-top:1.7rem}
+.orders-section:first-of-type{margin-top:0}
+.orders-section h2{margin:0 0 .8rem;font-size:1.12rem}
+.order-list{display:grid;gap:.8rem}
+.order-card{padding:1rem 1.1rem 1.05rem;border:1px solid var(--accent-border);border-radius:var(--radius);background:linear-gradient(180deg,var(--accent-soft),var(--surface) 55%);box-shadow:var(--shadow)}
+.order-card.is-dim{border-color:var(--border);background:var(--surface)}
+.order-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.7rem}
+.order-top h3{margin:0}
+.order-top h3 a{color:var(--heading);text-decoration:none;overflow-wrap:anywhere}
+.order-top h3 a:hover{color:var(--primary-ink);text-decoration:underline}
+.order-top p{margin:.15rem 0 0}
+.order-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;margin:1rem 0 .2rem;padding:0;list-style:none}
+.order-steps li{position:relative;display:grid;justify-items:center;gap:.3rem;text-align:center;color:var(--faint);font-size:.8rem;font-weight:700}
+.order-steps li::before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:2px;background:var(--border-strong)}
+.order-steps li:first-child::before{display:none}
+.order-steps li.is-done::before,.order-steps li.is-current::before{background:var(--success)}
+.step-dot{position:relative;z-index:1;width:14px;height:14px;border-radius:50%;border:2px solid var(--border-strong);background:var(--surface)}
+li.is-done .step-dot{background:var(--success);border-color:var(--success)}
+li.is-current{color:var(--primary-ink)}
+li.is-current .step-dot{border-color:var(--primary-ink);background:var(--primary-soft);box-shadow:var(--ring)}
+.order-items{display:grid;gap:.3rem;margin:.8rem 0 0;padding:0;list-style:none}
+.order-items li{display:flex;flex-wrap:wrap;gap:.25rem .8rem;justify-content:space-between}
+.order-item-total{font-weight:700;font-variant-numeric:tabular-nums}
+.order-item-note{flex-basis:100%;color:var(--muted);font-style:italic}
+.order-note,.order-reason{margin:.5rem 0 0;color:var(--text-2)}
+.order-reason{color:var(--danger-ink)}
+.order-total-row{display:flex;justify-content:space-between;gap:1rem;margin:.8rem 0 0;padding-top:.65rem;border-top:1px solid var(--border)}
+.order-total-row strong{color:var(--heading);font-variant-numeric:tabular-nums}
+.order-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.8rem}
+.confirm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.8rem;padding:.8rem .95rem;border:1px solid var(--danger-border);border-radius:var(--radius-sm);background:var(--danger-soft)}
+.confirm-bar span{flex:1;min-width:180px;font-weight:600}

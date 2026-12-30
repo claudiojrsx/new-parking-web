@@ -18,6 +18,7 @@ import {
   priceLevelLabel,
 } from '../../../shared/place-type';
 import { AmenityChips } from '../../../shared/amenities';
+import { isMenuOrderingType } from '../../../shared/menu-orders';
 import { OpeningBadge } from '../../../shared/opening-badge';
 import { ParkingPhoto } from '../../../shared/parking-photo';
 import { RatingStars } from '../../../shared/rating-stars';
@@ -81,6 +82,8 @@ export class ParkingLotList implements OnInit {
   readonly liveStatusOptions = LIVE_STATUS_OPTIONS;
   /** Rótulo do botão de itens: Cardápio × Serviços (estúdio). */
   protected readonly menuLabel = menuLabel;
+  /** Comanda digital: só tipos de comida têm botão Pedidos. */
+  protected readonly isMenuOrderingType = isMenuOrderingType;
   readonly deletingId = signal<string | null>(null);
   readonly confirmDeleteId = signal<string | null>(null);
   /** Recusado com o painel "corrigir e reenviar" aberto. */

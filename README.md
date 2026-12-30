@@ -2170,3 +2170,94 @@ commit/push no repositório do front. **Roteiro de teste no ar**:
 abrir a Maré com o celular em tema escuro (abre escura sozinha) →
 tocar no sol do topo (fica clara e continua clara ao recarregar) →
 rodapé/menu → Tema → Automático (volta a seguir o aparelho).
+
+## Comanda digital — pedido pelo cardápio (30/12/2026)
+
+Pedido pelo cardápio com validação no local, **v1 sem pagamento**:
+o cliente pede no celular e a conta fecha no local, do jeito de
+sempre (a tela diz isso em todos os passos). Vale para os tipos de
+comida — quiosque, bar, pizzaria, café e sorveteria — e é recurso do
+plano **Pro** (`planFeatures.menuOrdering` no perfil; cadeado na
+configuração do dono, comparativo e destaques em `/planos`).
+
+**Cliente** (detalhe público `/local/:id`, seção Cardápio): com a
+comanda ligada no local, o cardápio ganha carrinho — Adicionar,
+quantidade, observação por item e do pedido, barra fixa com total e
+painel "Seu pedido". Item com preço 0 ("Consultar") é marcado como
+"não entra no pedido pelo aplicativo" e esgotado não adiciona. O
+carrinho fica guardado no aparelho por local (sobrevive ao login e a
+F5). Pedir exige **login + validação de presença**: código do local
+digitado (a tela explica que o código fica no balcão/mesas, sem
+travar a navegação de quem ainda não validou) e/ou QR da mesa —
+chegar por `/local/{id}?mesa={token}` valida sozinho logado e mostra
+"Mesa X vinculada · válido até HH:MM"; deslogado, pede login e volta
+para a mesma página com a mesa. Comanda pausada
+(`unavailableReason`) mostra o motivo e não deixa montar pedido;
+desligada, o cardápio é só vitrine, como sempre. Depois de enviar,
+painel de sucesso com status e atalho para **Meus pedidos**
+(`/meus-pedidos`, menu da conta e atalho na Conta): ativos com linha
+do tempo Recebido → Preparando → Pronto → Entregue, histórico,
+motivo de recusa e cancelar só antes do aceite.
+
+**Dono** (`/meus-locais/:id/pedidos`, botão Pedidos em Meus locais
+nos tipos de comida): fila do dia em grupos (Novos com selo, Em
+preparo, Prontos, Histórico com soma dos entregues), seletor de dia,
+ações aceitar / marcar pronto / entregue / recusar com motivo
+(obrigatório) / cancelar com motivo opcional. Atualiza pelo tempo
+real (`menuOrderChanged` ouvido de forma defensiva + aviso genérico)
+e por polling leve de 15s de reserva. Configuração: ligar/desligar,
+modo de validação (código do local, QR da mesa ou os dois) e horas
+de validade do código. Código do local: gerar/trocar mostrando o
+valor **uma vez** com validade e copiar — o anterior para de valer;
+na leitura só vem `hasCode`/`codeExpiresAtUtc`. Mesas: CRUD + QR por
+mesa gerado no aparelho (lib `qrcode` já usada nos cupons, nenhum
+serviço externo) com baixar PNG, imprimir (janela própria com nome
+do local/mesa) e copiar link; regenerar token pede confirmação
+porque o QR impresso antigo para de valer. Travado pelo plano, a
+configuração não salva, mas a fila continua visível e acionável.
+
+**Contrato consumido** (documentado em
+`src/app/core/menu-orders.service.ts`): dono
+`GET|PUT /parking-lots/{id}/menu-orders/settings`,
+`POST .../settings/code/regenerate`, mesas
+`GET|POST|PUT|DELETE /parking-lots/{id}/menu-order-tables` +
+`POST /{tableId}/regenerate-token`,
+`GET /parking-lots/{id}/menu-orders?status=&date=` e
+`POST .../menu-orders/{orderId}/accept|ready|deliver|reject|cancel`;
+cliente `GET /public/parking-lots/{id}/menu-ordering` (leitura
+pública), `POST .../menu-ordering/validate {code?|tableToken?}`,
+`POST /public/parking-lots/{id}/menu-orders`, `GET /me/menu-orders`,
+`POST /me/menu-orders/{id}/cancel`. As escritas públicas da comanda
+exigem JWT (interceptor, como a reserva). Listas aceitam array puro
+ou `{ items }`; mesa sem `orderUrlPath`/`token` na listagem mostra
+"Gerar QR da mesa" (regenera o token). Status `accepted` e
+`preparing` são o mesmo passo "Preparando" para o cliente (não há
+endpoint de preparo no contrato). Sem variável nova; proxy e ngsw já
+cobrem as rotas novas (`/meus-pedidos` não colide com `/me/**`).
+
+**Testado nesta etapa**: build de produção 0 erros (só warnings de
+budget de CSS já conhecidos) e Chromium headless com stub fiel ao
+contrato **67/67 + 5/5** — cliente nos dois temas a 390px (banner,
+consultar fora do carrinho, carrinho 3 itens com observação, código
+errado/certo, envio, Meus pedidos com linha do tempo, cancelar antes
+do aceite, QR da mesa validando sozinho e vinculando o pedido),
+anônimo pelo QR (navega, monta carrinho, login só para enviar), dono
+nos dois temas (fila, aceitar→pronto→entregue, gerar código uma vez,
+criar mesa, QRs gerados no front, regenerar token com confirmação,
+salvar modo de validação), cadeado Pro com plano Essencial,
+recusar com/sem motivo e cliente vendo o motivo, comanda desligada
+sem carrinho e pausada com motivo — sem overflow horizontal em
+nenhuma tela. Screenshots conferidos (detalhe, carrinho, fila,
+configuração com QR e toasts, nos dois temas). Não testado: API real
+junto (backend em paralelo), SignalR real de pedido, impressão do
+QR em papel, Galaxy/PWA e produção.
+
+Publicação: front + backend da comanda juntos (sem o backend, a
+seção some em silêncio e as telas novas mostram erro amigável).
+Preservar `src/environments/environment.ts` com a URL real da API
+(no zip segue placeholder) e o `wrangler.jsonc` (`name: "mare"`),
+commit/push nos dois repositórios. **Roteiro de teste no ar**: dono
+Pro liga a comanda num local de comida → gera o código e uma mesa
+com QR → cliente logado pede digitando o código (e outro pelo QR da
+mesa) → dono aceita, marca pronto e entregue vendo a fila atualizar
+→ cliente acompanha em Meus pedidos.

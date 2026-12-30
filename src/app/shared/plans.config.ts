@@ -17,9 +17,10 @@
  * - Essencial (grátis): local publicado e o básico.
  * - Plus: cupons, agenda de eventos e reservas.
  * - Pro: tudo do Plus + pontos/recompensa, câmeras, métricas,
- *   avisos push de divulgação para quem favoritou o local e a
+ *   avisos push de divulgação para quem favoritou o local, a
  *   agenda de verdade do estúdio de beleza (profissionais, horários
- *   livres e confirmação automática).
+ *   livres e confirmação automática) e a comanda digital (pedido
+ *   pelo cardápio com validação no local, tipos de comida).
  * - Multi: o Pro valendo para vários locais da mesma conta
  *   (até MULTI_PLACE_LIMIT; acima disso, falar com a equipe).
  */
@@ -36,7 +37,8 @@ export type PlanFeatureKey =
   | 'cameras'
   | 'metrics'
   | 'pushMarketing'
-  | 'studioBooking';
+  | 'studioBooking'
+  | 'menuOrdering';
 
 /** Espelho do `planFeatures` do perfil: true = o plano atual libera. */
 export interface PlanFeatures {
@@ -49,6 +51,8 @@ export interface PlanFeatures {
   pushMarketing: boolean;
   /** Agenda de estúdio (profissionais + horários livres); ausente em API antiga. */
   studioBooking?: boolean;
+  /** Comanda digital (pedido pelo cardápio); ausente em API antiga. */
+  menuOrdering?: boolean;
 }
 
 /**
@@ -135,6 +139,7 @@ export const PLAN_CARDS: PlanCard[] = [
       'Métricas: visitas, cliques e conversão',
       'Avisos push para quem favoritou seu local',
       'Agenda do estúdio: profissionais, horários livres e confirmação automática',
+      'Comanda digital: pedido pelo cardápio com código ou QR da mesa',
     ],
   },
   {
@@ -181,6 +186,7 @@ export const PLAN_FEATURES: PlanFeatureRow[] = [
   { label: 'Métricas do local (visitas e cliques)', essential: false, plus: false, pro: true, multi: true },
   { label: 'Avisos push para quem favoritou o local', essential: false, plus: false, pro: true, multi: true },
   { label: 'Agenda do estúdio (profissionais, horários livres e confirmação automática)', essential: false, plus: false, pro: true, multi: true },
+  { label: 'Comanda digital (pedido pelo cardápio, sem pagamento pelo app)', essential: false, plus: false, pro: true, multi: true },
   {
     label: 'Locais cobertos',
     essential: 'grátis por local',
@@ -250,6 +256,7 @@ export function featuresForPlan(plan: PlanId): PlanFeatures {
     metrics: proUp,
     pushMarketing: proUp,
     studioBooking: proUp,
+    menuOrdering: proUp,
   };
 }
 
@@ -276,6 +283,7 @@ export function resolvePlanFeatures(
         metrics: false,
         pushMarketing: false,
         studioBooking: false,
+        menuOrdering: false,
       };
   if (!planFeatures) return base;
   const resolved = { ...base };
@@ -295,6 +303,7 @@ export const PLAN_FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanId> = {
   metrics: 'pro',
   pushMarketing: 'pro',
   studioBooking: 'pro',
+  menuOrdering: 'pro',
 };
 
 /** Título e explicação de cada recurso, para o cadeado das telas. */
@@ -330,6 +339,10 @@ export const PLAN_FEATURE_INFO: Record<PlanFeatureKey, { label: string; blurb: s
   studioBooking: {
     label: 'Agenda do estúdio',
     blurb: 'Profissionais com jornada própria, horários livres calculados na hora e confirmação automática ou manual para o cliente agendar sozinho.',
+  },
+  menuOrdering: {
+    label: 'Comanda digital',
+    blurb: 'O cliente pede pelo cardápio no celular, validando com o código do local ou o QR da mesa — e a conta fecha no local, sem pagamento pelo aplicativo.',
   },
 };
 

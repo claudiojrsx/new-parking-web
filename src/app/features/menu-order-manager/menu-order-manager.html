@@ -1,0 +1,450 @@
+<main class="page menu-order-manager">
+  <a class="back" routerLink="/meus-locais">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+    </svg>
+    Meus locais
+  </a>
+
+  @if (state() === 'loading') {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Pedidos</h1>
+      </div>
+    </div>
+    <section aria-label="Carregando pedidos" aria-busy="true">
+      <div class="skeleton skeleton-head"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </section>
+  } @else if (state() === 'not-found') {
+    <section class="state-card">
+      <h1>Local não encontrado</h1>
+      <p class="muted">Esse local não existe ou não é seu. Confira em Meus locais.</p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h1>Algo deu errado</h1>
+      <p class="muted">{{ error() }}</p>
+      <div class="state-actions">
+        <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+        <a class="btn btn-ghost" routerLink="/meus-locais">Meus locais</a>
+      </div>
+    </section>
+  } @else if (lot(); as lot) {
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Painel do dono</p>
+        <h1>Pedidos</h1>
+        <p class="muted manager-subtitle">
+          <app-place-type-badge [type]="lot.type" />
+          <span>{{ lot.name }} · {{ typeLabel() }}</span>
+        </p>
+      </div>
+      <div class="head-actions">
+        <a class="btn btn-ghost" [routerLink]="['/local', lot.id]">Ver página pública</a>
+      </div>
+    </div>
+
+    @if (!isFoodType()) {
+      <section class="state-card">
+        <h2>Comanda digital é para locais de comida</h2>
+        <p class="muted">
+          Pedido pelo cardápio vale para quiosque, bar, pizzaria, café e sorveteria.
+          Este local é {{ typeLabel().toLowerCase() }}, então não tem comanda.
+        </p>
+        <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
+      </section>
+    } @else {
+      @if (notLive()) {
+        <p class="alert alert-warning" role="status">
+          Este local ainda não está no ar: os pedidos só chegam depois que ele for
+          aprovado. Você já pode deixar a comanda configurada.
+        </p>
+      }
+
+      @if (orderingLocked()) {
+        <app-plan-lock
+          feature="menuOrdering"
+          note="Os pedidos que já chegaram continuam aqui embaixo e você pode responder a eles normalmente."
+        />
+      }
+
+      <!-- Fila -->
+      <section class="manager-card" aria-label="Fila de pedidos">
+        <div class="card-head">
+          <h2>
+            {{ isToday() ? 'Pedidos de hoje' : 'Pedidos do dia' }}
+            @if (newOrders().length > 0) {
+              <span class="new-badge">{{ newOrders().length }} novo{{ newOrders().length === 1 ? '' : 's' }}</span>
+            }
+          </h2>
+          <div class="date-row">
+            <label class="field date-field">
+              <span>Dia</span>
+              <input type="date" [ngModel]="dateFilter()" (ngModelChange)="onDateChange($event)"
+                [ngModelOptions]="{ standalone: true }" />
+            </label>
+            @if (!isToday()) {
+              <button type="button" class="btn btn-ghost" (click)="backToToday()">Hoje</button>
+            }
+            <button type="button" class="btn btn-ghost" (click)="loadOrders(false)" [disabled]="ordersLoading()">
+              {{ ordersLoading() ? 'Atualizando…' : 'Atualizar' }}
+            </button>
+          </div>
+        </div>
+
+        @if (ordersError()) {
+          <p class="alert alert-error" role="alert">{{ ordersError() }}</p>
+        } @else if (ordersLoading() && orders().length === 0) {
+          <div class="skeleton skeleton-card" aria-hidden="true"></div>
+          <div class="skeleton skeleton-card" aria-hidden="true"></div>
+        } @else if (orders().length === 0) {
+          <div class="empty">
+            <h3>Nenhum pedido {{ isToday() ? 'hoje ainda' : 'neste dia' }}</h3>
+            <p class="muted">
+              @if (settings()?.enabled) {
+                A comanda está ligada: quando um cliente validar no local e pedir pelo
+                cardápio, o pedido aparece aqui na hora.
+              } @else {
+                Ligue a comanda na configuração aqui embaixo para o cliente pedir pelo
+                cardápio, validando com o código do local ou o QR da mesa.
+              }
+            </p>
+          </div>
+        } @else {
+          @if (newOrders().length > 0) {
+            <h3 class="queue-title">Novos — aguardando você</h3>
+            <div class="order-list">
+              @for (order of newOrders(); track order.id) {
+                <ng-container [ngTemplateOutlet]="orderCard" [ngTemplateOutletContext]="{ $implicit: order }" />
+              }
+            </div>
+          }
+          @if (preparingOrders().length > 0) {
+            <h3 class="queue-title">Em preparo</h3>
+            <div class="order-list">
+              @for (order of preparingOrders(); track order.id) {
+                <ng-container [ngTemplateOutlet]="orderCard" [ngTemplateOutletContext]="{ $implicit: order }" />
+              }
+            </div>
+          }
+          @if (readyOrders().length > 0) {
+            <h3 class="queue-title">Prontos para entregar</h3>
+            <div class="order-list">
+              @for (order of readyOrders(); track order.id) {
+                <ng-container [ngTemplateOutlet]="orderCard" [ngTemplateOutletContext]="{ $implicit: order }" />
+              }
+            </div>
+          }
+          @if (historyOrders().length > 0) {
+            <h3 class="queue-title">
+              Histórico do dia
+              @if (deliveredTotal() > 0) {
+                <span class="muted small">· entregues somam {{ money(deliveredTotal()) }}</span>
+              }
+            </h3>
+            <div class="order-list">
+              @for (order of historyOrders(); track order.id) {
+                <ng-container [ngTemplateOutlet]="orderCard" [ngTemplateOutletContext]="{ $implicit: order }" />
+              }
+            </div>
+          }
+        }
+      </section>
+
+      <!-- Configuração -->
+      <section class="manager-card" aria-label="Configuração da comanda">
+        <h2>Configuração da comanda</h2>
+        <p class="muted">
+          O cliente monta o pedido pelo cardápio e valida que está no local antes de
+          enviar. Não há pagamento pelo aplicativo: a conta fecha no local.
+        </p>
+
+        @if (settingsError()) {
+          <p class="alert alert-error" role="alert">{{ settingsError() }}</p>
+        }
+
+        <label class="switch-row">
+          <input type="checkbox" [ngModel]="formEnabled()" (ngModelChange)="formEnabled.set($event)"
+            [ngModelOptions]="{ standalone: true }" [disabled]="orderingLocked()" />
+          <span>
+            <strong>Aceitar pedidos pelo cardápio</strong>
+            <span class="muted small">Desligado, o cardápio volta a ser só vitrine.</span>
+          </span>
+        </label>
+
+        <fieldset class="mode-fieldset" [disabled]="orderingLocked()">
+          <legend>Como o cliente valida que está no local</legend>
+          @for (option of modeOptions; track option.id) {
+            <label class="mode-option" [class.is-active]="formMode() === option.id">
+              <input type="radio" name="validationMode" [value]="option.id"
+                [ngModel]="formMode()" (ngModelChange)="formMode.set($event)"
+                [ngModelOptions]="{ standalone: true }" />
+              <span>
+                <strong>{{ option.label }}</strong>
+                <span class="muted small">{{ option.hint }}</span>
+              </span>
+            </label>
+          }
+        </fieldset>
+
+        @if (formAcceptsCode()) {
+          <label class="field hours-field">
+            <span>O código do local vale por quantas horas?</span>
+            <input type="number" min="1" max="168" step="1"
+              [ngModel]="formCodeValidHours()" (ngModelChange)="formCodeValidHours.set($event)"
+              [ngModelOptions]="{ standalone: true }" [disabled]="orderingLocked()" />
+          </label>
+        }
+
+        <div class="card-actions">
+          <button type="button" class="btn btn-primary" (click)="saveSettings()"
+            [disabled]="settingsSaving() || orderingLocked() || !settingsDirty()">
+            {{ settingsSaving() ? 'Salvando…' : 'Salvar configuração' }}
+          </button>
+          @if (settings() && !settingsDirty()) {
+            <span class="muted small">
+              {{ settings()?.enabled ? 'Comanda ligada neste local.' : 'Comanda desligada neste local.' }}
+            </span>
+          }
+        </div>
+
+        @if (formAcceptsCode()) {
+          <div class="code-box">
+            <h3>Código do local</h3>
+            @if (revealedCode(); as revealed) {
+              <p class="revealed-code" aria-label="Código novo do local">{{ revealed.code }}</p>
+              <p class="muted small">
+                Mostre este código no balcão ou nas mesas. Ele {{ revealedCodeExpiresLabel() }}
+                e só aparece aqui agora — se perder, gere outro (o anterior para de valer).
+              </p>
+              <div class="card-actions">
+                <button type="button" class="btn btn-secondary" (click)="copyText(revealed.code, 'Código copiado.')">Copiar código</button>
+                <button type="button" class="btn btn-ghost" (click)="hideRevealedCode()">Esconder</button>
+              </div>
+            } @else if (settings()?.hasCode) {
+              <p class="muted">
+                Já existe um código valendo ({{ codeExpiresLabel() }}). Por segurança ele
+                não é mostrado de novo: se precisar, gere um novo — o atual para de valer na hora.
+              </p>
+              <button type="button" class="btn btn-secondary" (click)="regenerateCode()"
+                [disabled]="codeBusy() || orderingLocked()">
+                {{ codeBusy() ? 'Gerando…' : 'Gerar código novo' }}
+              </button>
+            } @else {
+              <p class="muted">
+                Nenhum código gerado ainda. Gere um e mostre no balcão ou nas mesas para
+                o cliente digitar e pedir.
+              </p>
+              <button type="button" class="btn btn-secondary" (click)="regenerateCode()"
+                [disabled]="codeBusy() || orderingLocked()">
+                {{ codeBusy() ? 'Gerando…' : 'Gerar código do local' }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Mesas -->
+      @if (formAcceptsTableQr()) {
+        <section class="manager-card" aria-label="Mesas com QR code">
+          <h2>Mesas com QR code</h2>
+          <p class="muted">
+            Cada mesa tem um QR próprio: o cliente aponta a câmera, cai na página do
+            local já vinculado à mesa e pede pelo cardápio. Imprima e deixe na mesa.
+          </p>
+
+          @if (tablesError()) {
+            <p class="alert alert-error" role="alert">{{ tablesError() }}</p>
+          }
+
+          <form class="table-create" (ngSubmit)="createTable()">
+            <label class="field">
+              <span>Nova mesa</span>
+              <input type="text" maxlength="60" placeholder="Ex.: Mesa 1, Varanda, Balcão…"
+                [ngModel]="newTableName()" (ngModelChange)="newTableName.set($event)"
+                [ngModelOptions]="{ standalone: true }" [disabled]="orderingLocked()" />
+            </label>
+            <button type="submit" class="btn btn-primary"
+              [disabled]="tableBusy() || orderingLocked() || !newTableName().trim()">
+              Adicionar mesa
+            </button>
+          </form>
+
+          @if (tables().length === 0) {
+            <p class="muted">Nenhuma mesa cadastrada ainda.</p>
+          } @else {
+            <ul class="table-list">
+              @for (table of tables(); track table.id) {
+                <li class="table-card">
+                  @if (tableQrUrls().get(table.id); as qrUrl) {
+                    <img class="table-qr" [src]="qrUrl" width="132" height="132"
+                      [alt]="'QR code da ' + table.name" />
+                  } @else {
+                    <div class="table-qr table-qr-empty">
+                      <span>QR ainda não gerado</span>
+                    </div>
+                  }
+                  <div class="table-body">
+                    @if (editingTableId() === table.id) {
+                      <div class="table-rename">
+                        <input type="text" maxlength="60" aria-label="Nome da mesa"
+                          [ngModel]="editingTableName()" (ngModelChange)="editingTableName.set($event)"
+                          [ngModelOptions]="{ standalone: true }" />
+                        <button type="button" class="btn btn-primary" (click)="saveRenameTable(table)"
+                          [disabled]="tableBusy() || !editingTableName().trim()">Salvar</button>
+                        <button type="button" class="btn btn-ghost" (click)="cancelRenameTable()">Cancelar</button>
+                      </div>
+                    } @else {
+                      <strong class="table-name">{{ table.name }}</strong>
+                    }
+
+                    @if (tableOrderUrl(table); as url) {
+                      <p class="table-url muted small">{{ url }}</p>
+                      <div class="table-actions">
+                        <button type="button" class="btn btn-secondary" (click)="downloadTableQr(table)"
+                          [disabled]="!tableQrUrls().get(table.id)">Baixar QR</button>
+                        <button type="button" class="btn btn-ghost" (click)="printTableQr(table)"
+                          [disabled]="!tableQrUrls().get(table.id)">Imprimir</button>
+                        <button type="button" class="btn btn-ghost" (click)="copyText(url, 'Link da mesa copiado.')">Copiar link</button>
+                      </div>
+                    } @else {
+                      <p class="muted small">
+                        Gere o QR desta mesa para imprimir e deixar nela.
+                      </p>
+                    }
+
+                    <div class="table-actions">
+                      @if (editingTableId() !== table.id) {
+                        <button type="button" class="btn btn-ghost" (click)="startRenameTable(table)"
+                          [disabled]="orderingLocked()">Renomear</button>
+                      }
+                      @if (confirmRegenTableId() === table.id) {
+                        <span class="confirm-inline">
+                          Gerar QR novo? O impresso atual para de valer.
+                          <button type="button" class="btn btn-danger" (click)="regenerateTableToken(table)"
+                            [disabled]="tableBusy()">Sim, gerar novo</button>
+                          <button type="button" class="btn btn-ghost" (click)="confirmRegenTableId.set(null)">Cancelar</button>
+                        </span>
+                      } @else {
+                        <button type="button" class="btn btn-ghost" (click)="confirmRegenTableId.set(table.id)"
+                          [disabled]="orderingLocked()">
+                          {{ tableOrderUrl(table) ? 'Gerar QR novo' : 'Gerar QR da mesa' }}
+                        </button>
+                      }
+                      @if (confirmDeleteTableId() === table.id) {
+                        <span class="confirm-inline">
+                          Excluir esta mesa? O QR dela para de valer.
+                          <button type="button" class="btn btn-danger" (click)="deleteTable(table)"
+                            [disabled]="tableBusy()">Sim, excluir</button>
+                          <button type="button" class="btn btn-ghost" (click)="confirmDeleteTableId.set(null)">Cancelar</button>
+                        </span>
+                      } @else {
+                        <button type="button" class="btn btn-ghost btn-danger-text"
+                          (click)="confirmDeleteTableId.set(table.id)" [disabled]="orderingLocked()">Excluir</button>
+                      }
+                    </div>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    }
+  }
+</main>
+
+<!-- Card de um pedido da fila. -->
+<ng-template #orderCard let-order>
+  <article class="order-card" [class.is-new]="order.status === 'received'">
+    <div class="order-top">
+      <div>
+        <strong>
+          {{ order.customerName || 'Cliente' }}
+          @if (order.tableName) { <span class="order-table">· {{ order.tableName }}</span> }
+        </strong>
+        <p class="muted small">{{ whenLabel(order) }}</p>
+      </div>
+      <app-menu-order-status [status]="order.status" />
+    </div>
+
+    <ul class="order-items">
+      @for (item of order.items; track $index) {
+        <li>
+          <span><strong>{{ item.quantity }}×</strong> {{ item.name }}</span>
+          <span class="order-item-total">{{ money(item.lineTotal) }}</span>
+          @if (item.note) {
+            <span class="order-item-note">“{{ item.note }}”</span>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (order.note) {
+      <p class="order-note">Observação: {{ order.note }}</p>
+    }
+    @if (order.rejectionReason) {
+      <p class="order-reason">Motivo: {{ order.rejectionReason }}</p>
+    }
+
+    <p class="order-total-row">
+      <span>Total (fecha no local)</span>
+      <strong>{{ money(order.total) }}</strong>
+    </p>
+
+    @if (dialog()?.id === order.id) {
+      <div class="dialog-box" role="group"
+        [attr.aria-label]="dialog()?.kind === 'reject' ? 'Recusar pedido' : 'Cancelar pedido'">
+        <label class="field">
+          <span>{{ dialog()?.kind === 'reject' ? 'Motivo da recusa (o cliente vê)' : 'Motivo do cancelamento (opcional, o cliente vê)' }}</span>
+          <input type="text" maxlength="300"
+            [placeholder]="dialog()?.kind === 'reject' ? 'Ex.: cozinha fechando, item acabou…' : 'Ex.: imprevisto na cozinha…'"
+            [ngModel]="dialogReason()" (ngModelChange)="dialogReason.set($event)"
+            [ngModelOptions]="{ standalone: true }" />
+        </label>
+        @if (dialogError()) {
+          <p class="alert alert-error" role="alert">{{ dialogError() }}</p>
+        }
+        <div class="card-actions">
+          <button type="button" class="btn btn-danger" (click)="confirmDialog(order)" [disabled]="isBusy(order.id)">
+            {{ dialog()?.kind === 'reject' ? 'Recusar pedido' : 'Cancelar pedido' }}
+          </button>
+          <button type="button" class="btn btn-ghost" (click)="closeDialog()">Voltar</button>
+        </div>
+      </div>
+    } @else {
+      <div class="order-actions">
+        @switch (order.status) {
+          @case ('received') {
+            <button type="button" class="btn btn-primary" (click)="runAction(order, 'accept')"
+              [disabled]="isBusy(order.id)">Aceitar pedido</button>
+            <button type="button" class="btn btn-ghost btn-danger-text" (click)="openDialog(order, 'reject')"
+              [disabled]="isBusy(order.id)">Recusar</button>
+          }
+          @case ('accepted') {
+            <button type="button" class="btn btn-primary" (click)="runAction(order, 'ready')"
+              [disabled]="isBusy(order.id)">Marcar pronto</button>
+            <button type="button" class="btn btn-ghost btn-danger-text" (click)="openDialog(order, 'cancel')"
+              [disabled]="isBusy(order.id)">Cancelar</button>
+          }
+          @case ('preparing') {
+            <button type="button" class="btn btn-primary" (click)="runAction(order, 'ready')"
+              [disabled]="isBusy(order.id)">Marcar pronto</button>
+            <button type="button" class="btn btn-ghost btn-danger-text" (click)="openDialog(order, 'cancel')"
+              [disabled]="isBusy(order.id)">Cancelar</button>
+          }
+          @case ('ready') {
+            <button type="button" class="btn btn-primary" (click)="runAction(order, 'deliver')"
+              [disabled]="isBusy(order.id)">Marcar entregue</button>
+            <button type="button" class="btn btn-ghost btn-danger-text" (click)="openDialog(order, 'cancel')"
+              [disabled]="isBusy(order.id)">Cancelar</button>
+          }
+        }
+      </div>
+    }
+  </article>
+</ng-template>

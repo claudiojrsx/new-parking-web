@@ -116,6 +116,14 @@ export const routes: Routes = [
     title: 'Minhas reservas · Maré',
   },
   {
+    // Meus pedidos da comanda digital (só logado; deslogado vai ao login e volta).
+    path: 'meus-pedidos',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/my-orders/my-orders').then((m) => m.MyOrders),
+    title: 'Meus pedidos · Maré',
+  },
+  {
     // Planos e preços, pública (Essencial/Plus/Pro/Multi; sem
     // pagamento online — ativação manual pela equipe; a rota não
     // colide com o proxy nem com o ngsw, como /privacidade).
@@ -190,6 +198,16 @@ export const routes: Routes = [
         (m) => m.ReservationManager,
       ),
     title: 'Reservas · Maré',
+  },
+  {
+    // Comanda digital do local do dono: fila, configuração, código e mesas com QR.
+    path: 'meus-locais/:id/pedidos',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/menu-order-manager/menu-order-manager').then(
+        (m) => m.MenuOrderManager,
+      ),
+    title: 'Pedidos · Maré',
   },
   {
     // Painel de métricas do dono (impressões, visualizações, cliques).

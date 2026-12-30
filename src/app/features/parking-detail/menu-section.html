@@ -23,6 +23,60 @@
       <span class="muted small">{{ totalItems() }} {{ totalItems() === 1 ? 'item' : 'itens' }}</span>
     </div>
 
+    @if (orderingOn()) {
+      <div class="order-banner" role="status">
+        @if (ordering()?.unavailableReason; as reason) {
+          <p><strong>Pedidos pelo cardápio pausados agora.</strong> {{ reason }}</p>
+        } @else if (isValidated()) {
+          <p>
+            <strong>{{ validationLabel() }}</strong> — monte seu pedido aqui embaixo.
+            Sem pagamento pelo aplicativo: a conta fecha no local.
+          </p>
+        } @else if (mesaToken() && !isLoggedIn()) {
+          <p>
+            <strong>Você chegou pelo QR da mesa.</strong> Entre na sua conta para
+            vincular a mesa e pedir pelo cardápio — você volta para esta página.
+          </p>
+          <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl: loginReturnUrl() }">Entrar para pedir</a>
+        } @else if (validating()) {
+          <p>Validando sua presença no local…</p>
+        } @else {
+          <p>
+            <strong>Dá para pedir pelo cardápio.</strong> Monte seu pedido e, para
+            enviar, valide que você está no local
+            @if (acceptsCode() && acceptsTableQr()) {
+              com o código que fica no balcão/mesas ou pelo QR da sua mesa.
+            } @else if (acceptsCode()) {
+              com o código que fica no balcão ou nas mesas — é só pedir à equipe.
+            } @else {
+              apontando a câmera para o QR code da sua mesa.
+            }
+            Sem pagamento pelo aplicativo: a conta fecha no local.
+          </p>
+        }
+        @if (validationError()) {
+          <p class="order-banner-error" role="alert">{{ validationError() }}</p>
+        }
+      </div>
+    }
+
+    @if (placedOrder(); as order) {
+      <div class="order-placed" role="status">
+        <div>
+          <strong>Pedido enviado!</strong>
+          <app-menu-order-status [status]="order.status" />
+          <p class="muted small">
+            {{ money(order.total) }}@if (order.tableName) { · {{ order.tableName }} } ·
+            a conta fecha no local, sem pagamento pelo aplicativo.
+          </p>
+        </div>
+        <div class="order-placed-actions">
+          <a class="btn btn-primary" routerLink="/meus-pedidos">Acompanhar pedido</a>
+          <button type="button" class="btn btn-ghost" (click)="dismissPlacedOrder()">Pedir mais</button>
+        </div>
+      </div>
+    }
+
     <div class="menu-search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" />
@@ -106,6 +160,7 @@
                     <span class="menu-badge is-sold-out">Esgotado</span>
                   }
                 </span>
+                <ng-container [ngTemplateOutlet]="cartControl" [ngTemplateOutletContext]="{ $implicit: item }" />
               </span>
             </li>
           }
@@ -141,10 +196,141 @@
                     }
                   </span>
                 }
+                <ng-container [ngTemplateOutlet]="cartControl" [ngTemplateOutletContext]="{ $implicit: item }" />
               </span>
             </li>
           }
         </ul>
+      </div>
+    }
+
+    @if (canOrderNow() && cartCount() > 0 && cartOpen()) {
+      <div id="menu-cart-panel" class="cart-panel" aria-label="Seu pedido">
+        <h3>Seu pedido</h3>
+        <ul class="cart-lines">
+          @for (line of cart(); track line.itemId) {
+            <li class="cart-line">
+              <div class="cart-line-top">
+                <span class="cart-line-name">{{ line.name }}</span>
+                <span class="cart-line-total">{{ money(line.price * line.quantity) }}</span>
+              </div>
+              <div class="cart-line-controls">
+                <span class="qty-stepper" role="group" [attr.aria-label]="'Quantidade de ' + line.name">
+                  <button type="button" (click)="setQuantity(line.itemId, line.quantity - 1)"
+                    [attr.aria-label]="'Tirar um ' + line.name">−</button>
+                  <span aria-live="polite">{{ line.quantity }}</span>
+                  <button type="button" (click)="setQuantity(line.itemId, line.quantity + 1)"
+                    [attr.aria-label]="'Adicionar mais um ' + line.name">+</button>
+                </span>
+                <span class="muted small">{{ money(line.price) }} cada</span>
+                <button type="button" class="cart-remove" (click)="setQuantity(line.itemId, 0)">Remover</button>
+              </div>
+              <input
+                class="cart-note"
+                type="text"
+                maxlength="200"
+                placeholder="Observação (ex.: sem cebola, ponto da carne…)"
+                [attr.aria-label]="'Observação para ' + line.name"
+                [ngModel]="line.note"
+                (ngModelChange)="setLineNote(line.itemId, $event)"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </li>
+          }
+        </ul>
+
+        <label class="field cart-order-note">
+          <span>Observação do pedido (opcional)</span>
+          <textarea
+            rows="2"
+            maxlength="500"
+            placeholder="Ex.: trazer junto com a bebida, alergia a amendoim…"
+            [ngModel]="orderNote()"
+            (ngModelChange)="orderNote.set($event)"
+            [ngModelOptions]="{ standalone: true }"
+          ></textarea>
+        </label>
+
+        <p class="cart-total-row">
+          <span>Total</span>
+          <strong>{{ money(cartTotal()) }}</strong>
+        </p>
+        <p class="muted small cart-honest">
+          Sem pagamento pelo aplicativo: você pede aqui e a conta fecha no local,
+          do jeito de sempre.
+        </p>
+
+        @if (!isLoggedIn()) {
+          <p class="cart-step">
+            Para enviar, entre na sua conta — seu pedido fica guardado aqui e você
+            volta para esta página@if (mesaToken()) { com a mesa do QR }.
+          </p>
+          <a class="btn btn-primary btn-block" routerLink="/login" [queryParams]="{ returnUrl: loginReturnUrl() }">
+            Entrar para enviar o pedido
+          </a>
+        } @else if (isValidated()) {
+          <p class="cart-validated" role="status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            {{ validationLabel() }}
+            <button type="button" class="cart-reset-validation" (click)="resetValidation()">trocar</button>
+          </p>
+          @if (submitError()) {
+            <p class="order-banner-error" role="alert">{{ submitError() }}</p>
+          }
+          <button type="button" class="btn btn-primary btn-block" [disabled]="submitting()" (click)="submitOrder()">
+            @if (submitting()) { <span class="spinner" aria-hidden="true"></span> Enviando… }
+            @else { Enviar pedido · {{ money(cartTotal()) }} }
+          </button>
+        } @else {
+          <div class="cart-validation">
+            <p class="cart-step">
+              <strong>Confirme que você está no local</strong> para enviar o pedido.
+              @if (acceptsCode() && acceptsTableQr()) {
+                Digite o código que fica no balcão ou nas mesas — ou aponte a câmera
+                para o QR code da sua mesa.
+              } @else if (acceptsCode()) {
+                Digite o código que fica no balcão ou nas mesas; se não achar, peça
+                à equipe do local.
+              } @else {
+                Aponte a câmera do celular para o QR code da sua mesa e abra o link —
+                o pedido já nasce vinculado a ela.
+              }
+            </p>
+            @if (acceptsCode()) {
+              <div class="cart-code-row">
+                <input
+                  type="text"
+                  inputmode="text"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  maxlength="32"
+                  placeholder="Código do local"
+                  aria-label="Código do local"
+                  [ngModel]="codeInput()"
+                  (ngModelChange)="codeInput.set($event)"
+                  (keyup.enter)="validateCode()"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+                <button type="button" class="btn btn-secondary" [disabled]="validating() || !codeInput().trim()" (click)="validateCode()">
+                  {{ validating() ? 'Validando…' : 'Validar código' }}
+                </button>
+              </div>
+            }
+            @if (validationError()) {
+              <p class="order-banner-error" role="alert">{{ validationError() }}</p>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (canOrderNow() && cartCount() > 0) {
+      <div class="cart-bar">
+        <button type="button" class="cart-bar-button" (click)="toggleCart()"
+          [attr.aria-expanded]="cartOpen()" aria-controls="menu-cart-panel">
+          <span>{{ cartCount() }} {{ cartCount() === 1 ? 'item' : 'itens' }} · {{ money(cartTotal()) }}</span>
+          <strong>{{ cartOpen() ? 'Fechar pedido' : 'Ver pedido' }}</strong>
+        </button>
       </div>
     }
 
@@ -156,3 +342,27 @@
     }
   </section>
 }
+
+<!-- Controle do carrinho por item (destaques e categorias). -->
+<ng-template #cartControl let-item>
+  @if (orderingOn()) {
+    @if (item.price <= 0) {
+      <span class="cart-consult">Preço a consultar no local — não entra no pedido pelo aplicativo.</span>
+    } @else if (canOrderNow() && item.isAvailable) {
+      @if (quantityOf(item.id) === 0) {
+        <button type="button" class="btn btn-secondary cart-add" (click)="addToCart(item)"
+          [attr.aria-label]="'Adicionar ' + item.name + ' ao pedido'">
+          Adicionar
+        </button>
+      } @else {
+        <span class="qty-stepper" role="group" [attr.aria-label]="'Quantidade de ' + item.name + ' no pedido'">
+          <button type="button" (click)="setQuantity(item.id, quantityOf(item.id) - 1)"
+            [attr.aria-label]="'Tirar um ' + item.name + ' do pedido'">−</button>
+          <span aria-live="polite">{{ quantityOf(item.id) }} no pedido</span>
+          <button type="button" (click)="addToCart(item)"
+            [attr.aria-label]="'Adicionar mais um ' + item.name + ' ao pedido'">+</button>
+        </span>
+      }
+    }
+  }
+</ng-template>

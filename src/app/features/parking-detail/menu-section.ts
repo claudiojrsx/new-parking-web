@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -12,14 +13,39 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../core/api-error';
+import { AuthService } from '../../core/auth.service';
+import { MenuOrdersService } from '../../core/menu-orders.service';
 import { MenuService } from '../../core/menu.service';
 import { MetricsService } from '../../core/metrics.service';
+import { ToastService } from '../../core/toast.service';
 import { MenuCategoryResponse, MenuItemResponse, MenuResponse } from '../../shared/models';
 import { MenuItemThumb, formatMenuPrice, normalizeMenuSearch } from '../../shared/menu';
+import {
+  MenuOrder,
+  MenuOrderStatusChip,
+  MenuOrderValidation,
+  MenuOrderingInfo,
+  formatBrl,
+  isMenuOrderingType,
+  validUntilLabel,
+} from '../../shared/menu-orders';
 import { PlaceType, menuPhrases } from '../../shared/place-type';
 import { serviceDurationLabel } from '../../shared/studio-booking';
 
 type MenuState = 'hidden' | 'loading' | 'ready' | 'error';
+
+/** Linha do carrinho da comanda (snapshot do item + quantidade/obs.). */
+export interface CartLine {
+  itemId: string;
+  name: string;
+  price: number;
+  quantity: number;
+  note: string;
+}
+
+const MAX_QUANTITY = 99;
 
 /**
  * Seção "Cardápio" do detalhe público (quiosque/bar/pizzaria/café/sorveteria;
@@ -27,6 +53,17 @@ type MenuState = 'hidden' | 'loading' | 'ready' | 'error';
  * primeiro, chips de categorias com rolagem suave, busca dentro do
  * cardápio (nome/descrição, sem acento/caixa) e itens com miniatura,
  * preço em pt-BR (0 = "Consultar") e selos Destaque/Esgotado.
+ *
+ * Comanda digital (tipos de comida com pedidos ligados no local):
+ * o cardápio ganha carrinho — adicionar, quantidade e observação por
+ * item, barra/resumo com total. Pedir exige login + validação de
+ * presença: código do local (digitado) e/ou QR da mesa (chegar por
+ * /local/{id}?mesa={token} valida sozinho e mostra a mesa vinculada).
+ * Sem validação, a navegação continua livre e a tela explica onde
+ * pegar o código. Item com preço 0 ("Consultar") não entra no
+ * carrinho. Não há pagamento pelo app: a conta fecha no local.
+ * O carrinho fica guardado no aparelho por local, para sobreviver ao
+ * login e a um F5 no meio do pedido.
  *
  * Sem cardápio, a seção não polui o detalhe: se o DTO já diz
  * hasMenu=false nem busca; 404 ou cardápio vazio também somem.
@@ -36,12 +73,17 @@ type MenuState = 'hidden' | 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-menu-section',
-  imports: [FormsModule, MenuItemThumb],
+  imports: [FormsModule, MenuItemThumb, NgTemplateOutlet, RouterLink, MenuOrderStatusChip],
   templateUrl: './menu-section.html',
   styleUrl: './menu-section.css',
 })
 export class MenuSection implements OnInit, OnDestroy {
   private readonly menuService = inject(MenuService);
+  private readonly menuOrders = inject(MenuOrdersService);
+  private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly metrics = inject(MetricsService);
   private readonly host = inject(ElementRef) as ElementRef<HTMLElement>;
 
@@ -61,6 +103,53 @@ export class MenuSection implements OnInit, OnDestroy {
   readonly menu = signal<MenuResponse | null>(null);
   readonly query = signal('');
   readonly activeChip = signal<string | null>(null);
+
+  // ----- comanda digital -----
+
+  /** Configuração pública de pedidos do local; null = desligado/sem resposta. */
+  readonly ordering = signal<MenuOrderingInfo | null>(null);
+  /** Token da mesa vindo do QR (?mesa=), quando a pessoa chegou por ele. */
+  readonly mesaToken = signal<string | null>(null);
+  /** Validação de presença aceita pelo servidor. */
+  readonly validation = signal<MenuOrderValidation | null>(null);
+  readonly validating = signal(false);
+  readonly validationError = signal<string | null>(null);
+  readonly codeInput = signal('');
+  readonly cart = signal<CartLine[]>([]);
+  readonly cartOpen = signal(false);
+  readonly orderNote = signal('');
+  readonly submitting = signal(false);
+  readonly submitError = signal<string | null>(null);
+  /** Pedido recém-enviado (painel de sucesso com status e atalho). */
+  readonly placedOrder = signal<MenuOrder | null>(null);
+
+  readonly isLoggedIn = this.auth.isAuthenticated;
+  /** Dá para montar pedido agora (ligado e sem pausa anunciada). */
+  readonly orderingOn = computed(() => this.ordering()?.enabled === true);
+  readonly canOrderNow = computed(
+    () => this.orderingOn() && !this.ordering()?.unavailableReason,
+  );
+  readonly acceptsCode = computed(() => {
+    const mode = this.ordering()?.validationMode;
+    return mode === 'code' || mode === 'both';
+  });
+  readonly acceptsTableQr = computed(() => {
+    const mode = this.ordering()?.validationMode;
+    return mode === 'tableQr' || mode === 'both';
+  });
+  /** Validação vigente (o servidor confere de novo no envio). */
+  readonly isValidated = computed(() => {
+    const validation = this.validation();
+    return !!validation && new Date(validation.validUntilUtc).getTime() > Date.now();
+  });
+  readonly cartCount = computed(() =>
+    this.cart().reduce((sum, line) => sum + line.quantity, 0),
+  );
+  readonly cartTotal = computed(() =>
+    this.cart().reduce((sum, line) => sum + line.price * line.quantity, 0),
+  );
+  /** Para voltar a esta página (com ?mesa=) depois de entrar. */
+  readonly loginReturnUrl = computed(() => this.router.url);
 
   /** Categorias com itens (categoria vazia não aparece no público). */
   private readonly categoriesWithItems = computed<MenuCategoryResponse[]>(() =>
@@ -133,6 +222,9 @@ export class MenuSection implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.mesaToken.set(this.route.snapshot.queryParamMap.get('mesa')?.trim() || null);
+    this.restoreCart();
+    if (isMenuOrderingType(this.placeType())) this.loadOrdering();
     if (this.hasMenu() === false) {
       this.state.set('hidden');
       return;
@@ -176,6 +268,227 @@ export class MenuSection implements OnInit, OnDestroy {
   durationLabel(item: MenuItemResponse): string | null {
     if (this.placeType() !== 'beautyStudio') return null;
     return serviceDurationLabel(item.durationMinutes);
+  }
+
+  // ----- carrinho -----
+
+  /** Item entra no carrinho? Preço 0 = consultar no local; esgotado não. */
+  canAdd(item: MenuItemResponse): boolean {
+    return this.canOrderNow() && item.isAvailable && item.price > 0;
+  }
+
+  quantityOf(itemId: string): number {
+    return this.cart().find((line) => line.itemId === itemId)?.quantity ?? 0;
+  }
+
+  addToCart(item: MenuItemResponse): void {
+    if (!this.canAdd(item)) return;
+    this.placedOrder.set(null);
+    this.cart.update((lines) => {
+      const existing = lines.find((line) => line.itemId === item.id);
+      if (existing) {
+        return lines.map((line) =>
+          line.itemId === item.id
+            ? { ...line, quantity: Math.min(MAX_QUANTITY, line.quantity + 1) }
+            : line,
+        );
+      }
+      return [
+        ...lines,
+        { itemId: item.id, name: item.name, price: item.price, quantity: 1, note: '' },
+      ];
+    });
+    this.persistCart();
+  }
+
+  setQuantity(itemId: string, quantity: number): void {
+    const clamped = Math.max(0, Math.min(MAX_QUANTITY, Math.floor(quantity) || 0));
+    this.cart.update((lines) =>
+      clamped === 0
+        ? lines.filter((line) => line.itemId !== itemId)
+        : lines.map((line) =>
+            line.itemId === itemId ? { ...line, quantity: clamped } : line,
+          ),
+    );
+    this.persistCart();
+  }
+
+  setLineNote(itemId: string, note: string): void {
+    this.cart.update((lines) =>
+      lines.map((line) => (line.itemId === itemId ? { ...line, note } : line)),
+    );
+    this.persistCart();
+  }
+
+  toggleCart(): void {
+    this.cartOpen.update((open) => !open);
+    if (this.cartOpen()) {
+      requestAnimationFrame(() => {
+        try {
+          this.host.nativeElement
+            .querySelector<HTMLElement>('#menu-cart-panel')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch {
+          // Sem rolagem suave: o painel já está aberto na tela.
+        }
+      });
+    }
+  }
+
+  money(value: number): string {
+    return formatBrl(value);
+  }
+
+  // ----- validação de presença -----
+
+  validationLabel(): string {
+    const validation = this.validation();
+    if (!validation) return '';
+    const until = validUntilLabel(validation.validUntilUtc);
+    return validation.tableName
+      ? `${validation.tableName} vinculada · ${until}`
+      : `Presença validada · ${until}`;
+  }
+
+  validateCode(): void {
+    const code = this.codeInput().trim();
+    if (!code || this.validating()) return;
+    this.runValidation({ code });
+  }
+
+  /** Trocar de código/mesa: limpa a validação atual e pede outra. */
+  resetValidation(): void {
+    this.validation.set(null);
+    this.validationError.set(null);
+    this.codeInput.set('');
+  }
+
+  private runValidation(proof: { code?: string; tableToken?: string }): void {
+    this.validating.set(true);
+    this.validationError.set(null);
+    this.menuOrders.validate(this.lotId(), proof).subscribe({
+      next: (validation) => {
+        this.validating.set(false);
+        this.validation.set(validation);
+        this.codeInput.set('');
+        this.toast.success(
+          validation.tableName
+            ? `${validation.tableName} vinculada. Pode pedir!`
+            : 'Presença validada. Pode pedir!',
+        );
+      },
+      error: (err: unknown) => {
+        this.validating.set(false);
+        this.validationError.set(
+          apiErrorMessage(
+            err,
+            proof.tableToken
+              ? 'Não consegui validar o QR desta mesa. Confira com a equipe do local.'
+              : 'Código não aceito. Confira o código no local e tente de novo.',
+          ),
+        );
+      },
+    });
+  }
+
+  // ----- enviar pedido -----
+
+  submitOrder(): void {
+    if (this.submitting() || this.cart().length === 0) return;
+    this.submitting.set(true);
+    this.submitError.set(null);
+    const note = this.orderNote().trim();
+    this.menuOrders
+      .createOrder(this.lotId(), {
+        items: this.cart().map((line) => ({
+          menuItemId: line.itemId,
+          quantity: line.quantity,
+          ...(line.note.trim() ? { note: line.note.trim() } : {}),
+        })),
+        ...(note ? { note } : {}),
+      })
+      .subscribe({
+        next: (order) => {
+          this.submitting.set(false);
+          this.placedOrder.set(order);
+          this.cart.set([]);
+          this.orderNote.set('');
+          this.cartOpen.set(false);
+          this.persistCart();
+          this.toast.success('Pedido enviado! Acompanhe em Meus pedidos.');
+        },
+        error: (err: unknown) => {
+          this.submitting.set(false);
+          const message = apiErrorMessage(
+            err,
+            'Não foi possível enviar o pedido agora. Tente de novo.',
+          );
+          this.submitError.set(message);
+          this.toast.error(message);
+        },
+      });
+  }
+
+  dismissPlacedOrder(): void {
+    this.placedOrder.set(null);
+  }
+
+  // ----- carga -----
+
+  private loadOrdering(): void {
+    this.menuOrders.getOrderingInfo(this.lotId()).subscribe({
+      next: (info) => {
+        this.ordering.set(info);
+        // Chegou pelo QR da mesa e já está logado: vincula sozinho.
+        const token = this.mesaToken();
+        if (info.enabled && token && this.isLoggedIn() && !this.validation()) {
+          this.runValidation({ tableToken: token });
+        }
+      },
+      error: () => {
+        // API antiga/sem comanda: o cardápio segue como sempre foi.
+        this.ordering.set(null);
+      },
+    });
+  }
+
+  private cartStorageKey(): string {
+    return `mare.cart.${this.lotId()}`;
+  }
+
+  private restoreCart(): void {
+    try {
+      const raw = localStorage.getItem(this.cartStorageKey());
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as CartLine[];
+      if (!Array.isArray(parsed)) return;
+      this.cart.set(
+        parsed.filter(
+          (line) =>
+            line &&
+            typeof line.itemId === 'string' &&
+            typeof line.name === 'string' &&
+            typeof line.price === 'number' &&
+            line.price > 0 &&
+            typeof line.quantity === 'number' &&
+            line.quantity > 0,
+        ),
+      );
+    } catch {
+      // Carrinho guardado ilegível: começa vazio, sem quebrar a página.
+    }
+  }
+
+  private persistCart(): void {
+    try {
+      if (this.cart().length === 0) {
+        localStorage.removeItem(this.cartStorageKey());
+      } else {
+        localStorage.setItem(this.cartStorageKey(), JSON.stringify(this.cart()));
+      }
+    } catch {
+      // Sem localStorage: o carrinho vale só nesta sessão.
+    }
   }
 
   private recordMenuView(): void {

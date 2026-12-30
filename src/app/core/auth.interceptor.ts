@@ -22,6 +22,10 @@ import { AuthService } from './auth.service';
  * - Pedir reserva (POST /public/parking-lots/{id}/reservations) é a
  *   exceção que EXIGE conta: vai com JWT e um 401 ali é sessão morta
  *   (desloga e vai ao login com retorno), nunca repete anônimo.
+ *   A comanda digital é igual: validar presença
+ *   (POST .../menu-ordering/validate) e enviar pedido
+ *   (POST .../menu-orders) exigem conta; a leitura
+ *   GET .../menu-ordering continua pública e anônima.
  * - Terceiros (Nominatim, ViaCEP, BrasilAPI) usam fetch fora do
  *   HttpClient e nunca veem o token; mesmo se um dia usarem HttpClient,
  *   URL absoluta fora da apiUrl não recebe Authorization aqui.
@@ -61,6 +65,10 @@ export const SKIP_SESSION_EXPIRED_HANDLING = new HttpContextToken<boolean>(() =>
 const REQUIRED_AUTH_PUBLIC: ReadonlyArray<{ method: string; pattern: RegExp }> = [
   // POST /public/parking-lots/{id}/reservations
   { method: 'POST', pattern: /^\/public\/parking-lots\/[^/]+\/reservations$/ },
+  // POST /public/parking-lots/{id}/menu-ordering/validate (comanda)
+  { method: 'POST', pattern: /^\/public\/parking-lots\/[^/]+\/menu-ordering\/validate$/ },
+  // POST /public/parking-lots/{id}/menu-orders (comanda)
+  { method: 'POST', pattern: /^\/public\/parking-lots\/[^/]+\/menu-orders$/ },
 ];
 
 /** Caminho da chamada dentro da própria API, ou null se for de terceiro. */

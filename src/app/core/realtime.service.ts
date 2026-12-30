@@ -25,6 +25,9 @@ import { AuthService } from './auth.service';
  * - `notificationCreated` { notificationId, category, title, unreadCount }
  * - `reservationChanged`  { reservationId, placeId, status }
  * - `pointsChanged`       { balance }
+ * - `menuOrderChanged`    { orderId, placeId, status } (comanda digital;
+ *   ouvido de forma defensiva — se o backend ainda não emite, as
+ *   telas de pedidos se viram com o aviso genérico + polling leve)
  *
  * Comportamento:
  * - Conecta só logado; desloga, desconecta; troca de conta/token,
@@ -78,6 +81,13 @@ export interface PointsChangedEvent {
 }
 
 /** Backoff das tentativas (ms): rápido no começo, depois 1x/minuto. */
+/** Pedido da comanda criado/decidido (vale para cliente e dono). */
+export interface MenuOrderChangedEvent {
+  orderId: string | null;
+  placeId: string | null;
+  status: string | null;
+}
+
 const RETRY_DELAYS_MS = [0, 2_000, 5_000, 10_000, 30_000, 60_000];
 
 type SignalRModule = typeof import('@microsoft/signalr');
@@ -90,6 +100,7 @@ export class RealtimeService {
   private readonly notificationCreatedSubject = new Subject<NotificationCreatedEvent>();
   private readonly reservationChangedSubject = new Subject<ReservationChangedEvent>();
   private readonly pointsChangedSubject = new Subject<PointsChangedEvent>();
+  private readonly menuOrderChangedSubject = new Subject<MenuOrderChangedEvent>();
 
   readonly notificationCreated$: Observable<NotificationCreatedEvent> =
     this.notificationCreatedSubject.asObservable();
@@ -97,6 +108,8 @@ export class RealtimeService {
     this.reservationChangedSubject.asObservable();
   readonly pointsChanged$: Observable<PointsChangedEvent> =
     this.pointsChangedSubject.asObservable();
+  readonly menuOrderChanged$: Observable<MenuOrderChangedEvent> =
+    this.menuOrderChangedSubject.asObservable();
 
   private readonly connectedSignal = signal(false);
   /** Conectado agora? Só para diagnóstico/futuro — a UI não mostra nada. */
@@ -213,6 +226,10 @@ export class RealtimeService {
     connection.on('pointsChanged', (payload: unknown) => {
       if (!this.isCurrent(generation, token)) return;
       this.pointsChangedSubject.next(normalizePointsChanged(payload));
+    });
+    connection.on('menuOrderChanged', (payload: unknown) => {
+      if (!this.isCurrent(generation, token)) return;
+      this.menuOrderChangedSubject.next(normalizeMenuOrderChanged(payload));
     });
 
     connection.onreconnecting(() => {
@@ -356,6 +373,15 @@ function normalizeReservationChanged(payload: unknown): ReservationChangedEvent 
 
 function normalizePointsChanged(payload: unknown): PointsChangedEvent {
   return { balance: numberField(asRecord(payload), 'balance') };
+}
+
+function normalizeMenuOrderChanged(payload: unknown): MenuOrderChangedEvent {
+  const record = asRecord(payload);
+  return {
+    orderId: textField(record, 'orderId'),
+    placeId: textField(record, 'placeId'),
+    status: textField(record, 'status'),
+  };
 }
 
 function asRecord(payload: unknown): Record<string, unknown> {
