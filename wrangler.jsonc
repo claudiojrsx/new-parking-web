@@ -1,10 +1,10 @@
-// Configuração do Cloudflare Workers/Pages (projeto new-parking-web).
+// Configuração do Cloudflare Workers/Pages (mare).
 // Publica o build de produção do Angular como site estático, com
 // fallback de SPA: qualquer rota interna (ex.: /local/:id) cai no
 // index.html e quem resolve é o roteador do Angular — sem isso, o F5
 // numa rota interna daria 404.
 {
-  "name": "new-parking-web",
+  "name": "mare",
   "compatibility_date": "2026-12-28",
   "assets": {
     // Saída do `ng build` (pasta browser do Angular 21).
