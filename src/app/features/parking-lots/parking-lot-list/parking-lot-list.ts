@@ -6,6 +6,7 @@ import { AccountSyncService } from '../../../core/account-sync.service';
 import { apiErrorMessage } from '../../../core/api-error';
 import { ParkingLotsService } from '../../../core/parking-lots.service';
 import { RealtimeService } from '../../../core/realtime.service';
+import { ReservationsService } from '../../../core/reservations.service';
 import { ToastService } from '../../../core/toast.service';
 import { LiveStatus, ParkingLotResponse } from '../../../shared/models';
 import {
@@ -47,6 +48,7 @@ export class ParkingLotList implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly accountSync = inject(AccountSyncService);
   private readonly realtime = inject(RealtimeService);
+  private readonly reservations = inject(ReservationsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private pendingBadgeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -62,6 +64,8 @@ export class ParkingLotList implements OnInit {
   readonly ownerRequest = this.accountSync.ownerRequest;
   readonly canCreatePlaces = this.accountSync.canCreatePlaces;
   readonly ownerMeta = computed(() => OWNER_ACCESS_META[this.ownerStatus()]);
+  /** Badge de pendentes no atalho da central de reservas. */
+  readonly ownerReservationsBadge = this.reservations.ownerPendingBadge;
 
   readonly lots = signal<ParkingLotResponse[]>([]);
   /** Texto da pesquisa em Meus locais (filtra no aparelho, sem chamar a API). */

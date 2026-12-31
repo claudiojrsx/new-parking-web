@@ -1,0 +1,366 @@
+<main class="page owner-reservations">
+  <a class="back" routerLink="/meus-locais">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+    </svg>
+    Meus locais
+  </a>
+
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Painel do dono</p>
+      <h1>Reservas recebidas</h1>
+      <p class="muted">
+        Todos os pedidos dos seus locais numa tela só: confirme, recuse ou
+        conclua sem abrir local por local.
+      </p>
+    </div>
+  </div>
+
+  @if (state() === 'loading') {
+    <section aria-label="Carregando reservas recebidas" aria-busy="true">
+      <div class="skeleton skeleton-counters"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </section>
+  } @else if (state() === 'unavailable') {
+    <section class="state-card">
+      <h2>Central ainda não disponível</h2>
+      <p class="muted">
+        A versão da API no ar ainda não tem a central de reservas. Por
+        enquanto, veja e decida os pedidos em <strong>Reservas</strong>
+        dentro de cada local, em Meus locais.
+      </p>
+      <a class="btn btn-primary" routerLink="/meus-locais">Ir para Meus locais</a>
+    </section>
+  } @else if (state() === 'error') {
+    <section class="state-card" role="alert">
+      <h2>Algo deu errado</h2>
+      <p class="muted">{{ error() }}</p>
+      <div class="state-actions">
+        <button type="button" class="btn btn-primary" (click)="retry()">Tentar de novo</button>
+        <a class="btn btn-ghost" routerLink="/meus-locais">Meus locais</a>
+      </div>
+    </section>
+  } @else {
+    <section class="counters" aria-label="Resumo das reservas">
+      <button
+        type="button"
+        class="counter counter-pending"
+        [class.is-active]="statusFilter() === 'pending'"
+        (click)="showPending()">
+        <span class="counter-value">{{ pendingCount() ?? '—' }}</span>
+        <span class="counter-label">Aguardando sua decisão</span>
+      </button>
+      <button
+        type="button"
+        class="counter"
+        [class.is-active]="period() === 'today' && statusFilter() !== 'pending'"
+        (click)="setPeriod('today')">
+        <span class="counter-value">{{ todayCount() ?? '—' }}</span>
+        <span class="counter-label">Hoje</span>
+      </button>
+      <button
+        type="button"
+        class="counter"
+        [class.is-active]="period() === 'upcoming' && statusFilter() !== 'pending'"
+        (click)="setPeriod('upcoming')">
+        <span class="counter-value">{{ upcomingCount() ?? '—' }}</span>
+        <span class="counter-label">Próximas</span>
+      </button>
+    </section>
+
+    <div class="period-tabs" role="group" aria-label="Período das reservas">
+      @for (option of periods; track option.value) {
+        <button
+          type="button"
+          class="period-tab"
+          [class.is-active]="period() === option.value"
+          [attr.aria-pressed]="period() === option.value"
+          (click)="setPeriod(option.value)">
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    <div class="filters" aria-label="Filtros das reservas recebidas">
+      <label class="field">
+        <span>Local</span>
+        <select
+          [ngModel]="placeId()"
+          (ngModelChange)="onPlaceChange($event)"
+          [ngModelOptions]="{ standalone: true }">
+          <option value="">Todos os locais</option>
+          @for (place of places(); track place.id) {
+            <option [value]="place.id">{{ placeOptionLabel(place) }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Status</span>
+        <select
+          [ngModel]="statusFilter()"
+          (ngModelChange)="onStatusChange($event)"
+          [ngModelOptions]="{ standalone: true }">
+          @for (option of statusFilters; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="field filters-search">
+        <span>Buscar cliente</span>
+        <input
+          type="search"
+          placeholder="Nome, e-mail ou telefone"
+          [ngModel]="searchText()"
+          (ngModelChange)="onSearchChange($event)"
+          [ngModelOptions]="{ standalone: true }" />
+      </label>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-ghost filters-clear" (click)="clearFilters()">
+          Limpar filtros
+        </button>
+      }
+    </div>
+
+    @if (listError()) {
+      <p class="alert alert-error" role="alert">{{ listError() }}</p>
+    }
+
+    @if (listLoading() && items().length === 0) {
+      <section aria-label="Carregando reservas" aria-busy="true">
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+      </section>
+    } @else if (items().length === 0) {
+      <p class="empty-note muted">{{ emptyLabel() }}</p>
+      @if (!hasPlaces()) {
+        <p class="empty-actions">
+          <a class="btn btn-primary" routerLink="/meus-locais">Ir para Meus locais</a>
+        </p>
+      } @else if (hasFilters()) {
+        <p class="empty-actions">
+          <button type="button" class="btn btn-ghost" (click)="clearFilters()">
+            Limpar filtros
+          </button>
+        </p>
+      }
+    } @else {
+      @if (listLoading()) {
+        <p class="muted updating" role="status">Atualizando…</p>
+      }
+      @for (group of groups(); track group.key) {
+        <section class="day-group" [attr.aria-label]="'Reservas de ' + group.label">
+          <h2 class="day-title">
+            {{ group.label }}
+            <span class="day-count">
+              {{ group.items.length }} {{ group.items.length === 1 ? 'reserva' : 'reservas' }}
+            </span>
+          </h2>
+          <div class="reservation-list">
+            @for (reservation of group.items; track reservation.id) {
+              <article
+                class="reservation-card"
+                [class.is-pending-card]="reservation.status === 'pending'"
+                [class.is-dim]="reservation.status !== 'pending' && reservation.status !== 'confirmed'">
+                <p class="reservation-place">
+                  <app-place-type-badge [type]="reservation.placeType" />
+                  <span class="place-name">{{ reservation.placeName }}</span>
+                  <span class="muted">· {{ typeLabel(reservation) }}</span>
+                </p>
+
+                <div class="reservation-top">
+                  <h3>{{ reservation.visitorName }}</h3>
+                  <span class="status-badge" [class]="'status-badge ' + statusClass(reservation)">
+                    {{ statusLabel(reservation) }}
+                  </span>
+                </div>
+
+                <p class="reservation-meta">
+                  <span>{{ whenLabel(reservation) }}</span>
+                  <span>{{ durationLabel(reservation) }}</span>
+                  <span>{{ partyLine(reservation) }}</span>
+                </p>
+
+                @if (serviceLines(reservation).length > 0) {
+                  <ul class="reservation-services">
+                    @for (line of serviceLines(reservation); track line) {
+                      <li>{{ line }}</li>
+                    }
+                  </ul>
+                  <p class="reservation-service-meta">
+                    @if (reservation.professionalName) {
+                      <span>com {{ reservation.professionalName }}</span>
+                    }
+                    @if (totalLabel(reservation); as total) {
+                      <span class="reservation-total">Total {{ total }}</span>
+                    }
+                  </p>
+                }
+
+                @if (reservation.visitorEmail || reservation.phone) {
+                  <p class="reservation-contact muted">
+                    @if (reservation.phone) {
+                      @if (telUrl(reservation); as tel) {
+                        <a [href]="tel">{{ reservation.phone }}</a>
+                      } @else {
+                        <span>{{ reservation.phone }}</span>
+                      }
+                      @if (whatsAppUrl(reservation); as whatsApp) {
+                        <a [href]="whatsApp" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+                      }
+                    }
+                    @if (reservation.visitorEmail) {
+                      <a [href]="'mailto:' + reservation.visitorEmail">{{ reservation.visitorEmail }}</a>
+                    }
+                  </p>
+                }
+
+                @if (reservation.note) {
+                  <p class="muted reservation-note">“{{ reservation.note }}”</p>
+                }
+                @if (reservation.statusReason) {
+                  <p class="reservation-reason">
+                    <strong>Motivo:</strong> {{ reservation.statusReason }}
+                  </p>
+                }
+                <p class="muted small">{{ createdLabel(reservation) }}</p>
+
+                @if (actionError(reservation.id); as message) {
+                  <p class="alert alert-error" role="alert">{{ message }}</p>
+                }
+
+                @if (dialogFor(reservation); as kind) {
+                  <div class="dialog-box">
+                    @if (kind === 'reject') {
+                      <label class="field">
+                        <span>Motivo da recusa *</span>
+                        <textarea
+                          rows="2"
+                          maxlength="500"
+                          placeholder="Ex.: lotado nesse horário; tente mais cedo"
+                          [ngModel]="dialogReason()"
+                          (ngModelChange)="dialogReason.set($event)"
+                          [ngModelOptions]="{ standalone: true }"></textarea>
+                        <small class="muted field-hint">O cliente vê essa mensagem no aviso e em Minhas reservas.</small>
+                      </label>
+                    } @else if (kind === 'cancel') {
+                      <p class="dialog-text">
+                        Cancelar a reserva de {{ reservation.visitorName }} em
+                        {{ reservation.placeName }}? O cliente é avisado na hora.
+                      </p>
+                      <label class="field">
+                        <span>Motivo (opcional)</span>
+                        <textarea
+                          rows="2"
+                          maxlength="500"
+                          placeholder="Ex.: evento fechado no local nesse dia"
+                          [ngModel]="dialogReason()"
+                          (ngModelChange)="dialogReason.set($event)"
+                          [ngModelOptions]="{ standalone: true }"></textarea>
+                      </label>
+                    } @else {
+                      <p class="dialog-text">
+                        Marcar que {{ reservation.visitorName }} não compareceu?
+                      </p>
+                    }
+
+                    @if (dialogError()) {
+                      <p class="alert alert-error" role="alert">{{ dialogError() }}</p>
+                    }
+
+                    <div class="dialog-actions">
+                      <button
+                        type="button"
+                        class="btn btn-danger"
+                        [disabled]="isBusy(reservation.id)"
+                        (click)="submitDialog(reservation)">
+                        @if (isBusy(reservation.id)) {
+                          <span class="spinner" aria-hidden="true"></span> Enviando…
+                        } @else if (kind === 'reject') {
+                          Recusar pedido
+                        } @else if (kind === 'cancel') {
+                          Sim, cancelar reserva
+                        } @else {
+                          Sim, não compareceu
+                        }
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost"
+                        [disabled]="isBusy(reservation.id)"
+                        (click)="closeDialog()">
+                        Voltar
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="reservation-actions">
+                    @if (canConfirm(reservation)) {
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        [disabled]="isBusy(reservation.id)"
+                        (click)="confirm(reservation)">
+                        @if (isBusy(reservation.id)) {
+                          <span class="spinner" aria-hidden="true"></span> Confirmando…
+                        } @else {
+                          Confirmar
+                        }
+                      </button>
+                    }
+                    @if (canComplete(reservation)) {
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        [disabled]="isBusy(reservation.id)"
+                        (click)="complete(reservation)">
+                        @if (isBusy(reservation.id)) {
+                          <span class="spinner" aria-hidden="true"></span> Concluindo…
+                        } @else {
+                          Concluir
+                        }
+                      </button>
+                    }
+                    @if (canReject(reservation)) {
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-danger-text"
+                        [disabled]="isBusy(reservation.id)"
+                        (click)="openDialog(reservation, 'reject')">
+                        Recusar
+                      </button>
+                    }
+                    @if (canCancel(reservation)) {
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-danger-text"
+                        [disabled]="isBusy(reservation.id)"
+                        (click)="openDialog(reservation, 'cancel')">
+                        Cancelar reserva
+                      </button>
+                    }
+                    @if (canNoShow(reservation)) {
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-danger-text"
+                        [disabled]="isBusy(reservation.id)"
+                        (click)="openDialog(reservation, 'noShow')">
+                        Não compareceu
+                      </button>
+                    }
+                    <a
+                      class="btn btn-ghost open-place"
+                      [routerLink]="['/meus-locais', reservation.placeId, 'reservas']">
+                      Abrir no local
+                    </a>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+    }
+  }
+</main>

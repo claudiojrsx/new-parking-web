@@ -1368,6 +1368,8 @@ export interface ReservationResponse {
    * Ausente em API antiga; vazio na reserva genérica.
    */
   services?: ReservationServiceResponse[];
+  /** Total do agendamento (central do dono); ausente = usar servicePrice/serviços. */
+  totalPrice?: number | null;
 }
 
 /** Um serviço do agendamento de estúdio (snapshot nome/duração/preço). */
@@ -1398,6 +1400,32 @@ export interface CreateReservationRequest {
 /** GET /me/reservations e GET /parking-lots/{id}/reservations. */
 export interface ReservationsResponse {
   items: ReservationResponse[];
+}
+
+/** Período da central de reservas do dono (GET /me/owner-reservations). */
+export type OwnerReservationPeriod = 'today' | 'upcoming' | 'past' | 'all';
+
+/** Um local do dono na central de reservas, com pendentes dele. */
+export interface OwnerReservationPlace {
+  id: string;
+  name: string;
+  type: PlaceType;
+  pendingCount: number;
+}
+
+/**
+ * GET /me/owner-reservations?placeId=&status=&period=&search= —
+ * reservas de TODOS os locais do dono numa lista só. pendingCount e
+ * places são globais (não seguem os filtros); todayCount/
+ * upcomingCount são opcionais (API que não manda: a tela conta pelos
+ * itens de chamadas sem filtro).
+ */
+export interface OwnerReservationsResponse {
+  items: ReservationResponse[];
+  pendingCount: number;
+  places: OwnerReservationPlace[];
+  todayCount?: number;
+  upcomingCount?: number;
 }
 
 /** PUT /parking-lots/{id}/reservations/settings (dono). */

@@ -10,6 +10,7 @@ import { NotificationsService } from './core/notifications.service';
 import { PointsService } from './core/points.service';
 import { PushService } from './core/push.service';
 import { RealtimeService } from './core/realtime.service';
+import { ReservationsService } from './core/reservations.service';
 import { ThemeService } from './core/theme.service';
 import { formatPoints } from './shared/points';
 import { PwaPrompts } from './shared/pwa-prompts';
@@ -33,6 +34,8 @@ export class App {
   private readonly notifications = inject(NotificationsService);
   /** Saldo de pontos (instancia o serviço: busca ao logar). */
   private readonly points = inject(PointsService);
+  /** Badge de reservas pendentes do dono (instancia o serviço). */
+  private readonly reservations = inject(ReservationsService);
   /** Tempo real (instancia o serviço: conecta só logado, sem UI própria). */
   private readonly realtime = inject(RealtimeService);
   /**
@@ -61,6 +64,8 @@ export class App {
   readonly isAdmin = this.accountSync.isAdmin;
   /** Filas aguardando análise: locais + solicitações de dono (badge). */
   readonly adminPendingCount = this.admin.pendingCount;
+  /** Badge de pendentes em Reservas recebidas (null = sem badge). */
+  readonly ownerReservationsBadge = this.reservations.ownerPendingBadge;
   /** Badge do sino de avisos (teto visual 99+; null = sem badge). */
   readonly notificationsBadge = this.notifications.unreadBadge;
   /** Saldo de pontos formatado p/ o menu; null = ainda não carregou. */
@@ -128,6 +133,7 @@ export class App {
     if (this.menuOpen()) {
       this.notifications.refreshUnreadCount();
       this.points.refreshBalance();
+      this.reservations.refreshOwnerPendingCount();
     }
   }
 
@@ -141,6 +147,7 @@ export class App {
     if (this.accountMenuOpen()) {
       this.notifications.refreshUnreadCount();
       this.points.refreshBalance();
+      this.reservations.refreshOwnerPendingCount();
     }
   }
 

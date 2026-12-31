@@ -1,0 +1,46 @@
+/* Central de reservas do dono — petróleo+champanhe, só variáveis do tema (claro/escuro); hover sem deslocar. */
+.owner-reservations { max-width: 920px; }
+.back { display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 1rem; font-weight: 600; text-decoration: none; }
+.page-head { margin-bottom: 1.2rem; }
+.page-head h1 { margin: 0 0 0.35rem; }
+.skeleton-counters { height: 84px; margin-bottom: 0.8rem; }
+.skeleton-card { height: 148px; margin-bottom: 0.8rem; }
+.state-card { padding: 2.2rem 1.4rem; text-align: center; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); }
+.state-card h2 { margin: 0 0 0.5rem; font-size: 1.3rem; }
+.state-card p { margin: 0 auto 1.1rem; max-width: 52ch; }
+.state-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+.counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin-bottom: 1rem; }
+.counter { display: grid; gap: 0.15rem; justify-items: start; text-align: left; padding: 0.8rem 0.95rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); color: var(--text); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease; }
+.counter:hover { border-color: var(--primary-ink); background: var(--chip-hover-bg); }
+.counter.is-active { border-color: var(--primary-ink); background: var(--primary-soft); }
+.counter-pending { border-color: var(--accent-border); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 70%); }
+.counter-pending.is-active { border-color: var(--accent-ink); }
+.counter-value { font-size: 1.55rem; font-weight: 800; line-height: 1.05; color: var(--heading); font-variant-numeric: tabular-nums; }
+.counter-pending .counter-value { color: var(--accent-ink); }
+.counter-label { font-size: 0.86rem; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
+.period-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.period-tab { min-height: 38px; padding: 0.45rem 1rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease; }
+.period-tab:hover { border-color: var(--primary-ink); color: var(--primary-ink); background: var(--chip-hover-bg); }
+.period-tab.is-active { background: var(--primary); border-color: var(--primary-ink); color: #fff; }
+.filters { display: grid; gap: 0.85rem; align-items: end; margin-bottom: 1.1rem; }
+@media (min-width: 760px) { .filters { grid-template-columns: 1.2fr 1fr 1.2fr auto; } }
+.filters-clear { justify-self: start; }
+.field-hint { display: block; margin-top: 0.35rem; }
+.empty-note { margin: 0; padding: 1rem 1.1rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.day-group { margin-top: 1.5rem; }
+.day-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.55rem; margin: 0 0 0.75rem; font-size: 1.12rem; font-weight: 700; }
+.day-count { font-size: 0.86rem; font-weight: 700; color: var(--muted); }
+.reservation-list { display: grid; gap: 0.8rem; }
+.reservation-card { padding: 1rem 1.1rem 1.05rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); min-width: 0; }
+.reservation-card.is-pending-card { border-color: var(--accent-border); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%); }
+.reservation-place { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin: 0 0 0.55rem; min-width: 0; }
+.reservation-place .place-name { font-weight: 800; color: var(--heading); overflow-wrap: anywhere; }
+.reservation-contact { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0.45rem 0 0; overflow-wrap: anywhere; }
+.reservation-services { margin: 0.55rem 0 0; padding-left: 1.1rem; font-weight: 700; color: var(--primary-ink); overflow-wrap: anywhere; }
+.reservation-service-meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0.4rem 0 0; font-weight: 600; color: var(--text-2); }
+.reservation-total { font-weight: 800; color: var(--heading); font-variant-numeric: tabular-nums; }
+.reservation-actions .open-place { margin-left: auto; }
+@media (max-width: 480px) { .reservation-actions .open-place { margin-left: 0; } }
+.dialog-box { margin-top: 0.85rem; padding: 0.9rem 0.95rem; border: 1px solid var(--danger-border); border-radius: var(--radius-sm); background: var(--danger-soft); }
+.dialog-text { margin: 0 0 0.7rem; font-weight: 600; overflow-wrap: anywhere; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }

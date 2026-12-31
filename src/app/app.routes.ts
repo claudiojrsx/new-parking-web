@@ -200,6 +200,19 @@ export const routes: Routes = [
     title: 'Reservas · Maré',
   },
   {
+    // Central de reservas do dono: todos os locais numa tela só
+    // (GET /me/owner-reservations; API antiga sem a rota mostra
+    // estado honesto). Não colide com o proxy: a API é /me/**, já
+    // coberta pela chave ^/me(/.*)?$ do proxy.conf.json.
+    path: 'reservas-recebidas',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/owner-reservations/owner-reservations').then(
+        (m) => m.OwnerReservations,
+      ),
+    title: 'Reservas recebidas · Maré',
+  },
+  {
     // Comanda digital do local do dono: fila, configuração, código e mesas com QR.
     path: 'meus-locais/:id/pedidos',
     canActivate: [authGuard],

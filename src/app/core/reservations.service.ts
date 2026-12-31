@@ -1,9 +1,20 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import {
+  DestroyRef,
+  Injectable,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { Observable, filter, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   CreateReservationRequest,
+  OwnerReservationPeriod,
+  OwnerReservationsResponse,
   ReservationResponse,
   ReservationSettingsRequest,
   ReservationSettingsResponse,
@@ -11,6 +22,9 @@ import {
   ReservationsResponse,
   RescheduleReservationRequest,
 } from '../shared/models';
+import { AccountSyncService } from './account-sync.service';
+import { AuthService } from './auth.service';
+import { RealtimeService } from './realtime.service';
 
 /** Ações do dono sobre um pedido (trecho final da rota). */
 export type OwnerReservationAction =
@@ -42,6 +56,11 @@ export type OwnerReservationAction =
  * - POST /parking-lots/{id}/reservations/{reservationId}/
  *   confirm|reject{reason}|cancel{reason?}|complete|no-show
  *   → reserva atualizada.
+ * - GET /me/owner-reservations?placeId=&status=&period=today|
+ *   upcoming|past|all&search= → { items, pendingCount, places }
+ *   (central de reservas de todos os locais do dono; pendingCount e
+ *   places globais, sem seguir os filtros). API antiga sem a rota
+ *   responde 404 e a tela mostra o estado honesto.
  * - POST /parking-lots/{id}/reservations/{reservationId}/reschedule
  *   { startsAtUtc, professionalId? } → reserva reagendada (estúdio).
  *   Pedir com serviço/profissional é o mesmo POST público, com
@@ -53,9 +72,115 @@ export type OwnerReservationAction =
 @Injectable({ providedIn: 'root' })
 export class ReservationsService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly accountSync = inject(AccountSyncService);
+  private readonly realtime = inject(RealtimeService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /**
+   * Pendentes de todos os locais (badge do menu "Reservas
+   * recebidas"); null = ainda não carregou/sem local (badge some).
+   * Atualiza ao logar com local, ao navegar (teto 1x/15s), quando o
+   * tempo real avisa reserva mudada e quando a central recarrega —
+   * sem polling. Falha (inclusive 404 de API antiga) mantém o
+   * último valor conhecido, sem quebrar o header.
+   */
+  readonly ownerPendingCount = signal<number | null>(null);
+  readonly ownerPendingBadge = computed<string | null>(() => {
+    const count = this.ownerPendingCount();
+    if (count === null || count <= 0) return null;
+    return count > 99 ? '99+' : String(count);
+  });
+  private pendingFetchedAt = 0;
+  private pendingFetching = false;
+  private pendingRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly publicBaseUrl = `${environment.apiUrl}/public/parking-lots`;
   private readonly meBaseUrl = `${environment.apiUrl}/me`;
   private readonly ownerBaseUrl = `${environment.apiUrl}/parking-lots`;
+
+  constructor() {
+    // Logou e tem local (ou o perfil chegou confirmando): busca o
+    // badge. Deslogou/sem local: badge some.
+    effect(() => {
+      const show = this.auth.isAuthenticated() && this.accountSync.hasPlaces();
+      untracked(() => {
+        if (show) this.refreshOwnerPendingCount(true);
+        else {
+          this.ownerPendingCount.set(null);
+          this.pendingFetchedAt = 0;
+        }
+      });
+    });
+    // Navegar confere de leve (teto no refresh).
+    const navigation = this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe(() => this.refreshOwnerPendingCount());
+    // Reserva nova/decidida em qualquer local: badge na hora
+    // (rajada agrupada num refresh só).
+    const realtime = this.realtime.reservationChanged$.subscribe(() => {
+      if (!this.auth.isAuthenticated() || !this.accountSync.hasPlaces()) return;
+      if (this.pendingRefreshTimer) return;
+      this.pendingRefreshTimer = setTimeout(() => {
+        this.pendingRefreshTimer = null;
+        this.refreshOwnerPendingCount(true);
+      }, 300);
+    });
+    this.destroyRef.onDestroy(() => {
+      navigation.unsubscribe();
+      realtime.unsubscribe();
+      if (this.pendingRefreshTimer) clearTimeout(this.pendingRefreshTimer);
+    });
+  }
+
+  /**
+   * Central do dono: reservas de todos os locais dele, com filtros
+   * opcionais. A resposta também alimenta o badge de pendentes.
+   */
+  listOwner(filters: {
+    placeId?: string;
+    status?: ReservationStatus | '';
+    period?: OwnerReservationPeriod;
+    search?: string;
+  }): Observable<OwnerReservationsResponse> {
+    let params = new HttpParams();
+    if (filters.placeId) params = params.set('placeId', filters.placeId);
+    if (filters.status) params = params.set('status', filters.status);
+    if (filters.period) params = params.set('period', filters.period);
+    if (filters.search?.trim()) params = params.set('search', filters.search.trim());
+    return this.http
+      .get<OwnerReservationsResponse>(`${this.meBaseUrl}/owner-reservations`, { params })
+      .pipe(tap((response) => this.noteOwnerPendingCount(response.pendingCount)));
+  }
+
+  /** Registra o total de pendentes vindo de uma resposta da central. */
+  noteOwnerPendingCount(count: number | null | undefined): void {
+    if (typeof count === 'number' && Number.isFinite(count)) {
+      this.pendingFetchedAt = Date.now();
+      this.ownerPendingCount.set(Math.max(0, count));
+    }
+  }
+
+  /**
+   * Atualiza o badge buscando só o contador (period=today traz
+   * poucos itens e o pendingCount global) — no máximo 1x/15s, salvo
+   * force. Só quem tem local; falha em silêncio.
+   */
+  refreshOwnerPendingCount(force = false): void {
+    if (!this.auth.isAuthenticated() || !this.accountSync.hasPlaces()) return;
+    if (this.pendingFetching) return;
+    if (!force && Date.now() - this.pendingFetchedAt < 15_000) return;
+    this.pendingFetching = true;
+    this.pendingFetchedAt = Date.now();
+    this.listOwner({ period: 'today' }).subscribe({
+      next: () => {
+        this.pendingFetching = false;
+      },
+      error: () => {
+        this.pendingFetching = false;
+      },
+    });
+  }
 
   /** Pedir reserva num local (exige login; nasce aguardando o local). */
   create(placeId: string, request: CreateReservationRequest): Observable<ReservationResponse> {

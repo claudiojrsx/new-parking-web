@@ -5,6 +5,16 @@
       <h1>Meus locais</h1>
       <p class="muted">Atualize vagas e movimento em poucos toques, direto do celular.</p>
     </div>
+    <div class="page-head-actions">
+      @if (lots().length > 0) {
+        <a class="btn btn-secondary" routerLink="/reservas-recebidas">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M4 10h16" /><path d="M8 3v4M16 3v4" /><path d="m9.2 15.4 2 2 3.6-3.8" /></svg>
+          Reservas recebidas
+          @if (ownerReservationsBadge(); as badge) {
+            <span class="pending-reservations-badge" [attr.aria-label]="badge + ' reservas aguardando decisão'">{{ badge }}</span>
+          }
+        </a>
+      }
     @if (canCreatePlaces() !== false) {
       <a class="btn btn-primary" routerLink="/parking-lots/new">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
@@ -13,6 +23,7 @@
         Novo local
       </a>
     }
+    </div>
   </div>
 
   @if (arrivalNotice()) {

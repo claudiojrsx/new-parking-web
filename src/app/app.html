@@ -84,6 +84,11 @@
                 <a class="account-menu-link" role="menuitem" routerLink="/minhas-reservas" routerLinkActive="is-active" (click)="closeMenu()">Minhas reservas</a>
                 <a class="account-menu-link" role="menuitem" routerLink="/meus-pedidos" routerLinkActive="is-active" (click)="closeMenu()">Meus pedidos</a>
                 <a class="account-menu-link" role="menuitem" routerLink="/minhas-avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Minhas avaliações</a>
+                @if (showOwnerToolsLinks()) {
+                  <a class="account-menu-link" role="menuitem" routerLink="/reservas-recebidas" routerLinkActive="is-active" (click)="closeMenu()">Reservas recebidas
+                    @if (ownerReservationsBadge(); as badge) { <span class="favorites-badge" [attr.aria-label]="badge + ' reservas aguardando decisão'">{{ badge }}</span> }
+                  </a>
+                }
                 @if (showMyPlacesLink()) {
                   <a class="account-menu-link" role="menuitem" routerLink="/meus-locais" routerLinkActive="is-active" (click)="closeMenu()">Meus locais</a>
                   <a class="account-menu-link" role="menuitem" routerLink="/planos" routerLinkActive="is-active" (click)="closeMenu()">Planos</a>
@@ -239,6 +244,13 @@
             <a class="topbar-menu-link" routerLink="/planos" routerLinkActive="is-active" (click)="closeMenu()">Planos</a>
           }
           @if (showOwnerToolsLinks()) {
+            <a class="topbar-menu-link" routerLink="/reservas-recebidas" routerLinkActive="is-active" (click)="closeMenu()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M4 10h16" /><path d="M8 3v4M16 3v4" /><path d="m9.2 15.4 2 2 3.6-3.8" /></svg>
+              Reservas recebidas
+              @if (ownerReservationsBadge(); as badge) {
+                <span class="favorites-badge" [attr.aria-label]="badge + ' reservas aguardando decisão'">{{ badge }}</span>
+              }
+            </a>
             <a class="topbar-menu-link" routerLink="/metricas" routerLinkActive="is-active" (click)="closeMenu()">Métricas</a>
             <a class="topbar-menu-link" routerLink="/avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Avaliações dos meus locais</a>
           }

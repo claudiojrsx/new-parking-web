@@ -19,6 +19,13 @@
   margin: 0;
 }
 
+.page-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
 .skeleton-card {
   min-height: 300px;
 }

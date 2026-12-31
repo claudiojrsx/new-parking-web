@@ -357,6 +357,7 @@ no PWA, as fotos já vistas ficam em cache (`/uploads/**`, 30 dias).
 | `/meus-locais/:id/cupons` | **Editor de cupons** do local + validação no balcão (qualquer tipo) |
 | `/meus-locais/:id/eventos` | **Editor da agenda de eventos** e happy hour do local (qualquer tipo) |
 | `/meus-locais/:id/reservas` | **Reservas do local** (dono: liga/desliga + capacidade, fila de pendentes, filtros e decisões) |
+| `/reservas-recebidas` | **Central de reservas do dono** (só logado: todos os locais numa tela, contadores, período/local/status/busca, decisões e badge de pendentes no menu) |
 | `/parking-lots/new` | Novo local (só dono aprovado/admin; começa escolhendo o tipo; nasce aguardando aprovação) |
 | `/parking-lots/:id/edit` | Editar local (tipo travado) |
 | `/admin` | **Administração** (só `isAdmin`: visão geral, **solicitações de dono**, fila de aprovação de locais, locais, usuários — bloquear/desbloquear e **excluir conta** digitando o e-mail, com resumo do que vai embora) |
@@ -455,6 +456,7 @@ src/app/
     my-points/      Meus pontos (saldo, recompensas, histórico)
     my-reservations/ Minhas reservas (próximas, histórico, cancelar)
     reservation-manager/ Reservas do local do dono (configuração + decisões)
+    owner-reservations/ Central de reservas do dono (todos os locais)
     account/        página da conta (/conta, incl. preferências de avisos)
     notifications/  central de avisos (/avisos)
     my-reviews/     Minhas avaliações da conta (/minhas-avaliacoes)
@@ -2518,3 +2520,44 @@ sutil azul-petróleo → champanhe com ícone, temperatura e cidade
 Nominatim; sem localização mostra Santos rotulado). Toque abre
 sensação, mín/máx do dia e vento. Sem migration, sem variável nova.
 Publicado direto no GitHub (commit 38ff42b).
+
+
+## Central de reservas do dono (31/12/2026)
+
+**Reservas recebidas** (`/reservas-recebidas`, só logado) junta os
+pedidos de **todos os locais do dono** numa tela só, sem abrir local
+por local: cabeçalho com contadores clicáveis (**Aguardando sua
+decisão**, **Hoje**, **Próximas**), abas de período
+(**Hoje/Próximas/Passadas/Todas**), filtro por **local** (com os
+pendentes de cada um), filtro por **status** e **busca por cliente**
+(nome/e-mail/telefone, com debounce). A lista agrupa por dia
+(**Hoje/Amanhã/data**, fuso America/Sao_Paulo) e cada card traz
+local + tipo, cliente, contato (telefone, WhatsApp e e-mail quando
+houver), horário/duração, pessoas/mesa/vaga ou serviços +
+profissional + total no estúdio, selo de status, observação e as
+mesmas ações do gerenciador do local — **confirmar**, **recusar**
+(motivo obrigatório), **cancelar** (motivo opcional), **concluir** e
+**não compareceu** — pelas rotas existentes
+`POST /parking-lots/{placeId}/reservations/{id}/confirm|reject|
+cancel|complete|no-show`, com toast global e atalho **Abrir no
+local** para `/meus-locais/:id/reservas` (onde mora a configuração).
+Entradas: **Reservas recebidas** no menu da conta (desktop) e no
+hambúrguer (mobile), só para quem tem local, com **badge de
+pendentes** (atualiza ao logar, ao navegar com teto de 1x/15s, ao
+abrir os menus e pelo tempo real — sem polling), e botão no
+cabeçalho de **Meus locais** com o mesmo badge. Com a tela aberta, o
+evento `reservationChanged` do hub recarrega lista e contadores em
+silêncio (debounce), sem F5.
+
+**Contrato**: `GET /me/owner-reservations?placeId=&status=&period=
+today|upcoming|past|all&search=` → `{ items, pendingCount, places:
+[{ id, name, type, pendingCount }] }` (`pendingCount`/`places`
+globais, sem seguir os filtros; item é a reserva de sempre, com
+`visitorEmail`, serviços/profissional/total quando houver). Se a API
+mandar `todayCount`/`upcomingCount`, os contadores usam; sem eles, a
+tela conta pelos itens de chamadas sem filtro. **API antiga sem a
+rota (404)** mostra estado honesto apontando para Reservas em cada
+local. A rota cai no proxy existente (`^/me(/.*)?$` cobre
+`/me/owner-reservations`) — nenhuma chave nova. Tela em
+`features/owner-reservations/`, chamadas e badge em
+`core/reservations.service.ts`, tipos em `shared/models.ts`.
