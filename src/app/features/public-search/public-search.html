@@ -1,5 +1,36 @@
 <main class="page public-page">
   <section class="search-hero">
+    @if (heroWeather(); as weather) {
+      <div class="hero-weather-wrap">
+        <button type="button" class="hero-weather" (click)="weatherOpen.set(!weatherOpen())"
+          [attr.aria-expanded]="weatherOpen()"
+          [attr.aria-label]="'Clima agora' + (weather.city ? ' em ' + weather.city : '') + ': ' + weather.temperature + ' graus, ' + weather.label">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            @switch (weather.icon) {
+              @case ('sun') { <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /> }
+              @case ('moon') { <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" /> }
+              @case ('partly') { <circle cx="8" cy="8" r="3" /><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1" /><path d="M10 20h8.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 9.4 14 3.2 3.2 0 0 0 10 20Z" /> }
+              @case ('rain') { <path d="M7 15h10.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 8.6 3.6 3.6 0 0 0 7 15Z" /><path d="M8 18l-1 2.5M12.5 18l-1 2.5M17 18l-1 2.5" /> }
+              @case ('drizzle') { <path d="M7 14h10.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7.6 3.6 3.6 0 0 0 7 14Z" /><path d="M8.5 17.5h.01M12.5 19h.01M16.5 17.5h.01" stroke-width="2.6" /> }
+              @case ('storm') { <path d="M7 14h10.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7.6 3.6 3.6 0 0 0 7 14Z" /><path d="M12.5 14.5 10 18h2.5L10.5 21.5" /> }
+              @case ('fog') { <path d="M7 10h10.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 3.6 3.6 3.6 0 0 0 7 10Z" /><path d="M4 15h16M6 19h12" /> }
+              @default { <path d="M7 18h10.5a4.5 4.5 0 0 0 .8-8.9A6 6 0 0 0 6.6 10 4 4 0 0 0 7 18Z" /> }
+            }
+          </svg>
+          <span class="hero-weather-temp">{{ weather.temperature }}°</span>
+          @if (weather.city) { <span class="hero-weather-city">{{ weather.city }}</span> }
+        </button>
+        @if (weatherOpen()) {
+          <div class="hero-weather-detail" role="status">
+            <strong>{{ weather.label }}</strong>
+            @if (weather.apparent !== null) { <span>Sensação de {{ weather.apparent }}°</span> }
+            @if (weather.max !== null && weather.min !== null) { <span>Hoje entre {{ weather.min }}° e {{ weather.max }}°</span> }
+            @if (weather.windKmh !== null) { <span>Vento de {{ weather.windKmh }} km/h</span> }
+            <small>Dados: Open-Meteo</small>
+          </div>
+        }
+      </div>
+    }
     <div class="search-hero-text">
       <p class="eyebrow">Veja como a cidade está agora</p>
       <h1>{{ heading().title }}</h1>

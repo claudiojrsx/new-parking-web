@@ -38,9 +38,21 @@ import { FavoriteButton } from '../../shared/favorite-button';
 import { LiveStatusChip } from '../../shared/place-type';
 import { todayEventLabel } from '../../shared/events';
 import { chipPrices, spotsState } from '../../shared/parking-info';
+import { WeatherIconGroup, weatherCondition } from '../../shared/weather';
 
 /** Ponto de referência padrão da busca e do mapa enquanto o usuário não compartilha a localização. */
 const SANTOS_CENTER = { latitude: -23.9608, longitude: -46.3336 };
+
+interface HeroWeather {
+  temperature: number;
+  apparent: number | null;
+  max: number | null;
+  min: number | null;
+  windKmh: number | null;
+  label: string;
+  icon: WeatherIconGroup;
+  city: string | null;
+}
 
 interface ReferencePoint {
   latitude: number;
@@ -395,6 +407,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly userLocation = signal<ReferencePoint | null>(null);
   readonly locating = signal(false);
   readonly locationError = signal<string | null>(null);
+  /** Clima sutil no canto do hero (Open-Meteo, direto do front). */
+  readonly heroWeather = signal<HeroWeather | null>(null);
+  readonly weatherOpen = signal(false);
 
   readonly referenceLabel = computed(() =>
     this.userLocation() ? 'Distâncias a partir da sua localização.' : 'Distâncias a partir do centro do mapa — use sua localização para medir de onde você está.',
@@ -538,6 +553,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // Aba vinda da URL (?tipo=beautyStudio) pode estar fora da vista no celular.
     this.scrollActiveTabIntoView();
     if (this.searched()) this.load(true);
+    this.autoLocate();
   }
 
   ngOnDestroy(): void {
@@ -805,6 +821,91 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.load(true);
   }
 
+
+  /**
+   * Ao abrir: centra o mapa na localização da pessoa e mostra o clima
+   * da cidade dela — SEM disparar busca de locais (pinos/cards seguem
+   * sob demanda). Negada/indisponível: centro padrão + clima de Santos
+   * rotulado, sem erro feio.
+   */
+  private autoLocate(): void {
+    const fallback = () => void this.loadHeroWeather(SANTOS_CENTER.latitude, SANTOS_CENTER.longitude, false);
+    if (!navigator.geolocation) { fallback(); return; }
+    const request = () => navigator.geolocation.getCurrentPosition(
+      (position) => {
+        this.userLocation.set({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        this.renderUserMarker();
+        this.centerOnUser();
+        void this.loadHeroWeather(position.coords.latitude, position.coords.longitude, true);
+        // Link já filtrado (?tipo=): distâncias recalculam da pessoa.
+        if (this.searched()) this.load(true);
+      },
+      () => fallback(),
+      { timeout: 8000, maximumAge: 300000 },
+    );
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'geolocation' as PermissionName })
+        .then((status) => { if (status.state === 'denied') fallback(); else request(); })
+        .catch(() => request());
+    } else request();
+  }
+
+  private centerOnUser(): void {
+    const location = this.userLocation();
+    if (!this.map || !location) return;
+    this.suppressAreaSearch = true;
+    if (this.suppressTimer) clearTimeout(this.suppressTimer);
+    this.suppressTimer = setTimeout(() => (this.suppressAreaSearch = false), 800);
+    this.map.setView([location.latitude, location.longitude], Math.max(this.map.getZoom(), 14));
+  }
+
+  /** Clima atual via Open-Meteo sem chave, cache de 30 min por grade. */
+  private async loadHeroWeather(latitude: number, longitude: number, isUser: boolean): Promise<void> {
+    const key = `mare-hero-weather:${latitude.toFixed(2)},${longitude.toFixed(2)}`;
+    try {
+      const cached = JSON.parse(localStorage.getItem(key) ?? 'null') as { at: number; data: HeroWeather } | null;
+      if (cached && Date.now() - cached.at < 30 * 60 * 1000) { this.heroWeather.set(cached.data); return; }
+    } catch { /* cache é opcional */ }
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+        '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m' +
+        '&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1';
+      const [weatherRes, city] = await Promise.all([
+        fetch(url),
+        isUser ? this.reverseCity(latitude, longitude) : Promise.resolve('Santos'),
+      ]);
+      if (!weatherRes.ok) return;
+      const json = await weatherRes.json();
+      const current = json?.current;
+      if (typeof current?.temperature_2m !== 'number') return;
+      const condition = weatherCondition(current.weather_code ?? null, current.is_day === 1);
+      const data: HeroWeather = {
+        temperature: Math.round(current.temperature_2m),
+        apparent: typeof current.apparent_temperature === 'number' ? Math.round(current.apparent_temperature) : null,
+        max: typeof json?.daily?.temperature_2m_max?.[0] === 'number' ? Math.round(json.daily.temperature_2m_max[0]) : null,
+        min: typeof json?.daily?.temperature_2m_min?.[0] === 'number' ? Math.round(json.daily.temperature_2m_min[0]) : null,
+        windKmh: typeof current.wind_speed_10m === 'number' ? Math.round(current.wind_speed_10m) : null,
+        label: condition?.label ?? 'Agora',
+        icon: condition?.icon ?? 'cloud',
+        city,
+      };
+      this.heroWeather.set(data);
+      try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch { /* opcional */ }
+    } catch { /* clima some gracioso */ }
+  }
+
+  private async reverseCity(latitude: number, longitude: number): Promise<string | null> {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=jsonv2&zoom=10&accept-language=pt-BR`,
+      );
+      if (!res.ok) return null;
+      const json = await res.json();
+      const a = json?.address ?? {};
+      return a.city ?? a.town ?? a.municipality ?? a.village ?? json?.name ?? null;
+    } catch { return null; }
+  }
+
   useMyLocation(): void {
     if (!navigator.geolocation) {
       this.locationError.set('Seu navegador não oferece localização. A busca continua a partir do centro do mapa.');
@@ -820,6 +921,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           longitude: position.coords.longitude,
         });
         this.renderUserMarker();
+        this.centerOnUser();
+        void this.loadHeroWeather(position.coords.latitude, position.coords.longitude, true);
         this.revealPins();
         this.pendingResultsScroll = true;
         this.load(true);
