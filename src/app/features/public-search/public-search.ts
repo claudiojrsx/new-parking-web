@@ -521,6 +521,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private pendingResultsScroll = false;
   /** Debounce da atualização de pinos ao terminar de mover o mapa. */
   private viewportTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * Remover um pino fora do recorte fecha o popup dele, mas não é a
+   * pessoa fechando o destaque: o card sobreposto continua aberto.
+   */
+  private suppressPopupCloseSelection = false;
 
   /** Mostra resultados e pinos (ação da pessoa). */
   private revealPins(): void {
@@ -532,9 +537,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     return typeof window !== 'undefined' && window.innerWidth <= 860;
   }
 
-  /** Fecha o card sobreposto do mapa (mobile). */
+  /** Fecha o destaque do mapa: card sobreposto e mini popup juntos. */
   closeSelectedCard(): void {
     this.selectedId.set(null);
+    this.map?.closePopup();
     this.updatePinSelection();
   }
 
@@ -1060,6 +1066,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private selectFromMarker(lot: PublicParkingLotResponse): void {
     this.selectedId.set(lot.id);
     this.updatePinSelection();
+    // O Leaflet alterna (fecha) o popup ao clicar no pino já aberto;
+    // aqui clicar no mesmo pino mantém o destaque, nunca fecha.
+    const marker = this.markerById.get(lot.id);
+    if (marker && !marker.isPopupOpen()) marker.openPopup();
     // No celular o destaque é o card sobreposto ao mapa (referência do
     // Claudio): não rola a lista. No desktop, traz o card para a vista.
     if (this.isMobileViewport()) return;
@@ -1259,7 +1269,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     const desired = new Map(this.pinnedResults().map((lot) => [lot.id, lot]));
     for (const [id, marker] of [...this.markerById]) {
       if (!desired.has(id)) {
+        this.suppressPopupCloseSelection = true;
         marker.remove();
+        this.suppressPopupCloseSelection = false;
         this.markerById.delete(id);
       }
     }
@@ -1270,10 +1282,25 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         title: lot.name,
         keyboard: true,
       });
-      // No celular o destaque é o card sobreposto; popup do Leaflet
-      // junto duplicava a UI e o pan automático dele disparava o
-      // recálculo que fechava tudo. Popup só no desktop.
-      if (!this.isMobileViewport()) marker.bindPopup(this.buildPopup(lot));
+      // Mini detalhes também no celular, junto do card sobreposto
+      // (pedido do Claudio). autoPan desligado: era o pan automático
+      // do popup que disparava o moveend e, com a recriação antiga
+      // dos pinos, fechava tudo — abrir e sumir. Com autoPan off e
+      // pinos por diferença, o popup abre de primeira e fica.
+      marker.bindPopup(this.buildPopup(lot), {
+        autoPan: false,
+        maxWidth: 280,
+      });
+      marker.on('popupclose', () => {
+        // Fechar no × do popup (ou clicando no mapa) fecha o card
+        // junto; trocar de pino passa por aqui antes de selecionar o
+        // novo, e remover pino fora do recorte não fecha o destaque.
+        if (this.suppressPopupCloseSelection) return;
+        if (this.selectedId() === lot.id) {
+          this.selectedId.set(null);
+          this.updatePinSelection();
+        }
+      });
       marker.on('click', () => this.selectFromMarker(lot));
       marker.addTo(this.markersLayer);
       this.markerById.set(lot.id, marker);
