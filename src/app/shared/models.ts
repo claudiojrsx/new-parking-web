@@ -1258,6 +1258,8 @@ export interface PlaceEventResponse {
   endTime: string;
   crossesMidnight: boolean;
   isActive: boolean;
+  /** Banner opcional do evento (URL pública); null = sem banner. Resolva com resolvePhotoUrl. */
+  imageUrl?: string | null;
   createdAtUtc: string;
   updatedAtUtc: string;
 }
@@ -1293,6 +1295,8 @@ export interface PublicPlaceEventOccurrenceResponse {
   crossesMidnight: boolean;
   isToday: boolean;
   isOngoing: boolean;
+  /** Banner opcional do evento (URL pública); null = sem banner. */
+  imageUrl?: string | null;
 }
 
 /** Agenda pública do local: ocorrências dos próximos 14 dias, em ordem. */
@@ -1309,6 +1313,8 @@ export interface TodayEventResponse {
   endTime: string;
   crossesMidnight: boolean;
   isOngoing: boolean;
+  /** Banner opcional do evento (miniatura do selo); null = sem banner. */
+  imageUrl?: string | null;
 }
 
 // ----- Pontos e fidelidade -----

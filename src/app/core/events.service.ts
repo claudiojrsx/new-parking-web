@@ -58,6 +58,30 @@ export class EventsService {
     );
   }
 
+  /** Envia/troca o banner do evento (multipart campo "file"). */
+  uploadImage(
+    parkingLotId: string,
+    eventId: string,
+    file: File,
+  ): Observable<PlaceEventResponse> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<PlaceEventResponse>(
+      `${this.ownerBaseUrl}/${parkingLotId}/events/${eventId}/image`,
+      form,
+    );
+  }
+
+  /** Remove o banner do evento (idempotente no servidor). */
+  removeImage(
+    parkingLotId: string,
+    eventId: string,
+  ): Observable<PlaceEventResponse> {
+    return this.http.delete<PlaceEventResponse>(
+      `${this.ownerBaseUrl}/${parkingLotId}/events/${eventId}/image`,
+    );
+  }
+
   delete(parkingLotId: string, eventId: string): Observable<void> {
     return this.http.delete<void>(
       `${this.ownerBaseUrl}/${parkingLotId}/events/${eventId}`,

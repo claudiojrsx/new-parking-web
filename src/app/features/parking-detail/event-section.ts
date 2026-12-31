@@ -14,6 +14,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { EventsService } from '../../core/events.service';
 import { MetricsService } from '../../core/metrics.service';
 import { PublicPlaceEventOccurrenceResponse } from '../../shared/models';
+import { resolvePhotoUrl } from '../../shared/parking-photo';
 import {
   EventCategoryIcon,
   eventCategoryLabel,
@@ -61,6 +62,8 @@ export class EventSection implements OnInit, OnDestroy {
   private readonly sectionEl = viewChild<ElementRef<HTMLElement>>('eventSection');
   private observer: IntersectionObserver | null = null;
   private eventViewRecorded = false;
+
+  private readonly failedBanners = signal<ReadonlySet<string>>(new Set());
 
   readonly state = signal<EventSectionState>('hidden');
   readonly occurrences = signal<PublicPlaceEventOccurrenceResponse[]>([]);
@@ -124,6 +127,16 @@ export class EventSection implements OnInit, OnDestroy {
 
   retry(): void {
     this.load();
+  }
+
+  /** Banner do evento resolvido; sem banner/erro de carga = card como antes. */
+  bannerSrc(occurrence: PublicPlaceEventOccurrenceResponse): string | null {
+    if (this.failedBanners().has(occurrence.eventId)) return null;
+    return resolvePhotoUrl(occurrence.imageUrl);
+  }
+
+  hideBanner(occurrence: PublicPlaceEventOccurrenceResponse): void {
+    this.failedBanners.update((failed) => new Set(failed).add(occurrence.eventId));
   }
 
   categoryLabel(occurrence: PublicPlaceEventOccurrenceResponse): string {

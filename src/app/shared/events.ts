@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
+import { resolvePhotoUrl } from './parking-photo';
 import {
   PlaceEventCategory,
   PlaceEventResponse,
@@ -103,7 +104,9 @@ export class EventCategoryIcon {
   imports: [EventCategoryIcon],
   template: `
     <span class="today-event-badge" [class.is-ongoing]="event().isOngoing">
-      @if (event().isOngoing) {
+      @if (thumbSrc(); as src) {
+        <img class="today-event-thumb" [src]="src" alt="" loading="lazy" decoding="async" (error)="thumbFailed.set(true)" />
+      } @else if (event().isOngoing) {
         <span class="ongoing-dot" aria-hidden="true"></span>
       } @else {
         <app-event-category-icon [category]="event().category" [size]="13" />
@@ -124,6 +127,10 @@ export class EventCategoryIcon {
       background: var(--success-soft); color: var(--success);
       border-color: var(--success-border);
     }
+    .today-event-thumb {
+      width: 20px; height: 20px; flex: none; border-radius: 50%;
+      object-fit: cover; border: 1px solid var(--accent-border);
+    }
     .ongoing-dot {
       width: 7px; height: 7px; flex: none; border-radius: 50%;
       background: currentColor;
@@ -141,6 +148,11 @@ export class EventCategoryIcon {
 export class TodayEventBadge {
   readonly event = input.required<TodayEventResponse>();
   protected readonly label = computed(() => todayEventLabel(this.event()));
+  protected readonly thumbFailed = signal(false);
+  /** Miniatura do banner no selo; sem banner/erro de carga = ícone como antes. */
+  protected readonly thumbSrc = computed(() =>
+    this.thumbFailed() ? null : resolvePhotoUrl(this.event().imageUrl),
+  );
 }
 
 /** Texto do selo de hoje (card e popup do pino usam o mesmo). */

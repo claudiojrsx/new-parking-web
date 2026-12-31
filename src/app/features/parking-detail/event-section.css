@@ -36,10 +36,22 @@
 
 .event-items { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
 .event-item {
-  display: flex; align-items: flex-start; gap: 0.75rem;
   padding: 0.8rem 0.95rem;
   border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.event-row { display: flex; align-items: flex-start; gap: 0.75rem; }
+/* banner do evento: arte da promoção no topo do card, proporção de
+   banner (recorte central), sem empurrar o texto no mobile */
+.event-item.has-banner { padding: 0 0 0.8rem; }
+.event-item.has-banner .event-row { padding: 0.8rem 0.95rem 0; }
+.event-banner {
+  display: block; width: 100%; aspect-ratio: 21 / 9;
+  object-fit: cover; background: var(--surface-2);
+}
+@media (max-width: 560px) {
+  .event-banner { aspect-ratio: 16 / 9; }
 }
 .event-day.is-today .event-item { border-color: var(--accent-border); }
 .event-item.is-ongoing {

@@ -32,6 +32,7 @@ import {
 } from '../../shared/events';
 import { DAY_NAMES, WEEK_ORDER } from '../../shared/opening-hours';
 import { PlanLock } from '../../shared/plan-lock';
+import { resolvePhotoUrl } from '../../shared/parking-photo';
 import { PlaceTypeBadge, placeTypeMeta } from '../../shared/place-type';
 
 type EditorState = 'loading' | 'ready' | 'not-found' | 'error';
@@ -127,6 +128,15 @@ export class EventEditor implements OnInit, OnDestroy {
   readonly formIsActive = signal(true);
   readonly formError = signal<string | null>(null);
   readonly formSaving = signal(false);
+  /**
+   * Banner do evento: arquivo escolhido no formulário (preview local;
+   * sobe junto ao salvar — na criação, logo depois de criar) e a URL
+   * atual quando editando. Remover é ação imediata no evento salvo.
+   */
+  readonly formBannerFile = signal<File | null>(null);
+  readonly formBannerPreview = signal<string | null>(null);
+  readonly formBannerUrl = signal<string | null>(null);
+  readonly bannerBusy = signal(false);
 
   /** Fim antes do início no formulário: aviso "vira a madrugada". */
   readonly formCrossesMidnight = computed(() =>
@@ -146,6 +156,7 @@ export class EventEditor implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearBannerPreview();
   }
 
   retry(): void {
@@ -210,6 +221,7 @@ export class EventEditor implements OnInit, OnDestroy {
     this.formEndTime.set('21:00');
     this.formIsActive.set(true);
     this.formError.set(null);
+    this.resetBanner(null);
     this.confirmDeleteId.set(null);
     this.formOpen.set(true);
     this.scrollToForm();
@@ -228,6 +240,7 @@ export class EventEditor implements OnInit, OnDestroy {
     this.formEndTime.set(event.endTime);
     this.formIsActive.set(event.isActive);
     this.formError.set(null);
+    this.resetBanner(event.imageUrl ?? null);
     this.confirmDeleteId.set(null);
     this.formOpen.set(true);
     this.scrollToForm();
@@ -237,6 +250,76 @@ export class EventEditor implements OnInit, OnDestroy {
     this.formOpen.set(false);
     this.editingId.set(null);
     this.formError.set(null);
+    this.resetBanner(null);
+  }
+
+  // ----- banner do evento -----
+
+  bannerSrc(event: PlaceEventResponse): string | null {
+    return resolvePhotoUrl(event.imageUrl);
+  }
+
+  /** Preview do formulário: arquivo novo escolhido ou banner atual. */
+  formBannerSrc(): string | null {
+    return this.formBannerPreview() ?? resolvePhotoUrl(this.formBannerUrl());
+  }
+
+  onBannerSelected(inputEvent: Event): void {
+    const input = inputEvent.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.formError.set('O banner precisa ser uma imagem JPEG, PNG ou WebP.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.formError.set('O banner pode ter no máximo 5 MB.');
+      return;
+    }
+    this.formError.set(null);
+    this.clearBannerPreview();
+    this.formBannerFile.set(file);
+    this.formBannerPreview.set(URL.createObjectURL(file));
+  }
+
+  /** Descarta o arquivo escolhido (o banner atual, se houver, fica). */
+  discardBannerFile(): void {
+    this.clearBannerPreview();
+    this.formBannerFile.set(null);
+  }
+
+  /** Remove o banner já salvo do evento em edição (ação imediata). */
+  removeBanner(): void {
+    const editingId = this.editingId();
+    if (!editingId || this.bannerBusy()) return;
+    this.bannerBusy.set(true);
+    this.eventsService.removeImage(this.lotId, editingId).subscribe({
+      next: (updated) => {
+        this.upsertEvent(updated);
+        this.formBannerUrl.set(updated.imageUrl ?? null);
+        this.bannerBusy.set(false);
+        this.toast.success('Banner removido do evento.');
+      },
+      error: (err: unknown) => {
+        this.bannerBusy.set(false);
+        this.formError.set(
+          apiErrorMessage(err, 'Não foi possível remover o banner agora.'),
+        );
+      },
+    });
+  }
+
+  private resetBanner(imageUrl: string | null): void {
+    this.clearBannerPreview();
+    this.formBannerFile.set(null);
+    this.formBannerUrl.set(imageUrl);
+  }
+
+  private clearBannerPreview(): void {
+    const preview = this.formBannerPreview();
+    if (preview) URL.revokeObjectURL(preview);
+    this.formBannerPreview.set(null);
   }
 
   onCategoryChange(event: Event): void {
@@ -294,16 +377,39 @@ export class EventEditor implements OnInit, OnDestroy {
     const call = editingId
       ? this.eventsService.update(this.lotId, editingId, request)
       : this.eventsService.create(this.lotId, request);
+    const bannerFile = this.formBannerFile();
     call.subscribe({
       next: (saved) => {
         this.upsertEvent(saved);
-        this.formSaving.set(false);
-        this.closeForm();
-        this.toast.success(
-          saved.isActive
-            ? `“${saved.title}” está na agenda pública do local.`
-            : `“${saved.title}” salvo pausado — ative quando quiser mostrar.`,
-        );
+        if (!bannerFile) {
+          this.formSaving.set(false);
+          this.closeForm();
+          this.toast.success(
+            saved.isActive
+              ? `“${saved.title}” está na agenda pública do local.`
+              : `“${saved.title}” salvo pausado — ative quando quiser mostrar.`,
+          );
+          return;
+        }
+        // Banner escolhido sobe logo depois de salvar o evento.
+        this.eventsService.uploadImage(this.lotId, saved.id, bannerFile).subscribe({
+          next: (withBanner) => {
+            this.upsertEvent(withBanner);
+            this.formSaving.set(false);
+            this.closeForm();
+            this.toast.success(`“${saved.title}” salvo com banner na agenda pública.`);
+          },
+          error: (err: unknown) => {
+            this.formSaving.set(false);
+            this.closeForm();
+            this.toast.error(
+              apiErrorMessage(
+                err,
+                'O evento foi salvo, mas o banner não subiu. Edite o evento e tente de novo.',
+              ),
+            );
+          },
+        });
       },
       error: (err: unknown) => {
         this.formSaving.set(false);

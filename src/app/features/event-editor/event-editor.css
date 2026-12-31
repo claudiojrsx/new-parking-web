@@ -106,6 +106,21 @@
   border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); box-shadow: var(--shadow);
 }
+.event-card.has-banner { padding: 0 0 1.05rem; overflow: hidden; }
+.event-card-banner {
+  display: block; width: 100%; aspect-ratio: 21 / 9;
+  object-fit: cover; background: var(--surface-2); margin-bottom: 0.9rem;
+}
+.event-card.has-banner .event-card-body { padding: 0 1.15rem; }
+.event-card.has-banner .confirm-bar { margin-left: 1.15rem; margin-right: 1.15rem; }
+.banner-preview {
+  display: block; width: 100%; max-width: 520px; aspect-ratio: 21 / 9;
+  object-fit: cover; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface-2);
+  margin-bottom: 0.55rem;
+}
+.banner-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+.banner-pick { cursor: pointer; }
 .event-card.is-dim .event-title h2,
 .event-card.is-dim .event-when,
 .event-card.is-dim .event-description { opacity: 0.72; }

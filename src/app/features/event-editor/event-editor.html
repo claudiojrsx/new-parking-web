@@ -224,6 +224,42 @@
           </label>
         </div>
 
+        <div class="field">
+          <span>Banner do evento (opcional)</span>
+          @if (formBannerSrc(); as src) {
+            <img class="banner-preview" [src]="src" alt="Prévia do banner do evento" />
+          }
+          <div class="banner-actions">
+            <label class="btn btn-ghost btn-small banner-pick">
+              {{ formBannerSrc() ? 'Trocar banner' : 'Escolher banner' }}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                (change)="onBannerSelected($event)"
+              />
+            </label>
+            @if (formBannerFile()) {
+              <button type="button" class="btn btn-ghost btn-small" (click)="discardBannerFile()">
+                Descartar escolha
+              </button>
+            } @else if (editingId() && formBannerUrl()) {
+              <button
+                type="button"
+                class="btn btn-ghost btn-small btn-danger-text"
+                [disabled]="bannerBusy()"
+                (click)="removeBanner()">
+                {{ bannerBusy() ? 'Removendo…' : 'Remover banner' }}
+              </button>
+            }
+          </div>
+          <small class="muted field-hint">
+            Arte da promoção ou da festa, em formato de banner (deitado). Aparece no
+            card do evento na página pública e como miniatura do selo “Hoje” na busca.
+            JPEG, PNG ou WebP de até 5 MB.
+          </small>
+        </div>
+
         @if (formCrossesMidnight()) {
           <p class="midnight-hint" role="status">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -274,7 +310,11 @@
     } @else {
       <section class="event-list" aria-label="Eventos do local">
         @for (event of sortedEvents(); track event.id) {
-          <article class="event-card" [class.is-dim]="!event.isActive">
+          <article class="event-card" [class.is-dim]="!event.isActive" [class.has-banner]="bannerSrc(event)">
+            @if (bannerSrc(event); as src) {
+              <img class="event-card-banner" [src]="src" [alt]="'Banner de ' + event.title" loading="lazy" decoding="async" />
+            }
+            <div class="event-card-body">
             <div class="event-head">
               <span class="event-icon" aria-hidden="true">
                 <app-event-category-icon [category]="event.category" [size]="19" />
@@ -321,6 +361,7 @@
               <button type="button" class="btn btn-ghost btn-small btn-danger-text" (click)="askDelete(event.id)">Excluir</button>
             </div>
 
+            </div>
             @if (confirmDeleteId() === event.id) {
               <div class="confirm-bar" role="alert">
                 <span>Excluir “{{ event.title }}” da agenda? Não tem volta.</span>
