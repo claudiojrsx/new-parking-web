@@ -296,7 +296,7 @@ export interface TransferPlaceResponse {
 export interface ParkingLotResponse {
   id: string;
   ownerId: string;
-  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria ou estúdio de beleza. */
+  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria, estúdio de beleza ou perfumaria. */
   type: PlaceType;
   name: string;
   address: string;
@@ -341,7 +341,7 @@ export interface ParkingLotResponse {
   averageRating: number | null;
   /** Quantidade de avaliações visíveis. */
   reviewCount: number;
-  /** Tem cardápio/serviços com itens (estacionamento sempre false). */
+  /** Tem cardápio/serviços/produtos com itens (estacionamento sempre false). */
   hasMenu: boolean;
   /** Quantidade de itens do cardápio. */
   menuItemCount: number;
@@ -386,7 +386,7 @@ export interface ParkingLotResponse {
 /** Visão pública de um local (GET /public/parking-lots) — sem dados do dono. */
 export interface PublicParkingLotResponse {
   id: string;
-  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria ou estúdio de beleza. */
+  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria, estúdio de beleza ou perfumaria. */
   type: PlaceType;
   name: string;
   address: string;
@@ -434,7 +434,7 @@ export interface PublicParkingLotResponse {
   averageRating: number | null;
   /** Quantidade de avaliações visíveis. */
   reviewCount: number;
-  /** Tem cardápio/serviços com itens (estacionamento sempre false). */
+  /** Tem cardápio/serviços/produtos com itens (estacionamento sempre false). */
   hasMenu: boolean;
   /** Quantidade de itens do cardápio. */
   menuItemCount: number;
@@ -471,7 +471,8 @@ export interface PublicParkingLotResponse {
 export interface PublicParkingSearchParams {
   /**
    * Tipo do local, ou lista de tipos separada por vírgula
-   * (grupo "Comer e beber": "bar,pizzeria,cafe,iceCreamShop,bakery");
+   * (grupo "Comer e beber": "bar,pizzeria,cafe,iceCreamShop,bakery";
+   * grupo "Beleza": "beautyStudio,perfumery");
    * omitido = todos.
    */
   type?: string;
@@ -566,7 +567,7 @@ export interface MetricsTotalsResponse {
   callClicks: number;
   shareClicks: number;
   favoriteClicks: number;
-  /** Visualizações da seção Cardápio/Serviços no detalhe. */
+  /** Visualizações da seção Cardápio/Serviços/Produtos no detalhe. */
   menuViews: number;
   /** Visualizações da seção Ao vivo (câmeras) no detalhe. */
   cameraViews: number;
@@ -664,7 +665,7 @@ export interface MenuItemOptionGroup {
   options: MenuItemOption[];
 }
 
-/** Item do cardápio/serviços. price 0 = exibir "Consultar". */
+/** Item do cardápio/serviços/produtos. price 0 = exibir "Consultar". */
 export interface MenuItemResponse {
   id: string;
   categoryId: string;

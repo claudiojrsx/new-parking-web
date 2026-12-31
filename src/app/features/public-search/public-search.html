@@ -42,7 +42,7 @@
         <span class="sr-only">Buscar</span>
         <input
           type="search"
-          placeholder="Buscar bares, cafés, quiosques, estacionamentos…"
+          placeholder="Buscar bares, cafés, perfumarias, estacionamentos…"
           autocomplete="off"
           [value]="searchText()"
           (input)="onSearchInput($event)"
@@ -118,12 +118,12 @@
     <button
       type="button"
       role="tab"
-      id="type-tab-beautyStudio"
+      id="type-tab-beleza"
       class="type-tab"
-      [class.is-active]="tab() === 'beautyStudio'"
-      [attr.aria-selected]="tab() === 'beautyStudio'"
-      [tabIndex]="tab() === 'beautyStudio' ? 0 : -1"
-      (click)="selectTab('beautyStudio')">
+      [class.is-active]="tab() === 'beauty'"
+      [attr.aria-selected]="tab() === 'beauty'"
+      [tabIndex]="tab() === 'beauty' ? 0 : -1"
+      (click)="selectTab('beauty')">
       <app-place-type-icon type="beautyStudio" [size]="15" />
       Beleza
     </button>
@@ -150,6 +150,32 @@
           (click)="selectFoodType(meta.type)">
           <app-place-type-icon [type]="meta.type" [size]="14" />
           {{ meta.plural }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (tab() === 'beauty') {
+    <div class="food-chips" role="group" aria-label="Refinar Beleza">
+      <button
+        type="button"
+        id="beauty-chip-todos"
+        class="food-chip"
+        [class.is-active]="beautyType() === null"
+        [attr.aria-pressed]="beautyType() === null"
+        (click)="selectBeautyType(null)">
+        Todos
+      </button>
+      @for (chip of beautyTypes; track chip.type) {
+        <button
+          type="button"
+          [id]="'beauty-chip-' + chip.type"
+          class="food-chip"
+          [class.is-active]="beautyType() === chip.type"
+          [attr.aria-pressed]="beautyType() === chip.type"
+          (click)="selectBeautyType(chip.type)">
+          <app-place-type-icon [type]="chip.type" [size]="14" />
+          {{ chip.chipLabel }}
         </button>
       }
     </div>

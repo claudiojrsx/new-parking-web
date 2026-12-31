@@ -102,7 +102,7 @@ export class Metrics implements OnInit {
         value: totals.shareClicks, variation: variation.shareClicks },
       { key: 'favoriteClicks', label: 'Favoritos', hint: 'salvaram nos favoritos do aparelho',
         value: totals.favoriteClicks, variation: variation.favoriteClicks },
-      { key: 'menuViews', label: 'Cardápio/serviços', hint: 'viram o cardápio ou os serviços na página do local',
+      { key: 'menuViews', label: 'Cardápio/serviços/produtos', hint: 'viram o cardápio, os serviços ou os produtos na página do local',
         value: totals.menuViews ?? 0, variation: variation.menuViews ?? null },
       { key: 'cameraViews', label: 'Câmeras', hint: 'viram a câmera ao vivo na página do local',
         value: totals.cameraViews ?? 0, variation: variation.cameraViews ?? null },

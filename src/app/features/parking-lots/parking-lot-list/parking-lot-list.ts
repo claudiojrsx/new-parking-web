@@ -84,7 +84,7 @@ export class ParkingLotList implements OnInit {
   /** Ids com PATCH de disponibilidade/movimento em andamento. */
   readonly savingIds = signal<ReadonlySet<string>>(new Set());
   readonly liveStatusOptions = LIVE_STATUS_OPTIONS;
-  /** Rótulo do botão de itens: Cardápio × Serviços (estúdio). */
+  /** Rótulo do botão de itens: Cardápio × Serviços × Produtos (perfumaria). */
   protected readonly menuLabel = menuLabel;
   /** Comanda digital: só tipos de comida têm botão Pedidos. */
   protected readonly isMenuOrderingType = isMenuOrderingType;

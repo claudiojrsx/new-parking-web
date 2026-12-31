@@ -13,7 +13,7 @@
     } @else if (editingId()) {
       Editar local
     } @else if (placeType()) {
-      Novo {{ typeMeta().label.toLowerCase() }}
+      {{ newPlaceTitle() }}
     } @else {
       Novo local
     }

@@ -3,10 +3,12 @@ import { Component, computed, input } from '@angular/core';
 /**
  * Tipos de local da plataforma (espelha o `type` da API). O nome Parking
  * continua sendo a marca; o local pode ser estacionamento, quiosque de
- * praia, bar, pizzaria, café, sorveteria, padaria ou estúdio de beleza. O tipo é escolhido
- * no cadastro e não muda na edição. Só o estacionamento tem vagas e
- * preço por hora; os demais têm descrição, faixa de preço, movimento
- * agora, cardápio (no estúdio, "Serviços"), agenda, cupons e reserva.
+ * praia, bar, pizzaria, café, sorveteria, padaria, estúdio de beleza
+ * ou perfumaria. O tipo é escolhido no cadastro e não muda na edição.
+ * Só o estacionamento tem vagas e preço por hora; os demais têm
+ * descrição, faixa de preço, movimento agora, cardápio (no estúdio,
+ * "Serviços"; na perfumaria, "Produtos"), agenda e cupons. Reserva é
+ * de todos menos a perfumaria; comanda, só dos tipos de comida.
  */
 export type PlaceType =
   | 'parking'
@@ -16,7 +18,8 @@ export type PlaceType =
   | 'cafe'
   | 'iceCreamShop'
   | 'bakery'
-  | 'beautyStudio';
+  | 'beautyStudio'
+  | 'perfumery';
 
 /**
  * Grupo "Comer e beber" da busca: bar, pizzaria, café, sorveteria e
@@ -30,6 +33,15 @@ export const FOOD_AND_DRINK_TYPES: PlaceType[] = [
   'iceCreamShop',
   'bakery',
 ];
+
+/** Grupo "Beleza" da busca: estúdio de beleza e perfumaria dividem a aba. */
+export const BEAUTY_TYPES: PlaceType[] = ['beautyStudio', 'perfumery'];
+
+export function isBeautyType(
+  type: PlaceType | null | undefined,
+): type is PlaceType {
+  return type != null && BEAUTY_TYPES.includes(type);
+}
 
 export function isFoodAndDrinkType(
   type: PlaceType | null | undefined,
@@ -129,6 +141,15 @@ export const PLACE_TYPES: PlaceTypeMeta[] = [
     hint: 'Faixa de preço, movimento agora, serviços e reserva de horário.',
     namePlaceholder: 'Ex.: Estúdio Bella',
   },
+  {
+    type: 'perfumery',
+    label: 'Perfumaria',
+    plural: 'Perfumarias',
+    pinLetter: 'Pe',
+    pinClass: 'is-perfumery',
+    hint: 'Lojinha de perfumes e cosméticos: catálogo de produtos com foto, preço e estoque, sem venda online.',
+    namePlaceholder: 'Ex.: Perfumaria Essência',
+  },
 ];
 
 export function placeTypeMeta(type: PlaceType | null | undefined): PlaceTypeMeta {
@@ -141,11 +162,14 @@ export function isPlaceType(value: string | null | undefined): value is PlaceTyp
 
 /**
  * Rótulo da lista de itens do local: "Cardápio" nos tipos de comida e
- * bebida, "Serviços" no estúdio de beleza (mesma estrutura na API —
- * categorias e itens —, só o nome na tela muda, para dono e visitante).
+ * bebida, "Serviços" no estúdio de beleza e "Produtos" na perfumaria
+ * (mesma estrutura na API — categorias e itens —, só o nome na tela
+ * muda, para dono e visitante).
  */
 export function menuLabel(type: PlaceType | null | undefined): string {
-  return type === 'beautyStudio' ? 'Serviços' : 'Cardápio';
+  if (type === 'beautyStudio') return 'Serviços';
+  if (type === 'perfumery') return 'Produtos';
+  return 'Cardápio';
 }
 
 /** O mesmo rótulo em minúsculas, para o meio da frase ("ver os serviços"). */
@@ -154,28 +178,39 @@ export function menuLabelLower(type: PlaceType | null | undefined): string {
 }
 
 /**
- * Frases prontas com o rótulo do cardápio/serviços, já com artigo e
- * preposição certos ("no cardápio" × "nos serviços"), para as telas
- * não montarem concordância na mão.
+ * Frases prontas com o rótulo do cardápio/serviços/produtos, já com
+ * artigo e preposição certos ("no cardápio" × "nos serviços" ×
+ * "nos produtos"), para as telas não montarem concordância na mão.
  */
 export interface MenuPhrases {
-  /** "Cardápio" / "Serviços" */
+  /** "Cardápio" / "Serviços" / "Produtos" */
   label: string;
-  /** "cardápio" / "serviços" */
+  /** "cardápio" / "serviços" / "produtos" */
   lower: string;
-  /** "o cardápio" / "os serviços" */
+  /** "o cardápio" / "os serviços" / "os produtos" */
   the: string;
-  /** "no cardápio" / "nos serviços" */
+  /** "no cardápio" / "nos serviços" / "nos produtos" */
   inThe: string;
-  /** "do cardápio" / "dos serviços" */
+  /** "do cardápio" / "dos serviços" / "dos produtos" */
   ofThe: string;
-  /** "ao cardápio" / "aos serviços" */
+  /** "ao cardápio" / "aos serviços" / "aos produtos" */
   toThe: string;
-  /** "o cardápio inteiro" / "todos os serviços" */
+  /** "o cardápio inteiro" / "todos os serviços" / "todos os produtos" */
   whole: string;
 }
 
 export function menuPhrases(type: PlaceType | null | undefined): MenuPhrases {
+  if (type === 'perfumery') {
+    return {
+      label: 'Produtos',
+      lower: 'produtos',
+      the: 'os produtos',
+      inThe: 'nos produtos',
+      ofThe: 'dos produtos',
+      toThe: 'aos produtos',
+      whole: 'todos os produtos',
+    };
+  }
   if (type === 'beautyStudio') {
     return {
       label: 'Serviços',
@@ -276,6 +311,13 @@ export function timeLabelSaoPaulo(isoDate: string | null | undefined): string | 
           <circle cx="6" cy="7" r="2.6" /><circle cx="6" cy="17" r="2.6" />
           <path d="M8.2 8.8 20 19M8.2 15.2 20 5" />
         }
+        @case ('perfumery') {
+          <path d="M10 10V7.5h4V10" />
+          <path d="M10 7.5V4h5" />
+          <rect x="7" y="10" width="10" height="10.5" rx="2.5" />
+          <circle cx="12" cy="15.2" r="2" />
+          <path d="M18.5 3.5v.01M20.5 6v.01" />
+        }
         @default {
           <path d="M5 16 6.6 9.5A2 2 0 0 1 8.5 8h7a2 2 0 0 1 1.9 1.5L19 16" />
           <path d="M3.5 16h17v3.5h-2.3M3.5 19.5h2.3" />
@@ -365,6 +407,12 @@ export class PlaceTypeIcon {
       background: var(--type-beauty-bg);
       border-color: var(--type-beauty-border);
       color: var(--type-beauty-ink);
+    }
+
+    .type-badge.is-perfumery {
+      background: var(--type-perfumery-bg);
+      border-color: var(--type-perfumery-border);
+      color: var(--type-perfumery-ink);
     }
   `,
 })

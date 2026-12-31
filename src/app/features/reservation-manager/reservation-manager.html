@@ -49,6 +49,17 @@
       </div>
     </div>
 
+    @if (isPerfumery()) {
+      <section class="state-card">
+        <h2>Perfumaria não recebe reservas</h2>
+        <p class="muted">
+          “{{ lot.name }}” é uma perfumaria: o catálogo de produtos é vitrine
+          (foto, preço e estoque), sem reserva nem venda online. Gerencie os
+          produtos em Meus locais.
+        </p>
+        <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
+      </section>
+    } @else {
     @if (notLive()) {
       <p class="alert alert-warning" role="status">
         Este local ainda não está no ar: os pedidos de reserva só chegam depois
@@ -221,6 +232,7 @@
         </div>
       }
     </section>
+    }
   }
 
   <ng-template #reservationCard let-reservation>

@@ -150,7 +150,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45l-5.8 3.05L7.3 14.05 2.6 9.45l6.5-.95z" />
           </svg>
-          {{ placeType() === 'beautyStudio' ? 'Destaques' : 'Destaques da casa' }}
+          {{ placeType() === 'beautyStudio' || placeType() === 'perfumery' ? 'Destaques' : 'Destaques da casa' }}
         </h3>
         <ul class="menu-featured-grid">
           @for (item of featuredItems(); track item.id) {

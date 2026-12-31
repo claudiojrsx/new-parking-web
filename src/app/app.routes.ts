@@ -158,12 +158,12 @@ export const routes: Routes = [
     title: 'Meus locais · Maré',
   },
   {
-    // Editor de cardápio/serviços do dono (estacionamento vê aviso).
+    // Editor de cardápio/serviços/produtos do dono (estacionamento vê aviso).
     path: 'meus-locais/:id/cardapio',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/menu-editor/menu-editor').then((m) => m.MenuEditor),
-    title: 'Cardápio e serviços · Maré',
+    title: 'Cardápio, serviços e produtos · Maré',
   },
   {
     // Editor de câmeras do dono (qualquer tipo de local).

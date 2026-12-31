@@ -73,7 +73,7 @@ const MAX_QUANTITY = 99;
 
 /**
  * Seção "Cardápio" do detalhe público (quiosque/bar/pizzaria/café/sorveteria/padaria;
- * "Serviços" no estúdio de beleza): destaques da casa
+ * "Serviços" no estúdio de beleza, "Produtos" na perfumaria): destaques
  * primeiro, chips de categorias com rolagem suave, busca dentro do
  * cardápio (nome/descrição, sem acento/caixa) e itens com miniatura,
  * preço em pt-BR (0 = "Consultar") e selos Destaque/Esgotado.
@@ -130,7 +130,7 @@ export class MenuSection implements OnInit, OnDestroy {
   readonly lotId = input.required<string>();
   /** Do DTO do detalhe; false = sem cardápio (nem busca), undefined = busca e decide. */
   readonly hasMenu = input<boolean | undefined>(undefined);
-  /** Tipo do local: decide o rótulo da seção (Cardápio × Serviços). */
+  /** Tipo do local: decide o rótulo da seção (Cardápio × Serviços × Produtos). */
   readonly placeType = input<PlaceType>('bar');
   /** Rótulos da seção já com artigo/preposição ("nos serviços"...). */
   readonly phrases = computed(() => menuPhrases(this.placeType()));
@@ -335,9 +335,9 @@ export class MenuSection implements OnInit, OnDestroy {
 
   // ----- carrinho -----
 
-  /** Esgotado para o visitante: isSoldOut do servidor ou indisponível. */
+  /** Esgotado para o visitante: isSoldOut, estoque zerado ou indisponível. */
   isSoldOut(item: MenuItemResponse): boolean {
-    return item.isSoldOut ?? !item.isAvailable;
+    return item.isSoldOut === true || item.stockQuantity === 0 || !item.isAvailable;
   }
 
   /** Item tem grupos de adicionais para montar? */

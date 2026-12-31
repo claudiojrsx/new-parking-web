@@ -41,7 +41,7 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 /**
  * Editor de cardápio do dono (/meus-locais/:id/cardapio; "Serviços"
- * no estúdio de beleza), para todo tipo menos estacionamento: categorias (adicionar, renomear inline, remover com
+ * no estúdio de beleza, "Produtos" na perfumaria), para todo tipo menos estacionamento: categorias (adicionar, renomear inline, remover com
  * confirmação, reordenar com setas) e itens (formulário com preço
  * pt-BR, foto com preview/trocar/remover, destaque, disponível e
  * categoria destino; remover com confirmação; reordenar com setas;
@@ -51,6 +51,9 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
  *
  * Pacote Goomer: cada item de comida pode ter estoque (vazio =
  * ilimitado; zerou, aparece esgotado para o visitante) e grupos de
+ * adicionais. Na perfumaria o estoque é o campo em destaque do
+ * produto (quantidade; vazio = sem controle, 0 = esgotado) e não há
+ * adicionais nem comanda — o catálogo é vitrine, sem venda online.
  * adicionais/opções (nome, obrigatório, mínimo/máximo de escolhas e
  * opções com preço adicional), gerenciados dentro do formulário do
  * item já salvo — item novo salva primeiro, depois monta os grupos.
@@ -85,14 +88,21 @@ export class MenuEditor implements OnInit, OnDestroy {
   readonly typeLabel = computed(() => placeTypeMeta(this.lot()?.type).label);
   /** Estúdio de beleza: serviços têm duração (agenda); outros tipos, não. */
   readonly isStudio = computed(() => this.lot()?.type === 'beautyStudio');
-  /** Rótulos da tela: Cardápio × Serviços (estúdio), com artigo certo. */
+  /** Perfumaria: catálogo de produtos com quantidade em destaque, sem adicionais. */
+  readonly isPerfumery = computed(() => this.lot()?.type === 'perfumery');
+  /** Rótulos da tela: Cardápio × Serviços × Produtos, com artigo certo. */
   readonly phrases = computed(() => menuPhrases(this.lot()?.type));
   /** Título do estado vazio, com concordância ("Seus serviços..."). */
-  readonly emptyTitle = computed(() =>
-    this.lot()?.type === 'beautyStudio'
-      ? 'Seus serviços ainda estão vazios'
-      : 'Seu cardápio ainda está vazio',
-  );
+  readonly emptyTitle = computed(() => {
+    switch (this.lot()?.type) {
+      case 'beautyStudio':
+        return 'Seus serviços ainda estão vazios';
+      case 'perfumery':
+        return 'Seus produtos ainda estão vazios';
+      default:
+        return 'Seu cardápio ainda está vazio';
+    }
+  });
   /** Exemplos do formulário conforme o tipo de local. */
   readonly itemNamePlaceholder = computed(() => {
     switch (this.lot()?.type) {
@@ -106,15 +116,22 @@ export class MenuEditor implements OnInit, OnDestroy {
         return 'Ex.: Pão de fermentação natural';
       case 'beautyStudio':
         return 'Ex.: Corte feminino';
+      case 'perfumery':
+        return 'Ex.: Perfume importado 100 ml';
       default:
         return 'Ex.: Porção de fritas com queijo';
     }
   });
-  readonly itemDescriptionPlaceholder = computed(() =>
-    this.lot()?.type === 'beautyStudio'
-      ? 'Ex.: Inclui lavagem e escova, cerca de 1h'
-      : 'Ex.: Serve 2 pessoas, acompanha molho da casa',
-  );
+  readonly itemDescriptionPlaceholder = computed(() => {
+    switch (this.lot()?.type) {
+      case 'beautyStudio':
+        return 'Ex.: Inclui lavagem e escova, cerca de 1h';
+      case 'perfumery':
+        return 'Ex.: Fragrância amadeirada, frasco de 100 ml';
+      default:
+        return 'Ex.: Serve 2 pessoas, acompanha molho da casa';
+    }
+  });
   readonly categories = computed<MenuCategoryResponse[]>(() =>
     [...(this.menu()?.categories ?? [])]
       .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -155,6 +172,8 @@ export class MenuEditor implements OnInit, OnDestroy {
         return ['Pães', 'Café da manhã', 'Salgados', 'Doces e bolos', 'Encomendas'];
       case 'beautyStudio':
         return ['Cabelo', 'Unhas', 'Sobrancelha e cílios', 'Depilação', 'Estética'];
+      case 'perfumery':
+        return ['Perfumes', 'Skincare', 'Maquiagem', 'Cabelo', 'Kits para presente'];
       default:
         return ['Entradas', 'Pratos principais', 'Porções', 'Bebidas', 'Sobremesas'];
     }
@@ -178,7 +197,7 @@ export class MenuEditor implements OnInit, OnDestroy {
   readonly formPrice = signal('');
   /** Duração do serviço (só estúdio): input numérico entrega number/null. */
   readonly formDuration = signal<number | string | null>(30);
-  /** Estoque do item (comida): vazio = ilimitado. number/null do input. */
+  /** Estoque do item (comida e perfumaria): vazio = sem controle. number/null do input. */
   readonly formStock = signal<number | string | null>(null);
   readonly formAvailable = signal(true);
   readonly formFeatured = signal(false);
@@ -262,15 +281,18 @@ export class MenuEditor implements OnInit, OnDestroy {
     return this.busy().has(key);
   }
 
-  /** Esgotado para o visitante: isSoldOut do servidor ou indisponível. */
+  /** Esgotado para o visitante: isSoldOut, estoque zerado ou indisponível. */
   isSoldOut(item: MenuItemResponse): boolean {
-    return item.isSoldOut ?? !item.isAvailable;
+    return item.isSoldOut === true || item.stockQuantity === 0 || !item.isAvailable;
   }
 
-  /** "Estoque: 5" / "Sem estoque"; null = ilimitado (não mostra nada). */
+  /** "Estoque: 5" / "Sem estoque"; null = sem controle (não mostra nada). */
   stockLabel(item: MenuItemResponse): string | null {
     if (item.stockQuantity === null || item.stockQuantity === undefined) return null;
-    return item.stockQuantity <= 0 ? 'Sem estoque' : `Estoque: ${item.stockQuantity}`;
+    if (item.stockQuantity <= 0) return 'Sem estoque';
+    return this.isPerfumery()
+      ? `Quantidade: ${item.stockQuantity}`
+      : `Estoque: ${item.stockQuantity}`;
   }
 
   /** "2 grupos de adicionais"; null = item simples. */
@@ -585,8 +607,8 @@ export class MenuEditor implements OnInit, OnDestroy {
       durationMinutes = duration;
     }
 
-    // Estoque só na comida. Input numérico entrega number/null:
-    // vazio = ilimitado (null), senão inteiro >= 0.
+    // Estoque na comida e na perfumaria. Input numérico entrega
+    // number/null: vazio = sem controle (null), senão inteiro >= 0.
     let stockQuantity: number | null | undefined;
     if (!this.isStudio()) {
       const stockText = String(this.formStock() ?? '').trim();
@@ -645,7 +667,7 @@ export class MenuEditor implements OnInit, OnDestroy {
       }
 
       this.formSaving.set(false);
-      if (!editingId && !this.isStudio()) {
+      if (!editingId && !this.isStudio() && !this.isPerfumery()) {
         // Item novo de comida: fica aberto já salvo para montar os
         // grupos de adicionais sem precisar procurar o item na lista.
         this.openEditItem(saved);

@@ -176,7 +176,7 @@
             [genericEnabled]="!!lot.reservationsEnabled"
             [whatsAppUrl]="whatsAppUrl(lot)"
             [phoneUrl]="phoneUrl(lot)" />
-        } @else if (lot.reservationsEnabled && lot.isVerified !== false) {
+        } @else if (lot.type !== 'perfumery' && lot.reservationsEnabled && lot.isVerified !== false) {
           <app-reservation-section
             [lotId]="lot.id"
             [placeType]="lot.type"

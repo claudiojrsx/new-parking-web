@@ -27,8 +27,8 @@
     </section>
   } @else if (state() === 'parking') {
     <section class="state-card">
-      <p class="eyebrow">Cardápio e serviços</p>
-      <h1>Estacionamento não tem cardápio nem serviços</h1>
+      <p class="eyebrow">Cardápio, serviços e produtos</p>
+      <h1>Estacionamento não tem cardápio, serviços nem produtos</h1>
       <p class="muted">
         @if (lot(); as lot) {
           “{{ lot.name }}” é um estacionamento, então não tem cardápio.
@@ -36,7 +36,7 @@
           Estacionamentos não têm cardápio.
         }
         Quiosques, bares, pizzarias, cafés, sorveterias e padarias montam o cardápio aqui; o
-        estúdio de beleza, a lista de serviços.
+        estúdio de beleza, a lista de serviços; a perfumaria, o catálogo de produtos.
       </p>
       <a class="btn btn-primary" routerLink="/meus-locais">Voltar para Meus locais</a>
     </section>
@@ -92,6 +92,9 @@
         Preço vazio ou 0 aparece como “Consultar” para o visitante.
         @if (isStudio()) {
           A duração de cada serviço é o tempo que ele ocupa na agenda.
+        }
+        @if (isPerfumery()) {
+          Quantidade 0 aparece como esgotado; vazio = sem controle de estoque.
         }
       </span>
     </section>
@@ -182,21 +185,26 @@
             }
 
             @if (!isStudio()) {
-              <label class="field stock-field">
-                <span>Estoque (opcional)</span>
+              <label class="field stock-field" [class.is-emphasis]="isPerfumery()">
+                <span>{{ isPerfumery() ? 'Quantidade em estoque' : 'Estoque (opcional)' }}</span>
                 <input
                   type="number"
                   inputmode="numeric"
                   min="0"
                   step="1"
-                  placeholder="Vazio = ilimitado"
+                  [placeholder]="isPerfumery() ? 'Vazio = sem controle' : 'Vazio = ilimitado'"
                   [ngModel]="formStock()"
                   (ngModelChange)="formStock.set($event)"
                   [ngModelOptions]="{ standalone: true }"
                 />
                 <small class="muted">
-                  Quantas unidades ainda tem. Zerou, o item aparece esgotado para o
-                  visitante. Vazio = não controla estoque.
+                  @if (isPerfumery()) {
+                    Quantas unidades você tem na loja. 0 = o produto aparece esgotado
+                    para o visitante. Vazio = sem controle de estoque.
+                  } @else {
+                    Quantas unidades ainda tem. Zerou, o item aparece esgotado para o
+                    visitante. Vazio = não controla estoque.
+                  }
                 </small>
               </label>
             }
@@ -229,7 +237,7 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45l-5.8 3.05L7.3 14.05 2.6 9.45l6.5-.95z" />
                 </svg>
-                Destaque da casa
+                {{ isPerfumery() || isStudio() ? 'Destaque' : 'Destaque da casa' }}
               </button>
             </div>
           </div>
@@ -260,7 +268,7 @@
         </div>
 
 
-        @if (!isStudio()) {
+        @if (!isStudio() && !isPerfumery()) {
           <section class="option-groups" aria-label="Adicionais e opções do item">
             <div class="option-groups-head">
               <div>
@@ -582,7 +590,7 @@
                       @if (stockLabel(item) || groupsLabel(item)) {
                         <p class="item-meta">
                           @if (stockLabel(item); as stock) {
-                            <span class="item-meta-chip" [class.is-out]="stock === 'Sem estoque'">{{ stock }}</span>
+                            <span class="item-meta-chip" [class.is-out]="stock === 'Sem estoque'" [class.is-emphasis]="isPerfumery()">{{ stock }}</span>
                           }
                           @if (groupsLabel(item); as groups) {
                             <span class="item-meta-chip">{{ groups }}</span>

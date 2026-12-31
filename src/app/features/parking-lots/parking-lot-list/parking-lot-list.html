@@ -454,6 +454,7 @@
                 </svg>
                 Eventos@if ((lot.eventCount ?? 0) > 0) { ({{ lot.eventCount }}) }
               </a>
+              @if (lot.type !== 'perfumery') {
               <a class="btn btn-secondary" [routerLink]="['/meus-locais', lot.id, 'reservas']">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M4 10h16" /><path d="M8 3v4M16 3v4" /><path d="m9.2 15.4 2 2 3.6-3.8" />
@@ -467,6 +468,7 @@
                   </span>
                 }
               </a>
+              }
               @if (isMenuOrderingType(lot.type)) {
                 <a class="btn btn-secondary" [routerLink]="['/meus-locais', lot.id, 'pedidos']">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

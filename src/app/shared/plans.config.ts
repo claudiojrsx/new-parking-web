@@ -104,7 +104,7 @@ export const PLAN_CARDS: PlanCard[] = [
       'Local no mapa e na busca, com selo de verificado',
       'Foto e galeria, endereço e como chegar',
       'Horários e “aberto agora” automáticos',
-      'Cardápio ou lista de serviços com preços',
+      'Cardápio, lista de serviços ou catálogo de produtos com preços',
       'Movimento ao vivo (tranquilo, moderado, cheio)',
       'Avaliações dos visitantes, com resposta do dono',
     ],
@@ -175,7 +175,7 @@ export interface PlanFeatureRow {
 }
 
 export const PLAN_FEATURES: PlanFeatureRow[] = [
-  { label: 'Local publicado com foto, horário e cardápio/serviços', essential: true, plus: true, pro: true, multi: true },
+  { label: 'Local publicado com foto, horário e cardápio/serviços/produtos', essential: true, plus: true, pro: true, multi: true },
   { label: 'Movimento ao vivo e selo de verificado', essential: true, plus: true, pro: true, multi: true },
   { label: 'Avaliações dos visitantes, com resposta do dono', essential: true, plus: true, pro: true, multi: true },
   { label: 'Cupons de desconto com código e QR', essential: false, plus: true, pro: true, multi: true },
@@ -206,7 +206,7 @@ export const PLAN_FAQS: { question: string; answer: string }[] = [
   {
     question: 'Preciso pagar para meu local aparecer?',
     answer:
-      'Não. No plano Essencial, gratuito, seu local entra no mapa e na busca com foto, horário, cardápio ou serviços e avaliações. Os planos pagos são opcionais: o Plus libera cupons, agenda e reservas; o Pro soma pontos, câmeras, métricas, avisos push e a agenda do estúdio (profissionais, horários livres e confirmação automática).',
+      'Não. No plano Essencial, gratuito, seu local entra no mapa e na busca com foto, horário, cardápio, serviços ou catálogo de produtos e avaliações. Os planos pagos são opcionais: o Plus libera cupons, agenda e reservas; o Pro soma pontos, câmeras, métricas, avisos push e a agenda do estúdio (profissionais, horários livres e confirmação automática).',
   },
   {
     question: 'Como assino o Plus, o Pro ou o Multi?',

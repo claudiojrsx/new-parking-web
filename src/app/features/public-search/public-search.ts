@@ -20,11 +20,13 @@ import { FavoritesService } from '../../core/favorites.service';
 import { PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips, AmenityCode, amenityOptionsFor } from '../../shared/amenities';
 import {
+  BEAUTY_TYPES,
   FOOD_AND_DRINK_TYPES,
   LiveStatus,
   PLACE_TYPES,
   PlaceType,
   PlaceTypeIcon,
+  isBeautyType,
   isFoodAndDrinkType,
   isPlaceType,
   liveStatusLabel,
@@ -64,21 +66,23 @@ interface ReferencePoint {
 /**
  * Abas da busca: Todos · Estacionamentos · Quiosques ·
  * Comer e beber (bar/pizzaria/café/sorveteria/padaria, com chips de
- * subfiltro) · Beleza.
+ * subfiltro) · Beleza (estúdio de beleza/perfumaria, idem).
  */
-type SearchTab = 'todos' | 'parking' | 'beachKiosk' | 'food' | 'beautyStudio';
+type SearchTab = 'todos' | 'parking' | 'beachKiosk' | 'food' | 'beauty';
 
 const SEARCH_TABS: SearchTab[] = [
   'todos',
   'parking',
   'beachKiosk',
   'food',
-  'beautyStudio',
+  'beauty',
 ];
 
 /** Id do botão da aba (foco por setas e trazer a ativa para a vista). */
 function tabElementId(tab: SearchTab): string {
-  return tab === 'food' ? 'type-tab-comer-e-beber' : `type-tab-${tab}`;
+  if (tab === 'food') return 'type-tab-comer-e-beber';
+  if (tab === 'beauty') return 'type-tab-beleza';
+  return `type-tab-${tab}`;
 }
 
 /**
@@ -87,27 +91,36 @@ function tabElementId(tab: SearchTab): string {
  * - comer-e-beber = grupo inteiro (chip Todos);
  * - bar|pizzeria|cafe|iceCreamShop|bakery = grupo + chip do tipo
  *   (link antigo ?tipo=bar cai nesse estado);
- * - parking|beachKiosk|beautyStudio = a aba do tipo.
+ * - beleza = grupo Beleza inteiro (chip Todos);
+ * - beautyStudio|perfumery = Beleza + chip do tipo
+ *   (?tipo=beautyStudio antigo continua caindo nesse estado);
+ * - parking|beachKiosk = a aba do tipo.
  */
 function parseTipoParam(value: string | null): {
   tab: SearchTab;
-  foodType: PlaceType | null;
+  subType: PlaceType | null;
 } {
-  if (value === 'comer-e-beber') return { tab: 'food', foodType: null };
+  if (value === 'comer-e-beber') return { tab: 'food', subType: null };
   if (isPlaceType(value) && isFoodAndDrinkType(value)) {
-    return { tab: 'food', foodType: value };
+    return { tab: 'food', subType: value };
   }
-  if (value === 'parking' || value === 'beachKiosk' || value === 'beautyStudio') {
-    return { tab: value, foodType: null };
+  if (value === 'beleza') return { tab: 'beauty', subType: null };
+  if (isPlaceType(value) && isBeautyType(value)) {
+    return { tab: 'beauty', subType: value };
   }
-  return { tab: 'todos', foodType: null };
+  if (value === 'parking' || value === 'beachKiosk') {
+    return { tab: value, subType: null };
+  }
+  return { tab: 'todos', subType: null };
 }
 
 /** Valor de ?tipo= para o estado atual (null = sem parâmetro, Todos). */
-function tipoParamFor(tab: SearchTab, foodType: PlaceType | null): string | null {
+function tipoParamFor(tab: SearchTab, subType: PlaceType | null): string | null {
   switch (tab) {
     case 'food':
-      return foodType ?? 'comer-e-beber';
+      return subType ?? 'comer-e-beber';
+    case 'beauty':
+      return subType ?? 'beleza';
     case 'todos':
       return null;
     default:
@@ -175,18 +188,26 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly neighborhoods = signal<string[]>([]);
 
   /**
-   * Aba ativa + subfiltro de Comer e beber (null = chip Todos).
-   * Sincronizados com ?tipo= na URL (ver parseTipoParam).
+   * Aba ativa + subfiltro do grupo (null = chip Todos), um sinal por
+   * grupo. Sincronizados com ?tipo= na URL (ver parseTipoParam).
    */
   readonly tab = signal<SearchTab>('todos');
   readonly foodType = signal<PlaceType | null>(null);
+  readonly beautyType = signal<PlaceType | null>(null);
   readonly placeTypes = PLACE_TYPES;
   /** Chips de subfiltro do grupo Comer e beber, na ordem da tela. */
   readonly foodTypes = FOOD_AND_DRINK_TYPES.map((type) => placeTypeMeta(type));
+  /** Chips de subfiltro do grupo Beleza (rótulo próprio do estúdio). */
+  readonly beautyTypes = BEAUTY_TYPES.map((type) => ({
+    type,
+    chipLabel:
+      type === 'beautyStudio' ? 'Estúdios e barbearias' : placeTypeMeta(type).plural,
+  }));
 
   /**
    * Tipos que a aba/subfiltro atual pede à API: null = todos (sem
-   * parâmetro); grupo sem subfiltro = os 4 tipos do grupo.
+   * parâmetro); grupo sem subfiltro = os tipos do grupo, por vírgula
+   * (Comer e beber: bar,pizzeria,...; Beleza: beautyStudio,perfumery).
    */
   private readonly activeTypes = computed<PlaceType[] | null>(() => {
     const tab = this.tab();
@@ -195,12 +216,22 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return null;
       case 'food':
         return this.foodType() ? [this.foodType()!] : [...FOOD_AND_DRINK_TYPES];
+      case 'beauty':
+        return this.beautyType() ? [this.beautyType()!] : [...BEAUTY_TYPES];
       case 'parking':
       case 'beachKiosk':
-      case 'beautyStudio':
         return [tab];
     }
   });
+
+  /** Subfiltro ativo do grupo da aba (null = chip Todos/sem grupo). */
+  private readonly subType = computed<PlaceType | null>(() =>
+    this.tab() === 'food'
+      ? this.foodType()
+      : this.tab() === 'beauty'
+        ? this.beautyType()
+        : null,
+  );
 
   /** Valor do parâmetro `type` da API (lista por vírgula no grupo). */
   private readonly apiTypeParam = computed(() =>
@@ -217,7 +248,14 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           'Bares, pizzarias, cafés, sorveterias e padarias com faixa de preço, movimento agora e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
       };
     }
-    switch (tab === 'food' ? this.foodType() : tab) {
+    if (tab === 'beauty' && !this.beautyType()) {
+      return {
+        title: 'Beleza perto de você',
+        subtitle:
+          'Estúdios de beleza, barbearias e perfumarias com faixa de preço, movimento agora, serviços, produtos e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+      };
+    }
+    switch (this.subType() ?? tab) {
       case 'parking':
         return {
           title: 'Onde parar agora?',
@@ -266,11 +304,17 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           subtitle:
             'Faixa de preço, movimento agora, serviços e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
+      case 'perfumery':
+        return {
+          title: 'Perfumarias perto de você',
+          subtitle:
+            'Faixa de preço, movimento agora, produtos com preço e estoque e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+        };
       default:
         return {
           title: 'O que você procura perto de você?',
           subtitle:
-            'Estacionamentos, quiosques, bares, pizzarias, cafés, sorveterias, padarias e estúdios de beleza com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
+            'Estacionamentos, quiosques, bares, pizzarias, cafés, sorveterias, padarias, estúdios de beleza e perfumarias com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
     }
   });
@@ -279,7 +323,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly resultsNoun = computed(() => {
     const count = this.displayedResults().length;
     const tab = this.tab();
-    switch (tab === 'food' ? this.foodType() : tab) {
+    switch (this.subType() ?? tab) {
       case 'parking':
         return count === 1 ? 'estacionamento' : 'estacionamentos';
       case 'beachKiosk':
@@ -296,6 +340,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return count === 1 ? 'padaria' : 'padarias';
       case 'beautyStudio':
         return count === 1 ? 'estúdio de beleza' : 'estúdios de beleza';
+      case 'perfumery':
+        return count === 1 ? 'perfumaria' : 'perfumarias';
       default:
         return count === 1 ? 'local' : 'locais';
     }
@@ -303,7 +349,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   /**
    * Comodidades do filtro: as do tipo/subfiltro ativo; no grupo sem
-   * subfiltro, a união dos 5 tipos; em Todos, a união de todas.
+   * subfiltro, a união dos tipos do grupo; em Todos, a união de todas.
    */
   readonly amenityOptions = computed(() =>
     amenityOptionsFor(this.activeTypes()),
@@ -632,7 +678,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       this.route.snapshot.queryParamMap.get('tipo'),
     );
     this.tab.set(initial.tab);
-    this.foodType.set(initial.foodType);
+    this.foodType.set(initial.tab === 'food' ? initial.subType : null);
+    this.beautyType.set(initial.tab === 'beauty' ? initial.subType : null);
     // "Acontecendo hoje" também vem da URL (?hoje=1), para o link
     // compartilhado já abrir filtrado.
     if (this.route.snapshot.queryParamMap.get('hoje') === '1') {
@@ -650,8 +697,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       const next = parseTipoParam(params.get('tipo'));
       const happeningToday = params.get('hoje') === '1';
       let changed = false;
-      if (next.tab !== this.tab() || next.foodType !== this.foodType()) {
-        this.applyTabState(next.tab, next.foodType, false);
+      if (next.tab !== this.tab() || next.subType !== this.subType()) {
+        this.applyTabState(next.tab, next.subType, false);
         changed = true;
       }
       if (happeningToday !== this.onlyHappeningToday()) {
@@ -699,7 +746,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // recorte ao terminar o movimento, com debounce curto.
     this.updateViewport();
     this.map.on('moveend', () => this.scheduleViewportUpdate());
-    // Aba vinda da URL (?tipo=beautyStudio) pode estar fora da vista no celular.
+    // Aba vinda da URL (?tipo=beleza) pode estar fora da vista no celular.
     this.scrollActiveTabIntoView();
     if (this.searched()) this.load(true);
     this.autoLocate();
@@ -724,7 +771,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   selectTab(tab: SearchTab): void {
     if (tab === this.tab()) return;
     this.revealPins();
-    // Entrar em Comer e beber abre no grupo inteiro (chip Todos).
+    // Entrar num grupo abre no grupo inteiro (chip Todos).
     this.applyTabState(tab, null, true);
     this.scrollActiveTabIntoView();
     if (this.searched()) this.load(true);
@@ -735,6 +782,14 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (this.tab() === 'food' && type === this.foodType()) return;
     this.revealPins();
     this.applyTabState('food', type, true);
+    this.load(true);
+  }
+
+  /** Chip de subfiltro de Beleza (null = Todos do grupo). */
+  selectBeautyType(type: PlaceType | null): void {
+    if (this.tab() === 'beauty' && type === this.beautyType()) return;
+    this.revealPins();
+    this.applyTabState('beauty', type, true);
     this.load(true);
   }
 
@@ -754,15 +809,16 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   private applyTabState(
     tab: SearchTab,
-    foodType: PlaceType | null,
+    subType: PlaceType | null,
     updateUrl: boolean,
   ): void {
     this.tab.set(tab);
-    this.foodType.set(tab === 'food' ? foodType : null);
+    this.foodType.set(tab === 'food' ? subType : null);
+    this.beautyType.set(tab === 'beauty' ? subType : null);
     // "Só com vagas" só faz sentido em estacionamento.
     if (tab !== 'parking') this.onlyAvailable.set(false);
     // Comodidade que a nova aba/subfiltro não oferece sai do filtro
-    // (no grupo sem subfiltro vale a união dos 5 tipos).
+    // (no grupo sem subfiltro vale a união dos tipos do grupo).
     const allowed = new Set(
       amenityOptionsFor(this.activeTypes()).map((option) => option.code),
     );
@@ -772,7 +828,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (updateUrl) {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { tipo: tipoParamFor(tab, this.foodType()) },
+        queryParams: { tipo: tipoParamFor(tab, this.subType()) },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -960,7 +1016,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.minRating.set(null);
     // Limpar volta ao estado inicial convidativo: sem lista nem pinos,
     // aba Todos de novo e nenhuma busca rodando.
-    if (this.tab() !== 'todos' || this.foodType()) {
+    if (this.tab() !== 'todos' || this.subType()) {
       this.applyTabState('todos', null, true);
     }
     this.resetToInitial();
@@ -1452,6 +1508,17 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       meta.textContent = `${price}${liveText}${rating}`;
     }
     container.appendChild(meta);
+
+    // Selo do catálogo (Cardápio/Serviços/Produtos · N itens), como no card.
+    if (lot.type !== 'parking' && lot.hasMenu) {
+      const menu = document.createElement('p');
+      menu.className = 'popup-menu';
+      menu.textContent =
+        lot.menuItemCount > 0
+          ? `${menuLabel(lot.type)} · ${lot.menuItemCount} ${lot.menuItemCount === 1 ? 'item' : 'itens'}`
+          : menuLabel(lot.type);
+      container.appendChild(menu);
+    }
 
     if (lot.hasCoupon) {
       const coupon = document.createElement('p');

@@ -29,7 +29,9 @@ export type AmenityCode =
   | 'selfService'
   | 'acai'
   | 'breakfast'
-  | 'customOrders';
+  | 'customOrders'
+  | 'samples'
+  | 'giftWrap';
 
 export interface AmenityOption {
   code: AmenityCode;
@@ -64,6 +66,8 @@ export const AMENITIES: AmenityOption[] = [
   { code: 'acai', label: 'Açaí' },
   { code: 'breakfast', label: 'Café da manhã' },
   { code: 'customOrders', label: 'Encomendas' },
+  { code: 'samples', label: 'Amostras/tester' },
+  { code: 'giftWrap', label: 'Embalagem para presente' },
 ];
 
 /** Códigos de comodidade que cada tipo de local pode oferecer (espelha a API). */
@@ -76,12 +80,13 @@ export const AMENITY_CODES_BY_TYPE: Record<PlaceType, AmenityCode[]> = {
   iceCreamShop: ['selfService', 'acai', 'delivery', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'wifi', 'pix', 'creditCard'],
   bakery: ['breakfast', 'customOrders', 'delivery', 'wifi', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'pix', 'creditCard'],
   beautyStudio: ['onlineBooking', 'onSiteParking', 'accessible', 'wifi', 'pix', 'creditCard'],
+  perfumery: ['samples', 'giftWrap', 'customOrders', 'accessible', 'wifi', 'pix', 'creditCard'],
 };
 
 /**
  * Opções de comodidade de um tipo, na ordem de exibição do tipo.
  * Sem tipo (aba "Todos" da busca), devolve a união de todas.
- * Com uma lista de tipos (grupo "Comer e beber" sem subfiltro),
+ * Com uma lista de tipos (grupo "Comer e beber"/"Beleza" sem subfiltro),
  * devolve a união dos tipos na ordem dada, sem duplicar código.
  */
 export function amenityOptionsFor(
@@ -243,6 +248,26 @@ export function amenityLabel(code: string): string {
             <path d="M4 13h16a8 8 0 0 1-16 0Z" />
             <circle cx="9" cy="10" r="2" /><circle cx="13.5" cy="9" r="2" />
             <path d="M15.5 7.5c1.8-2 4-2.4 5.5-2-.3 1.6-1.6 3.4-4 3.8" />
+          }
+          @case ('breakfast') {
+            <path d="M5 10h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-5Z" />
+            <path d="M16 11.5h1.8a3 3 0 0 1 0 6H16" />
+            <path d="M8.5 3.5c0 1.2-1 1.6-1 2.8M12.5 3.5c0 1.2-1 1.6-1 2.8" />
+          }
+          @case ('customOrders') {
+            <path d="M4 8 12 4l8 4v8l-8 4-8-4V8Z" />
+            <path d="M4 8l8 4 8-4M12 12v8" />
+          }
+          @case ('samples') {
+            <path d="M10.5 9V6.5h3V9" />
+            <path d="M10.5 6.5V4h4" />
+            <rect x="8.5" y="9" width="7" height="11.5" rx="2" />
+            <path d="M17.5 3.5v.01M19.5 6v.01" />
+          }
+          @case ('giftWrap') {
+            <rect x="4" y="10" width="16" height="10.5" rx="1" />
+            <path d="M12 10v10.5M4 14.5h16" />
+            <path d="M12 10c-3.6 0-4.8-1.4-4.8-2.9 0-1.4 1.2-2.3 2.4-1.8C11 6 12 8 12 10Zm0 0c3.6 0 4.8-1.4 4.8-2.9 0-1.4-1.2-2.3-2.4-1.8C13 6 12 8 12 10Z" />
           }
         }
       </svg>

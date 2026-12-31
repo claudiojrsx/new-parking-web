@@ -228,3 +228,21 @@
 .item-duration{display:block;font-size:.8rem;font-weight:700;color:var(--muted);text-align:right}
 .duration-field{max-width:300px}
 
+
+/* Perfumaria: quantidade em estoque é o campo em destaque do produto. */
+.stock-field.is-emphasis {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--type-perfumery-border);
+  border-radius: var(--radius);
+  background: var(--type-perfumery-bg);
+}
+.stock-field.is-emphasis > span {
+  color: var(--type-perfumery-ink);
+  font-weight: 800;
+}
+.item-meta-chip.is-emphasis:not(.is-out) {
+  border-color: var(--type-perfumery-border);
+  background: var(--type-perfumery-bg);
+  color: var(--type-perfumery-ink);
+  font-weight: 800;
+}

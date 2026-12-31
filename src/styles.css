@@ -115,6 +115,9 @@
   --type-beauty-bg: #f5eaf0;
   --type-beauty-border: #e0c6d4;
   --type-beauty-ink: #653d52;
+  --type-perfumery-bg: #f3eaf6;
+  --type-perfumery-border: #d9c2e0;
+  --type-perfumery-ink: #5d3563;
 }
 
 /* ============================================================
@@ -206,6 +209,9 @@
   --type-beauty-bg: #2c1e2a;
   --type-beauty-border: #4f3850;
   --type-beauty-ink: #e6c3da;
+  --type-perfumery-bg: #2a1e33;
+  --type-perfumery-border: #4e3860;
+  --type-perfumery-ink: #e2c6ee;
 }
 
 * {
@@ -1065,7 +1071,8 @@ input[type="number"] {
 
 /* pinos por tipo: estacionamento petróleo, quiosque champanhe escuro,
    bar azul-marinho, pizzaria terracota, café marrom, sorveteria rosa
-   framboesa, padaria trigo dourado, estúdio ameixa (legenda sob o mapa) */
+   framboesa, padaria trigo dourado, estúdio ameixa, perfumaria lilás
+   (legenda sob o mapa) */
 .parking-pin.is-kiosk {
   background: #8a6a33;
 }
@@ -1094,9 +1101,14 @@ input[type="number"] {
   background: #7a4a63;
 }
 
-/* "Pz"/"Pa": duas letras no mesmo pino, um degrau menor */
+.parking-pin.is-perfumery {
+  background: #7a4a7e;
+}
+
+/* "Pz"/"Pa"/"Pe": duas letras no mesmo pino, um degrau menor */
 .parking-pin.is-pizzeria > span,
-.parking-pin.is-bakery > span {
+.parking-pin.is-bakery > span,
+.parking-pin.is-perfumery > span {
   font-size: 0.82rem;
   letter-spacing: -0.02em;
 }
@@ -1109,7 +1121,8 @@ input[type="number"] {
 .map-legend .legend-pin.is-ice-cream{background:#b03a5b}
 .map-legend .legend-pin.is-bakery{background:#a86f1c}
 .map-legend .legend-pin.is-beauty{background:#7a4a63}
-.map-legend .legend-pin.is-pizzeria>span,.map-legend .legend-pin.is-bakery>span{font-size:.58rem;letter-spacing:-.02em}
+.map-legend .legend-pin.is-perfumery{background:#7a4a7e}
+.map-legend .legend-pin.is-pizzeria>span,.map-legend .legend-pin.is-bakery>span,.map-legend .legend-pin.is-perfumery>span{font-size:.58rem;letter-spacing:-.02em}
 
 .parking-pin.is-selected {
   background: var(--primary-dark);
@@ -1197,6 +1210,11 @@ input[type="number"] {
 
 .parking-popup .popup-coupon {
   color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.parking-popup .popup-menu {
+  color: var(--primary-ink);
   font-weight: 700;
 }
 
@@ -1288,6 +1306,7 @@ input[type="number"] {
 .type-card-icon.is-ice-cream{background:var(--type-ice-bg);color:var(--type-ice-ink)}
 .type-card-icon.is-bakery{background:var(--type-bakery-bg);color:var(--type-bakery-ink)}
 .type-card-icon.is-beauty{background:var(--type-beauty-bg);color:var(--type-beauty-ink)}
+.type-card-icon.is-perfumery{background:var(--type-perfumery-bg);color:var(--type-perfumery-ink)}
 .type-card-label{font-size:1.05rem;font-weight:700;letter-spacing:-.02em;color:var(--heading)}
 .type-card-hint{font-size:.9rem;line-height:1.5}
 .type-chooser-note{margin:0}

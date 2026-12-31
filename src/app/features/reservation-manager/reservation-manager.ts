@@ -112,6 +112,8 @@ export class ReservationManager implements OnInit, OnDestroy {
   protected readonly statusFilters = RESERVATION_STATUS_FILTERS;
 
   readonly typeLabel = computed(() => placeTypeMeta(this.lot()?.type).label);
+  /** Perfumaria não recebe reservas: a tela vira aviso e nem busca pedidos. */
+  readonly isPerfumery = computed(() => this.lot()?.type === 'perfumery');
   readonly unit = computed(() => reservationUnit(this.lot()?.type));
   readonly pendingCount = computed(() => this.pending().length);
   /** Local ainda fora do ar: pedidos só chegam depois da aprovação. */
@@ -425,8 +427,10 @@ export class ReservationManager implements OnInit, OnDestroy {
             : 10,
         );
         this.state.set('ready');
-        this.loadPending();
-        this.loadList();
+        if (lot.type !== 'perfumery') {
+          this.loadPending();
+          this.loadList();
+        }
       },
       error: (err: unknown) => {
         if (err instanceof HttpErrorResponse && err.status === 404) {
