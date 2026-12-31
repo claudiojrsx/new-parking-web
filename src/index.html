@@ -49,5 +49,35 @@
 </head>
 <body>
   <app-root></app-root>
+  <script>
+    // Se o app não subir em 12s (versão antiga em cache pedindo arquivo
+    // que já saiu do servidor), mostra saída em vez de tela vazia no
+    // fundo do tema. O botão limpa caches/service worker e recarrega.
+    setTimeout(function () {
+      var root = document.querySelector('app-root');
+      if (root && root.children.length === 0) {
+        root.innerHTML =
+          '<div style="font-family:system-ui,sans-serif;max-width:22rem;margin:18vh auto;padding:1.5rem;text-align:center;color:#5f6d78">' +
+          '<p style="font-size:1.05rem;font-weight:700;color:#24506b">A Maré não conseguiu carregar</p>' +
+          '<p>Provavelmente uma versão antiga ficou guardada no aparelho. Toque para limpar e tentar de novo.</p>' +
+          '<button id="mare-recover" style="min-height:42px;padding:.6rem 1.2rem;border:0;border-radius:12px;background:#24506b;color:#fff;font:inherit;font-weight:700;cursor:pointer">Limpar e recarregar</button></div>';
+        document.getElementById('mare-recover').addEventListener('click', function () {
+          var done = function () { location.reload(); };
+          var jobs = [];
+          if ('caches' in window) {
+            jobs.push(caches.keys().then(function (keys) {
+              return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+            }));
+          }
+          if ('serviceWorker' in navigator) {
+            jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+              return Promise.all(regs.map(function (r) { return r.unregister(); }));
+            }));
+          }
+          Promise.all(jobs).then(done, done);
+        });
+      }
+    }, 12000);
+  </script>
 </body>
 </html>

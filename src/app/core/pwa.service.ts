@@ -52,10 +52,37 @@ export class PwaService {
       this.showIosHint.set(true);
     }
 
+    // Recuperação de versão misturada: depois de um deploy, uma aba/PWA
+    // com a versão antiga pode pedir um chunk lazy que já não existe no
+    // servidor — o fallback SPA devolve HTML, o import falha e a tela
+    // fica só no fundo do tema (azul no escuro). Ao detectar falha de
+    // carregamento de chunk, ativa a versão nova e recarrega uma vez
+    // (trava em sessionStorage pra nunca entrar em loop de reload).
+    window.addEventListener('unhandledrejection', (event) => {
+      if (this.isChunkLoadError(event.reason)) {
+        void this.recoverFromStaleVersion();
+      }
+    });
+    window.addEventListener(
+      'error',
+      (event) => {
+        if (this.isChunkLoadError(event.error ?? event.message)) {
+          void this.recoverFromStaleVersion();
+        }
+      },
+      true,
+    );
+
     if (this.swUpdate.isEnabled) {
       this.swUpdate.versionUpdates
         .pipe(filter((event) => event.type === 'VERSION_READY'))
         .subscribe(() => this.updateAvailable.set(true));
+
+      // Estado irrecuperável do ngsw (cache inconsistente): recarregar
+      // limpo é a saída oficial — sem isso a tela fica vazia.
+      this.swUpdate.unrecoverable.subscribe(() => {
+        void this.recoverFromStaleVersion();
+      });
 
       // Procura versão nova ao abrir e de hora em hora, sem incomodar:
       // se houver, só aparece o aviso "Nova versão disponível".
@@ -93,6 +120,47 @@ export class PwaService {
   async applyUpdate(): Promise<void> {
     try {
       await this.swUpdate.activateUpdate();
+    } finally {
+      document.location.reload();
+    }
+  }
+
+  /** Erro típico de chunk de versão antiga que sumiu do servidor. */
+  private isChunkLoadError(reason: unknown): boolean {
+    const text =
+      reason instanceof Error
+        ? `${reason.name} ${reason.message}`
+        : String(reason ?? '');
+    return /ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/i.test(
+      text,
+    );
+  }
+
+  /**
+   * Sai da versão misturada: ativa a atualização baixada (se houver),
+   * limpa os caches do service worker e recarrega — no máximo uma vez
+   * por sessão de aba, pra um erro persistente não virar loop.
+   */
+  private async recoverFromStaleVersion(): Promise<void> {
+    const KEY = 'mare.recoveredStaleVersionAt';
+    try {
+      const last = Number(sessionStorage.getItem(KEY) ?? 0);
+      if (Date.now() - last < 60_000) {
+        return;
+      }
+      sessionStorage.setItem(KEY, String(Date.now()));
+    } catch {
+      // sem sessionStorage: segue mesmo assim, o reload resolve
+    }
+    try {
+      if (this.swUpdate.isEnabled) {
+        await this.swUpdate.checkForUpdate().catch(() => undefined);
+        await this.swUpdate.activateUpdate().catch(() => undefined);
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((key) => caches.delete(key)));
+      }
     } finally {
       document.location.reload();
     }
