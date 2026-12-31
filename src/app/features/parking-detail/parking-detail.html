@@ -162,7 +162,7 @@
           </section>
         }
 
-        <app-weather-section [lotId]="lot.id" [isBeachKiosk]="lot.type === 'beachKiosk'" />
+        <app-weather-section [lotId]="lot.id" [isBeachKiosk]="lot.type === 'beachKiosk'" [latitude]="lot.latitude" [longitude]="lot.longitude" />
 
         @if (lot.type === 'beautyStudio' && lot.isVerified !== false) {
           <!-- Agenda de verdade do estúdio; sem agenda ligada, a própria

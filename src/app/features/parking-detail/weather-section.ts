@@ -47,6 +47,8 @@ export class WeatherSection implements OnInit, OnDestroy {
   readonly lotId = input.required<string>();
   /** Mar só no quiosque; previsão vale para todos os tipos. */
   readonly isBeachKiosk = input(false);
+  readonly latitude = input<number | null>(null);
+  readonly longitude = input<number | null>(null);
 
   readonly state = signal<WeatherSectionState>('loading');
   readonly data = signal<PlaceWeatherResponse | null>(null);
@@ -145,19 +147,57 @@ export class WeatherSection implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.subscription = this.weatherService.getWeather(this.lotId()).subscribe({
       next: (response) => {
-        this.data.set(response);
-        // Sem clima e sem mar (ou sem nenhum dado exibível): some.
-        const hasSomething =
-          this.temperature() !== null ||
-          this.condition() !== null ||
-          this.waveHeight() !== null ||
-          this.stats().length > 0 ||
-          this.forecast().length > 0;
-        this.state.set(hasSomething ? 'ready' : 'hidden');
+        // API sem previsão (limite da fonte no IP do servidor):
+        // completa direto do navegador, mantendo o mar do quiosque.
+        if ((response.dailyForecast?.length ?? 0) === 0) {
+          this.loadDirect(response);
+          return;
+        }
+        this.show(response);
       },
-      // 503, rede ou timeout: some em silêncio, sem erro na página.
-      error: () => this.state.set('hidden'),
+      // 503/rede: tenta direto do navegador antes de sumir.
+      error: () => this.loadDirect(null),
     });
+  }
+
+  private loadDirect(fromApi: PlaceWeatherResponse | null): void {
+    const latitude = this.latitude();
+    const longitude = this.longitude();
+    if (latitude === null || longitude === null) {
+      if (fromApi) this.show(fromApi);
+      else this.state.set('hidden');
+      return;
+    }
+    this.subscription?.unsubscribe();
+    this.subscription = this.weatherService
+      .getWeatherDirect(latitude, longitude)
+      .subscribe({
+        next: (direct) =>
+          this.show(
+            fromApi
+              ? {
+                  ...direct,
+                  marine: fromApi.marine,
+                  weather: direct.weather ?? fromApi.weather,
+                }
+              : direct,
+          ),
+        error: () => {
+          if (fromApi) this.show(fromApi);
+          else this.state.set('hidden');
+        },
+      });
+  }
+
+  private show(response: PlaceWeatherResponse): void {
+    this.data.set(response);
+    const hasSomething =
+      this.temperature() !== null ||
+      this.condition() !== null ||
+      this.waveHeight() !== null ||
+      this.stats().length > 0 ||
+      this.forecast().length > 0;
+    this.state.set(hasSomething ? 'ready' : 'hidden');
   }
 
   ngOnDestroy(): void {
