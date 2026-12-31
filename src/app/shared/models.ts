@@ -88,6 +88,8 @@ export interface UserResponse {
   planExpiresAtUtc?: string | null;
   /** Recursos que o plano atual libera; ausente em API antiga. */
   planFeatures?: PlanFeatures;
+  /** Foto de perfil; null/ausente (API antiga) = iniciais do nome. */
+  avatarUrl?: string | null;
 }
 
 /**
@@ -114,11 +116,22 @@ export interface MeResponse {
   planExpiresAtUtc?: string | null;
   /** Recursos que o plano atual libera; ausente em API antiga. */
   planFeatures?: PlanFeatures;
+  /** Foto de perfil; null/ausente (API antiga) = iniciais do nome. */
+  avatarUrl?: string | null;
 }
 
 /** PATCH /me — hoje só o nome é editável (e-mail é a identidade). */
 export interface UpdateMeRequest {
   name: string;
+}
+
+/**
+ * POST /me/avatar (multipart, campo `file`): a API pode devolver o
+ * perfil inteiro (MeResponse) ou só a foto nova neste formato — o
+ * front trata os dois. DELETE /me/avatar remove a foto.
+ */
+export interface AvatarResponse {
+  avatarUrl: string | null;
 }
 
 /** POST /me/change-password. */
@@ -514,6 +527,8 @@ export interface ReviewResponse {
   parkingLotId: string;
   rating: number;
   authorName: string;
+  /** Foto de perfil do autor; null/ausente (anônimo/API antiga) = iniciais. */
+  authorAvatarUrl?: string | null;
   comment: string | null;
   ownerResponse: string | null;
   ownerRespondedAtUtc: string | null;
@@ -1033,6 +1048,8 @@ export interface AdminUserResponse {
   id: string;
   name: string;
   email: string;
+  /** Foto de perfil; null/ausente (API antiga) = iniciais do nome. */
+  avatarUrl?: string | null;
   isAdmin?: boolean;
   /** Conta bloqueada pela administração (não entra / não gerencia). */
   isBlocked?: boolean;

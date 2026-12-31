@@ -310,6 +310,104 @@
     @if (profileFormError()) {
       <p class="alert alert-error" role="alert">{{ profileFormError() }}</p>
     }
+    <div class="profile-photo">
+      <app-user-avatar
+        class="profile-avatar"
+        [photoUrl]="displayedAvatarUrl()"
+        [name]="name()"
+        [alt]="displayedAvatarUrl() ? 'Foto de perfil de ' + name() : ''" />
+      <div class="profile-photo-body">
+        <p class="profile-photo-title">Foto de perfil</p>
+        @if (pendingAvatarFile()) {
+          <p class="muted small" role="status">
+            Pré-visualização da foto nova — ela só vale depois de enviar.
+          </p>
+        } @else {
+          <p class="muted small">
+            Aparece no topo, nos menus e nas suas avaliações. JPEG, PNG ou
+            WebP, até 5 MB.
+          </p>
+        }
+        <input
+          #avatarInput
+          class="avatar-file-input"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          tabindex="-1"
+          aria-hidden="true"
+          (change)="onAvatarFileSelected($event)" />
+        @if (confirmRemoveAvatar()) {
+          <div class="profile-photo-actions" role="alert">
+            <span class="profile-photo-confirm">Remover sua foto de perfil?</span>
+            <button
+              class="btn btn-danger"
+              type="button"
+              [disabled]="removingAvatar()"
+              (click)="removeAvatar()">
+              @if (removingAvatar()) {
+                <span class="spinner" aria-hidden="true"></span> Removendo…
+              } @else {
+                Sim, remover
+              }
+            </button>
+            <button
+              class="btn btn-ghost"
+              type="button"
+              [disabled]="removingAvatar()"
+              (click)="cancelRemoveAvatar()">
+              Cancelar
+            </button>
+          </div>
+        } @else if (pendingAvatarFile()) {
+          <div class="profile-photo-actions">
+            <button
+              class="btn btn-primary"
+              type="button"
+              [disabled]="uploadingAvatar()"
+              (click)="sendAvatar()">
+              @if (uploadingAvatar()) {
+                <span class="spinner" aria-hidden="true"></span> Enviando…
+              } @else {
+                Enviar foto
+              }
+            </button>
+            <button
+              class="btn btn-ghost"
+              type="button"
+              [disabled]="uploadingAvatar()"
+              (click)="openAvatarPicker()">
+              Escolher outra
+            </button>
+            <button
+              class="btn btn-ghost"
+              type="button"
+              [disabled]="uploadingAvatar()"
+              (click)="cancelAvatarPreview()">
+              Cancelar
+            </button>
+          </div>
+        } @else {
+          <div class="profile-photo-actions">
+            <button
+              class="btn btn-secondary"
+              type="button"
+              [disabled]="avatarBusy()"
+              (click)="openAvatarPicker()">
+              {{ hasAvatar() ? 'Trocar foto' : 'Adicionar foto' }}
+            </button>
+            @if (hasAvatar()) {
+              <button
+                class="btn btn-ghost btn-danger-text"
+                type="button"
+                [disabled]="avatarBusy()"
+                (click)="askRemoveAvatar()">
+                Remover
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
     <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
       <label class="field">
         <span>Nome</span>

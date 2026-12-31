@@ -22,6 +22,7 @@ import { APPROVAL_META, ApprovalBadge, VerifiedBadge } from '../../shared/approv
 import { amenityLabel } from '../../shared/amenities';
 import { DAY_NAMES, WEEK_ORDER, openingDayLabel } from '../../shared/opening-hours';
 import { resolvePhotoUrl } from '../../shared/parking-photo';
+import { UserAvatar } from '../../shared/user-avatar';
 import { PLAN_CARDS, PlanId, isPlanId, planName } from '../../shared/plans.config';
 import { knownPrices, spotsState } from '../../shared/parking-info';
 import { PlaceTags, PlaceTypeBadge, liveStatusLabel, menuLabel, placeTypeMeta, priceLevelLabel } from '../../shared/place-type';
@@ -83,6 +84,7 @@ interface AdminDialog {
     VerifiedBadge,
     PlaceTypeBadge,
     PlaceTags,
+    UserAvatar,
   ],
   templateUrl: './admin-panel.html',
   styleUrl: './admin-panel.css',
@@ -894,15 +896,6 @@ export class AdminPanel implements OnInit {
 
   placeTypeLabel(type: PlaceType): string {
     return placeTypeMeta(type).label;
-  }
-
-  /** Iniciais do avatar (nome e sobrenome), sem depender de foto. */
-  userInitials(user: AdminUserResponse): string {
-    const parts = user.name.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    const first = parts[0].charAt(0);
-    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
-    return (first + last).toUpperCase();
   }
 
   /** Papel principal da conta, para o selo da aba Usuários. */

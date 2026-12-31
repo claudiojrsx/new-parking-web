@@ -59,15 +59,18 @@
               aria-controls="account-menu"
               [attr.aria-expanded]="accountMenuOpen()"
               (click)="toggleAccountMenu()">
-              <span class="user-avatar" aria-hidden="true">{{ currentUser.name.charAt(0) }}</span>
+              <app-user-avatar class="user-avatar" [photoUrl]="currentUser.avatarUrl" [name]="currentUser.name" />
               <span class="user-name">{{ currentUser.name }}</span>
               <svg class="user-chip-caret" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </button>
             @if (accountMenuOpen()) {
               <div id="account-menu" class="account-menu" role="menu" aria-label="Minha conta">
                 <p class="account-menu-user">
-                  <strong>{{ currentUser.name }}</strong>
-                  <span>{{ currentUser.email }}</span>
+                  <app-user-avatar class="user-avatar" [photoUrl]="currentUser.avatarUrl" [name]="currentUser.name" />
+                  <span class="account-menu-user-text">
+                    <strong>{{ currentUser.name }}</strong>
+                    <span>{{ currentUser.email }}</span>
+                  </span>
                 </p>
                 <a class="account-menu-link" role="menuitem" routerLink="/avisos" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 12 0c0 5 1.5 6.5 1.5 6.5h-15S6 13.5 6 8.5" /><path d="M10.3 19a2 2 0 0 0 3.4 0" /></svg>
                   Avisos
@@ -179,7 +182,7 @@
         </a>
         @if (user(); as currentUser) {
           <a class="user-chip user-chip-compact" routerLink="/conta" [title]="currentUser.email" aria-label="Minha conta" (click)="closeMenu()">
-            <span class="user-avatar" aria-hidden="true">{{ currentUser.name.charAt(0) }}</span>
+            <app-user-avatar class="user-avatar" [photoUrl]="currentUser.avatarUrl" [name]="currentUser.name" />
           </a>
         }
         <button
@@ -207,7 +210,7 @@
         <nav id="topbar-menu" class="topbar-menu" aria-label="Menu da conta">
           @if (user(); as currentUser) {
             <p class="topbar-menu-user">
-              <span class="user-avatar" aria-hidden="true">{{ currentUser.name.charAt(0) }}</span>
+              <app-user-avatar class="user-avatar" [photoUrl]="currentUser.avatarUrl" [name]="currentUser.name" />
               <span class="topbar-menu-user-text">
                 <strong>{{ currentUser.name }}</strong>
                 <span>{{ currentUser.email }}</span>

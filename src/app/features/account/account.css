@@ -247,3 +247,77 @@
   opacity: 0.55;
   cursor: wait;
 }
+
+/* Foto de perfil: círculo grande + ações; quebra sem estourar no celular. */
+.profile-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.15rem;
+  max-width: 560px;
+  padding-bottom: 1.1rem;
+  margin-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-avatar {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  border: 2px solid var(--accent-border);
+  background:
+    radial-gradient(120% 140% at 85% 0%, rgb(198 165 107 / 0.45), transparent 55%),
+    linear-gradient(135deg, var(--accent-soft) 0%, var(--primary-soft) 100%);
+  color: var(--heading);
+  font-size: 2rem;
+  box-shadow: var(--shadow);
+}
+
+.profile-photo-body {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.profile-photo-title {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.profile-photo-body > p {
+  margin: 0;
+  max-width: 42ch;
+}
+
+.profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.profile-photo-confirm {
+  flex-basis: 100%;
+  font-weight: 600;
+  color: var(--danger-ink, var(--danger));
+}
+
+/* Input de arquivo escondido: quem abre é o botão Trocar/Adicionar. */
+.avatar-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  .profile-avatar {
+    width: 80px;
+    height: 80px;
+    font-size: 1.7rem;
+  }
+}

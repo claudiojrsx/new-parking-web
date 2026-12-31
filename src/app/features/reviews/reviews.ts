@@ -10,6 +10,7 @@ import {
   ReviewResponse,
 } from '../../shared/models';
 import { RatingStars } from '../../shared/rating-stars';
+import { UserAvatar } from '../../shared/user-avatar';
 
 type ReviewsState = 'loading' | 'ready' | 'error';
 
@@ -23,7 +24,7 @@ const PAGE_SIZE = 10;
  */
 @Component({
   selector: 'app-reviews',
-  imports: [FormsModule, RouterLink, RatingStars],
+  imports: [FormsModule, RouterLink, RatingStars, UserAvatar],
   templateUrl: './reviews.html',
   styleUrl: './reviews.css',
 })
@@ -158,10 +159,6 @@ export class Reviews implements OnInit {
     if (days === 1) return 'ontem';
     if (days < 30) return `há ${days} dias`;
     return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
-  }
-
-  initial(name: string): string {
-    return name.trim().charAt(0).toUpperCase() || '?';
   }
 
   // ----- dados -----

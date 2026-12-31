@@ -50,6 +50,7 @@
       <div class="my-review">
         <p class="my-review-title">Você já avaliou este local</p>
         <div class="my-review-head">
+          <app-user-avatar class="review-avatar review-avatar-small" [photoUrl]="mine.authorAvatarUrl" [name]="mine.authorName" />
           <app-rating-stars [averageRating]="mine.rating" [reviewCount]="1" [showEmpty]="false" />
           <span class="muted small">{{ mine.authorName }} · {{ dateLabel(mine.createdAtUtc) }}@if (mine.isEdited) { · editada }</span>
         </div>
@@ -162,7 +163,7 @@
       <ul class="review-list">
         @for (review of items(); track review.id) {
           <li class="review-item">
-            <span class="review-avatar" aria-hidden="true">{{ initial(review.authorName) }}</span>
+            <app-user-avatar class="review-avatar" [photoUrl]="review.authorAvatarUrl" [name]="review.authorName" />
             <div class="review-body">
               <p class="review-head">
                 <strong>{{ review.authorName }}</strong>

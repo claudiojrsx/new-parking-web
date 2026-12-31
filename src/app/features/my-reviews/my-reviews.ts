@@ -6,6 +6,7 @@ import { apiErrorMessage } from '../../core/api-error';
 import { ToastService } from '../../core/toast.service';
 import { MyReviewResponse } from '../../shared/models';
 import { RatingStars } from '../../shared/rating-stars';
+import { UserAvatar } from '../../shared/user-avatar';
 
 type MyReviewsState = 'loading' | 'ready' | 'error';
 
@@ -18,7 +19,7 @@ type MyReviewsState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-my-reviews',
-  imports: [FormsModule, RouterLink, RatingStars],
+  imports: [FormsModule, RouterLink, RatingStars, UserAvatar],
   templateUrl: './my-reviews.html',
   styleUrl: './my-reviews.css',
 })

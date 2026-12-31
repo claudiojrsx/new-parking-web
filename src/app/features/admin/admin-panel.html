@@ -352,7 +352,7 @@
         <section class="user-list">
           @for (user of filteredUsers(); track user.id) {
             <article class="user-card" [class.is-blocked]="user.isBlocked" [class.is-admin]="user.isAdmin">
-              <span class="user-avatar" aria-hidden="true">{{ userInitials(user) }}</span>
+              <app-user-avatar class="user-avatar" [photoUrl]="user.avatarUrl" [name]="user.name" />
               <div class="user-main">
                 <p class="user-name">{{ user.name }}</p>
                 <p class="user-email">{{ user.email }}</p>

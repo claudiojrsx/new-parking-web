@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
+  AvatarResponse,
   ChangePasswordRequest,
   CouponStatusResponse,
   DeleteMeRequest,
@@ -20,7 +21,10 @@ import {
  * cupons/favoritos/avaliações, quem tem local também gerencia os locais.
  *
  * Contrato:
- * - GET /me, PATCH /me {name}, POST /me/owner-request
+ * - GET /me, PATCH /me {name} (perfil/login trazem avatarUrl),
+ *   POST /me/avatar (multipart, campo `file`, JPEG/PNG/WebP até 5 MB;
+ *   responde o perfil ou { avatarUrl } — os dois formatos valem),
+ *   DELETE /me/avatar (remove a foto), POST /me/owner-request
  *   {establishmentName, placeType, city, phone} (pedir acesso de dono;
  *   400 se já pending/approved), POST /me/change-password,
  *   DELETE /me {password, confirmDeletePlaces} (409 {error, placesCount}
@@ -60,6 +64,23 @@ export class AccountService {
   updateName(name: string): Observable<MeResponse> {
     const request: UpdateMeRequest = { name: name.trim() };
     return this.http.patch<MeResponse>(this.baseUrl, request);
+  }
+
+  /**
+   * Envia a foto de perfil (multipart, campo `file`). A resposta pode
+   * ser o perfil inteiro ou só `{ avatarUrl }`: quem chama trata os
+   * dois formatos. Sem header Content-Type: o navegador define o
+   * multipart/form-data com o boundary correto.
+   */
+  uploadAvatar(file: File): Observable<MeResponse | AvatarResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<MeResponse | AvatarResponse>(`${this.baseUrl}/avatar`, formData);
+  }
+
+  /** Remove a foto de perfil (volta para as iniciais do nome). */
+  removeAvatar(): Observable<MeResponse | AvatarResponse | null> {
+    return this.http.delete<MeResponse | AvatarResponse | null>(`${this.baseUrl}/avatar`);
   }
 
   changePassword(request: ChangePasswordRequest): Observable<unknown> {

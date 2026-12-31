@@ -224,7 +224,21 @@ export class AccountSyncService {
       ...(profile.planFeatures !== undefined
         ? { planFeatures: profile.planFeatures }
         : {}),
+      // Foto de perfil: idem — API antiga sem avatarUrl não apaga a
+      // foto conhecida; null explícito (removida) limpa de verdade.
+      ...(profile.avatarUrl !== undefined ? { avatarUrl: profile.avatarUrl } : {}),
     });
+  }
+
+  /**
+   * Aplica a foto de perfil nova/removida na hora, sem F5: perfil da
+   * /conta e retrato do usuário logado (avatar do topo/menus) mudam
+   * juntos. Usado quando POST/DELETE /me/avatar responde só
+   * `{ avatarUrl }` (ou nada, na remoção).
+   */
+  applyAvatarUrl(avatarUrl: string | null): void {
+    this.profile.update((profile) => (profile ? { ...profile, avatarUrl } : profile));
+    this.auth.updateUser({ avatarUrl });
   }
 
   private async syncAll(merge: 'all' | SyncPart[]): Promise<void> {

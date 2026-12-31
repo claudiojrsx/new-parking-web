@@ -85,7 +85,7 @@
       <ul class="review-list">
         @for (review of items(); track review.id) {
           <li class="review-card" [class.is-hidden]="review.isHidden">
-            <span class="review-avatar" aria-hidden="true">{{ initial(review.authorName) }}</span>
+            <app-user-avatar class="review-avatar" [photoUrl]="review.authorAvatarUrl" [name]="review.authorName" />
             <div class="review-body">
               <p class="review-head">
                 <strong>{{ review.authorName }}</strong>

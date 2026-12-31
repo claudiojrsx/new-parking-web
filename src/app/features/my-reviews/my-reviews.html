@@ -119,6 +119,7 @@
             </form>
           } @else {
             <div class="review-head">
+              <app-user-avatar class="review-avatar" [photoUrl]="review.authorAvatarUrl" [name]="review.authorName" />
               <app-rating-stars
                 [averageRating]="review.rating"
                 [reviewCount]="1"

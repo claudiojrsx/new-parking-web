@@ -587,12 +587,15 @@ Espelha os DTOs reais de `Parking.Application/Dtos`:
   (detalhe completo, com o dono), `POST /admin-api/places/{id}/approve`,
   `.../reject` (`{ reason }`, obrigatório), `.../suspend` (`{ reason }`,
   opcional), `.../reactivate`, `GET /admin-api/users?search=` (cada
-  usuário com `ownerAccessStatus`) e `POST /admin-api/users/{id}/block`
+  usuário com `ownerAccessStatus` e `avatarUrl`) e `POST /admin-api/users/{id}/block`
   / `.../unblock`.
 - Conta do visitante/dono (`/me`, sempre com JWT; ver seção própria):
   `GET /me` → `{ id, name, email, placesCount, isAdmin,
-  ownerAccessStatus, canCreatePlaces, ownerRequest }` (o login também
-  traz esses campos no `user`), `PATCH /me` (`{ name }`), `POST
+  ownerAccessStatus, canCreatePlaces, ownerRequest, avatarUrl }` (o login também
+  traz esses campos no `user`), `PATCH /me` (`{ name }`),
+  `POST /me/avatar` (multipart, campo `file`, JPEG/PNG/WebP até 5 MB →
+  perfil inteiro ou `{ avatarUrl }`; o front trata os dois) e
+  `DELETE /me/avatar` (remove a foto), `POST
   /me/owner-request` (`{ establishmentName, placeType, city, phone }` →
   perfil atualizado, já `pending`; `400` se já `pending`/`approved`),
   `POST /me/change-password` (`{ currentPassword, newPassword }`),
@@ -927,6 +930,10 @@ ou **pública** (aparece para o visitante).
   moderação.
 - **Minhas avaliações** (`/minhas-avaliacoes`, só logado): as avaliações
   da conta em qualquer aparelho, com editar (nota/nome/comentário) e apagar.
+- **Foto do autor**: cada avaliação traz `authorAvatarUrl` (conta com
+  foto de perfil); no detalhe, na área do dono e em Minhas avaliações
+  aparece a foto redonda — sem foto (anônimo) ou em API antiga sem o
+  campo, ficam as iniciais do nome (`shared/user-avatar.ts`).
 - **Área do dono** (`/avaliacoes`, menu **Avaliações**): seletor de
   local com média/contagem, lista completa incluindo ocultas
   (marcadas), **ocultar/reexibir** e **responder** inline (até 500
@@ -1019,7 +1026,11 @@ nunca ficar sem acesso. Rodapé discreto com
 
 **Página da conta** (`/conta`, só logado): saudação com nome/e-mail e
 quantidade de locais, atalhos (cupons/favoritos/avaliações e, para quem
-pode criar ou já tem, locais/métricas/moderação), a seção **Meu
+pode criar ou já tem, locais/métricas/moderação), **foto de perfil**
+na seção Perfil (círculo grande, **Adicionar/Trocar foto** com
+preview antes de enviar, validação de tipo/tamanho no aparelho com
+erro no toast, **Remover** com confirmação inline; o avatar do
+topo/menus atualiza na hora, sem F5), a seção **Meu
 estabelecimento** (pedir acesso de dono, acompanhar a análise, corrigir
 recusa ou atalho para Meus locais — ver Visitante ou dono), **editar nome** (`PATCH /me`; e-mail é o login e não muda
 por aqui), **trocar senha** (atual + nova + confirmação;
@@ -2589,3 +2600,22 @@ Contrato usado: `GET /public/traffic/config`,
 `GET /public/traffic/drive-time?fromLat&fromLng&toLat&toLng` →
 `{ minutes, delayMinutes?, distanceKm }`. Chamadas em
 `core/traffic.service.ts`.
+
+## Foto de perfil do usuário (31/12/2026)
+
+Em **Minha conta → Perfil**, a pessoa adiciona/troca a foto de perfil
+(JPEG, PNG ou WebP, até 5 MB — validação no aparelho com erro em
+pt-BR no toast global, preview redondo antes de enviar e estado de
+envio com roda/botão desabilitado) ou remove a atual, com confirmação
+inline. Contrato: perfil/login trazem `avatarUrl`;
+`POST /me/avatar` (multipart, campo `file`) responde o perfil inteiro
+ou `{ avatarUrl }` — o front trata os dois formatos — e
+`DELETE /me/avatar` remove. Ao enviar/remover, o usuário logado
+atualiza na hora (topo, menu da conta e menu mobile, sem F5).
+
+O avatar é um componente só (`shared/user-avatar.ts`): foto redonda
+com `object-fit: cover` quando há `avatarUrl`/`authorAvatarUrl` e ela
+carrega; sem foto, com erro de carga ou em API antiga sem o campo,
+iniciais do nome no tema claro/escuro. Vale para o topo/menus, a
+conta (círculo grande), as avaliações (detalhe, área do dono e
+Minhas avaliações) e a aba **Usuários** do admin.

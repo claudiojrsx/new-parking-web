@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AccountSyncService } from '../../core/account-sync.service';
@@ -11,10 +11,12 @@ import { CouponsService } from '../../core/coupons.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { NotificationsService } from '../../core/notifications.service';
 import { PointsService } from '../../core/points.service';
-import { NotificationPreferencesResponse } from '../../shared/models';
+import { ToastService } from '../../core/toast.service';
+import { AvatarResponse, MeResponse, NotificationPreferencesResponse } from '../../shared/models';
 import { planName } from '../../shared/plans.config';
 import { formatPoints } from '../../shared/points';
 import { PushToggle } from '../../shared/push-toggle';
+import { UserAvatar } from '../../shared/user-avatar';
 import {
   OWNER_ACCESS_META,
   OwnerAccessBadge,
@@ -26,7 +28,8 @@ import {
 
 /**
  * Página da conta (/conta, só logado) — uma conta para visitante e dono:
- * perfil (nome editável, e-mail), atalhos (avisos/cupons/favoritos/
+ * perfil (foto de perfil com preview antes de enviar, nome editável,
+ * e-mail), atalhos (avisos/cupons/favoritos/
  * avaliações e, para quem tem, locais/métricas), a seção do
  * estabelecimento (pedir acesso de dono, acompanhar a análise,
  * corrigir recusa), as preferências de avisos (cupons/eventos/
@@ -41,11 +44,11 @@ import {
  */
 @Component({
   selector: 'app-account',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, OwnerAccessBadge, OwnerRequestFields, OwnerRequestSummary, PushToggle],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, OwnerAccessBadge, OwnerRequestFields, OwnerRequestSummary, PushToggle, UserAvatar],
   templateUrl: './account.html',
   styleUrl: './account.css',
 })
-export class Account implements OnInit {
+export class Account implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly account = inject(AccountService);
@@ -54,6 +57,7 @@ export class Account implements OnInit {
   private readonly coupons = inject(CouponsService);
   private readonly notifications = inject(NotificationsService);
   private readonly points = inject(PointsService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -97,6 +101,31 @@ export class Account implements OnInit {
 
   readonly name = computed(() => this.profile()?.name ?? this.user()?.name ?? '');
   readonly email = computed(() => this.profile()?.email ?? this.user()?.email ?? '');
+
+  // ----- foto de perfil -----
+  /**
+   * Foto atual: perfil fresco manda (inclusive null = removida, sem
+   * ressuscitar a do retrato salvo); antes dele, o retrato do login.
+   */
+  readonly avatarUrl = computed<string | null>(() => {
+    const profile = this.profile();
+    return profile ? (profile.avatarUrl ?? null) : (this.user()?.avatarUrl ?? null);
+  });
+  readonly hasAvatar = computed(() => this.avatarUrl() !== null);
+  /** Arquivo escolhido aguardando envio (preview na tela). */
+  readonly pendingAvatarFile = signal<File | null>(null);
+  readonly avatarPreviewUrl = signal<string | null>(null);
+  /** O que o círculo grande mostra: preview novo ou a foto atual. */
+  readonly displayedAvatarUrl = computed(
+    () => this.avatarPreviewUrl() ?? this.avatarUrl(),
+  );
+  readonly uploadingAvatar = signal(false);
+  readonly removingAvatar = signal(false);
+  readonly avatarBusy = computed(() => this.uploadingAvatar() || this.removingAvatar());
+  /** Confirmação inline da remoção (sem modal). */
+  readonly confirmRemoveAvatar = signal(false);
+  private readonly avatarInput =
+    viewChild<ElementRef<HTMLInputElement>>('avatarInput');
 
   // ----- perfil -----
   readonly profileForm = this.fb.nonNullable.group({
@@ -160,6 +189,139 @@ export class Account implements OnInit {
         );
       },
     );
+  }
+
+  ngOnDestroy(): void {
+    this.clearPendingAvatar();
+  }
+
+  /** Abre o seletor de arquivo (o input fica escondido na tela). */
+  openAvatarPicker(): void {
+    if (this.avatarBusy()) return;
+    this.avatarInput()?.nativeElement.click();
+  }
+
+  /**
+   * Arquivo escolhido: valida tipo/tamanho aqui (mesmos limites da
+   * API) com erro em pt-BR no toast global e mostra o preview —
+   * nada é enviado até a pessoa tocar em Enviar foto.
+   */
+  onAvatarFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    // Limpa já: escolher o mesmo arquivo de novo dispara o change.
+    input.value = '';
+    if (!file) return;
+    if (!isAcceptedAvatarFile(file)) {
+      this.toast.error('Formato não aceito: envie uma foto JPEG, PNG ou WebP.');
+      return;
+    }
+    if (file.size === 0) {
+      this.toast.error('Esse arquivo está vazio. Escolha outra foto.');
+      return;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      this.toast.error('Foto muito grande: o limite é 5 MB. Escolha uma imagem menor.');
+      return;
+    }
+    this.clearPendingAvatar();
+    this.confirmRemoveAvatar.set(false);
+    this.pendingAvatarFile.set(file);
+    this.avatarPreviewUrl.set(URL.createObjectURL(file));
+  }
+
+  /** Desiste do preview e volta a mostrar a foto atual. */
+  cancelAvatarPreview(): void {
+    if (this.uploadingAvatar()) return;
+    this.clearPendingAvatar();
+  }
+
+  /** Envia a foto do preview (POST /me/avatar) e atualiza o topo na hora. */
+  sendAvatar(): void {
+    const file = this.pendingAvatarFile();
+    if (!file || this.avatarBusy()) return;
+    this.uploadingAvatar.set(true);
+    this.account.uploadAvatar(file).subscribe({
+      next: (response) => {
+        this.uploadingAvatar.set(false);
+        this.clearPendingAvatar();
+        this.applyAvatarResponse(response, false);
+        this.toast.success('Foto de perfil atualizada.');
+      },
+      error: (err: unknown) => {
+        // Preview fica na tela: dá para tentar de novo sem reescolher.
+        this.uploadingAvatar.set(false);
+        this.toast.error(
+          apiErrorMessage(err, 'Não foi possível enviar a foto agora. Tente de novo.'),
+        );
+      },
+    });
+  }
+
+  askRemoveAvatar(): void {
+    if (this.avatarBusy()) return;
+    this.confirmRemoveAvatar.set(true);
+  }
+
+  cancelRemoveAvatar(): void {
+    if (this.removingAvatar()) return;
+    this.confirmRemoveAvatar.set(false);
+  }
+
+  /** Remove a foto (DELETE /me/avatar): topo e conta voltam às iniciais. */
+  removeAvatar(): void {
+    if (this.avatarBusy()) return;
+    this.removingAvatar.set(true);
+    this.account.removeAvatar().subscribe({
+      next: (response) => {
+        this.removingAvatar.set(false);
+        this.confirmRemoveAvatar.set(false);
+        this.clearPendingAvatar();
+        this.applyAvatarResponse(response, true);
+        this.toast.success('Foto de perfil removida.');
+      },
+      error: (err: unknown) => {
+        this.removingAvatar.set(false);
+        this.toast.error(
+          apiErrorMessage(err, 'Não foi possível remover a foto agora. Tente de novo.'),
+        );
+      },
+    });
+  }
+
+  /**
+   * Aplica a resposta do upload/remoção nos dois formatos do contrato:
+   * perfil inteiro (MeResponse) ou só `{ avatarUrl }`. Sem corpo só
+   * faz sentido na remoção (204 = foto fora); no upload, recarrega o
+   * perfil para pegar a URL nova.
+   */
+  private applyAvatarResponse(
+    response: MeResponse | AvatarResponse | null,
+    emptyMeansRemoved: boolean,
+  ): void {
+    if (response && 'name' in response && 'email' in response) {
+      this.accountSync.applyProfile(response);
+      if (response.avatarUrl === undefined) {
+        // Perfil sem o campo: na remoção a foto saiu de qualquer
+        // forma; no upload, recarrega para pegar a URL nova.
+        if (emptyMeansRemoved) this.accountSync.applyAvatarUrl(null);
+        else void this.accountSync.loadProfile().catch(() => undefined);
+      }
+      return;
+    }
+    if (response && 'avatarUrl' in response) {
+      this.accountSync.applyAvatarUrl(response.avatarUrl ?? null);
+      return;
+    }
+    if (emptyMeansRemoved) this.accountSync.applyAvatarUrl(null);
+    else void this.accountSync.loadProfile().catch(() => undefined);
+  }
+
+  private clearPendingAvatar(): void {
+    const preview = this.avatarPreviewUrl();
+    if (preview) URL.revokeObjectURL(preview);
+    this.avatarPreviewUrl.set(null);
+    this.pendingAvatarFile.set(null);
   }
 
   openOwnerForm(): void {
@@ -270,6 +432,9 @@ export class Account implements OnInit {
           name: profile.name,
           email: profile.email,
           placesCount: profile.placesCount,
+          ...(profile.avatarUrl !== undefined
+            ? { avatarUrl: profile.avatarUrl }
+            : {}),
         });
         void this.accountSync.loadProfile().catch(() => undefined);
         this.profileFeedback.set('Nome atualizado.');
@@ -384,4 +549,17 @@ export class Account implements OnInit {
       },
     });
   }
+}
+
+/** Foto de perfil: mesmos limites que a API valida (JPEG/PNG/WebP, 5 MB). */
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+const AVATAR_ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/**
+ * Tipo aceito pelo MIME; arquivo sem MIME (alguns aparelhos) vale pela
+ * extensão — a API confere o conteúdo de qualquer forma.
+ */
+function isAcceptedAvatarFile(file: File): boolean {
+  if (AVATAR_ACCEPTED_TYPES.includes(file.type)) return true;
+  return file.type === '' && /\.(jpe?g|png|webp)$/i.test(file.name);
 }

@@ -16,10 +16,11 @@ import { formatPoints } from './shared/points';
 import { PwaPrompts } from './shared/pwa-prompts';
 import { ThemeToggle } from './shared/theme-toggle';
 import { ToastHost } from './shared/toast-host';
+import { UserAvatar } from './shared/user-avatar';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, PwaPrompts, ThemeToggle, ToastHost],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, PwaPrompts, ThemeToggle, ToastHost, UserAvatar],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
