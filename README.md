@@ -2561,3 +2561,10 @@ local. A rota cai no proxy existente (`^/me(/.*)?$` cobre
 `/me/owner-reservations`) — nenhuma chave nova. Tela em
 `features/owner-reservations/`, chamadas e badge em
 `core/reservations.service.ts`, tipos em `shared/models.ts`.
+
+## Transferência de local (31/12/2026)
+
+Em **Meus locais**, cada card tem **Transferir**: painel pede o
+e-mail de quem vai receber e a repetição para confirmar. O local
+sai da conta na hora; erros da API (conta inexistente, sem acesso
+de dono aprovado, confirmação diferente) aparecem em português.

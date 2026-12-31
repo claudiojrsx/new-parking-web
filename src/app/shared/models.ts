@@ -273,6 +273,26 @@ export interface ParkingLotPhotoResponse {
  */
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 
+/** Transferência de local para outra conta dona (POST /parking-lots/{id}/transfer). */
+export interface TransferPlaceRequest {
+  email: string;
+  confirmEmail: string;
+}
+
+export interface TransferPlaceResponse {
+  placeId: string;
+  placeName: string;
+  type: PlaceType;
+  approvalStatus: ApprovalStatus;
+  previousOwnerId: string;
+  previousOwnerName: string;
+  previousOwnerEmail: string;
+  newOwnerId: string;
+  newOwnerName: string;
+  newOwnerEmail: string;
+  message: string;
+}
+
 export interface ParkingLotResponse {
   id: string;
   ownerId: string;

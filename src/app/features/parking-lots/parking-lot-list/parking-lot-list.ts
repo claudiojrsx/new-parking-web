@@ -90,6 +90,11 @@ export class ParkingLotList implements OnInit {
   protected readonly isMenuOrderingType = isMenuOrderingType;
   readonly deletingId = signal<string | null>(null);
   readonly confirmDeleteId = signal<string | null>(null);
+  /** Painel de transferência aberto (id do local) e campos dele. */
+  readonly transferId = signal<string | null>(null);
+  readonly transferringId = signal<string | null>(null);
+  transferEmail = '';
+  transferConfirmEmail = '';
   /** Recusado com o painel "corrigir e reenviar" aberto. */
   readonly confirmResubmitId = signal<string | null>(null);
   readonly resubmittingId = signal<string | null>(null);
@@ -388,6 +393,46 @@ export class ParkingLotList implements OnInit {
       else next.delete(id);
       return next;
     });
+  }
+
+  askTransfer(id: string): void {
+    this.transferId.set(id);
+    this.transferEmail = '';
+    this.transferConfirmEmail = '';
+    this.confirmDeleteId.set(null);
+  }
+
+  cancelTransfer(): void {
+    this.transferId.set(null);
+  }
+
+  /** Transfere o local para outra conta dona, pelo e-mail confirmado. */
+  transfer(lot: ParkingLotResponse): void {
+    if (this.transferringId()) return;
+    this.transferringId.set(lot.id);
+    this.error.set(null);
+    this.service
+      .transfer(lot.id, {
+        email: this.transferEmail.trim(),
+        confirmEmail: this.transferConfirmEmail.trim(),
+      })
+      .subscribe({
+        next: (result) => {
+          this.lots.update((lots) => lots.filter((item) => item.id !== lot.id));
+          this.transferringId.set(null);
+          this.transferId.set(null);
+          this.toast.success(
+            result?.message ??
+              `“${lot.name}” foi transferido e saiu da sua conta.`,
+          );
+        },
+        error: (err: unknown) => {
+          this.transferringId.set(null);
+          this.error.set(
+            apiErrorMessage(err, 'Não foi possível transferir o local. Tente de novo.'),
+          );
+        },
+      });
   }
 
   askDelete(id: string): void {

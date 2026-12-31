@@ -10,6 +10,8 @@ import {
   ReviewResponse,
   ParkingLotMetricsResponse,
   ParkingLotResponse,
+  TransferPlaceRequest,
+  TransferPlaceResponse,
   UpdateAvailabilityRequest,
   UpdateLiveStatusRequest,
   UpsertParkingLotRequest,
@@ -43,6 +45,15 @@ export class ParkingLotsService {
    */
   submitReview(id: string): Observable<ParkingLotResponse> {
     return this.http.post<ParkingLotResponse>(`${this.baseUrl}/${id}/submit-review`, {});
+  }
+
+  /**
+   * Transfere o local para outra conta dona existente, pelo e-mail
+   * (POST /parking-lots/{id}/transfer; confirmEmail repete o e-mail).
+   * Sai da conta de quem transfere na hora.
+   */
+  transfer(id: string, request: TransferPlaceRequest): Observable<TransferPlaceResponse> {
+    return this.http.post<TransferPlaceResponse>(`${this.baseUrl}/${id}/transfer`, request);
   }
 
   delete(id: string): Observable<void> {
