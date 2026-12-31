@@ -15,6 +15,11 @@
   --accent: #c6a56b;
   --accent-soft: #f6efe1;
   --accent-ink: #7c5f2c; /* champanhe escuro p/ texto pequeno (contraste) */
+  /* roda do dharma "Maré" (opção 4): aro grosso + arco champanhe */
+  --wheel-rim: #24506b;
+  --wheel-arc: #c6a56b;
+  --wheel-spokes: #5b87a3;
+  --wheel-hub: #eaf1f5;
 
   /* neutros e texto */
   --text: #1f2a33;
@@ -127,6 +132,10 @@
   --accent: #c6a56b;
   --accent-soft: #2b2114;
   --accent-ink: #e3c98f;
+  --wheel-rim: #2e6488;
+  --wheel-arc: #c6a56b;
+  --wheel-spokes: #9cc8e2;
+  --wheel-hub: #f2f6f8;
 
   --text: #f2f6f8;
   --text-2: #d7e3eb;

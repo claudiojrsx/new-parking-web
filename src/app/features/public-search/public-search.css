@@ -366,25 +366,26 @@
   animation: dharma-spin 2.4s linear infinite;
   transform-origin: 50% 50%;
 }
+/* Roda do dharma "Maré" (opção 4 do Claudio): aro grosso
+   azul-petróleo com arco champanhe girando como onda. */
 .dharma-wheel .wheel-rim {
   fill: none;
-  stroke: var(--primary);
-  stroke-width: 3;
+  stroke: var(--wheel-rim);
+  stroke-width: 5;
 }
-.dharma-wheel .wheel-inner {
+.dharma-wheel .wheel-arc {
   fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.6;
+  stroke: var(--wheel-arc);
+  stroke-width: 5;
+  stroke-linecap: round;
 }
 .dharma-wheel .wheel-spokes line {
-  stroke: var(--primary);
-  stroke-width: 2.6;
+  stroke: var(--wheel-spokes);
+  stroke-width: 2.2;
   stroke-linecap: round;
 }
 .dharma-wheel .wheel-hub {
-  fill: var(--accent);
-  stroke: var(--primary);
-  stroke-width: 1.6;
+  fill: var(--wheel-hub);
 }
 @keyframes dharma-spin {
   to { transform: rotate(360deg); }
