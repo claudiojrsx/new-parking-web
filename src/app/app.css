@@ -278,11 +278,10 @@
     left: 0;
     right: 0;
     padding: 0.6rem 1rem 0.9rem;
-    background: rgb(19 40 58 / 0.98);
+    /* Fundo opaco: o texto da página não vaza atrás do menu. */
+    background: #13283a;
     border-bottom: 1px solid rgb(198 165 107 / 0.45);
     box-shadow: var(--shadow-float);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     max-height: calc(100dvh - 4rem);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -389,7 +388,8 @@
   padding: 0.55rem;
   border: 1px solid rgb(198 165 107 / 0.45);
   border-radius: var(--radius-header);
-  background: rgb(19 40 58 / 0.98);
+  /* Fundo opaco: o texto da página não vaza atrás do menu. */
+  background: #13283a;
   box-shadow: var(--shadow-float);
   animation: page-in 0.22s var(--ease-out) both;
   max-height: calc(100dvh - 5rem);
@@ -551,4 +551,10 @@
   color: var(--muted);
   opacity: 0.55;
   white-space: nowrap;
+}
+
+/* Ícones das opções dos menus: mesmo tamanho, sem encolher. */
+.account-menu-link svg,
+.topbar-menu-link svg {
+  flex: none;
 }

@@ -69,36 +69,48 @@
                   <strong>{{ currentUser.name }}</strong>
                   <span>{{ currentUser.email }}</span>
                 </p>
-                <a class="account-menu-link" role="menuitem" routerLink="/avisos" routerLinkActive="is-active" (click)="closeMenu()">Avisos
+                <a class="account-menu-link" role="menuitem" routerLink="/avisos" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 12 0c0 5 1.5 6.5 1.5 6.5h-15S6 13.5 6 8.5" /><path d="M10.3 19a2 2 0 0 0 3.4 0" /></svg>
+                  Avisos
                   @if (notificationsBadge(); as badge) { <span class="favorites-badge">{{ badge }}</span> }
                 </a>
-                <a class="account-menu-link" role="menuitem" routerLink="/meus-cupons" routerLinkActive="is-active" (click)="closeMenu()">Meus cupons
+                <a class="account-menu-link" role="menuitem" routerLink="/meus-cupons" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z" /><path d="M13 5v2M13 11v2M13 17v2" stroke-dasharray="0.1 3.4" /></svg>
+                  Meus cupons
                   @if (couponsCount() > 0) { <span class="favorites-badge">{{ couponsCount() }}</span> }
                 </a>
-                <a class="account-menu-link" role="menuitem" routerLink="/meus-pontos" routerLinkActive="is-active" (click)="closeMenu()">Meus pontos
+                <a class="account-menu-link" role="menuitem" routerLink="/meus-pontos" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-4 5.6-.8Z" /></svg>
+                  Meus pontos
                   @if (pointsBalanceLabel(); as balance) { <span class="favorites-badge" [attr.aria-label]="balance + ' pontos'">{{ balance }}</span> }
                 </a>
-                <a class="account-menu-link" role="menuitem" routerLink="/favoritos" routerLinkActive="is-active" (click)="closeMenu()">Favoritos
+                <a class="account-menu-link" role="menuitem" routerLink="/favoritos" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z" /></svg>
+                  Favoritos
                   @if (favoritesCount() > 0) { <span class="favorites-badge">{{ favoritesCount() }}</span> }
                 </a>
-                <a class="account-menu-link" role="menuitem" routerLink="/minhas-reservas" routerLinkActive="is-active" (click)="closeMenu()">Minhas reservas</a>
-                <a class="account-menu-link" role="menuitem" routerLink="/meus-pedidos" routerLinkActive="is-active" (click)="closeMenu()">Meus pedidos</a>
-                <a class="account-menu-link" role="menuitem" routerLink="/minhas-avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Minhas avaliações</a>
+                <a class="account-menu-link" role="menuitem" routerLink="/minhas-reservas" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M4 10h16" /><path d="M8 3v4M16 3v4" /><path d="m9.2 15.4 2 2 3.6-3.8" /></svg>
+                  Minhas reservas</a>
+                <a class="account-menu-link" role="menuitem" routerLink="/meus-pedidos" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>
+                  Meus pedidos</a>
+                <a class="account-menu-link" role="menuitem" routerLink="/minhas-avaliacoes" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z" /><path d="m12 7.2 1.1 2.3 2.5.4-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.4Z" /></svg>
+                  Minhas avaliações</a>
                 @if (showOwnerToolsLinks()) {
-                  <a class="account-menu-link" role="menuitem" routerLink="/reservas-recebidas" routerLinkActive="is-active" (click)="closeMenu()">Reservas recebidas
+                  <a class="account-menu-link" role="menuitem" routerLink="/reservas-recebidas" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M4 10h16" /><path d="M8 3v4M16 3v4" /><path d="m9.2 15.4 2 2 3.6-3.8" /></svg>
+                  Reservas recebidas
                     @if (ownerReservationsBadge(); as badge) { <span class="favorites-badge" [attr.aria-label]="badge + ' reservas aguardando decisão'">{{ badge }}</span> }
                   </a>
                 }
                 @if (showMyPlacesLink()) {
-                  <a class="account-menu-link" role="menuitem" routerLink="/meus-locais" routerLinkActive="is-active" (click)="closeMenu()">Meus locais</a>
-                  <a class="account-menu-link" role="menuitem" routerLink="/planos" routerLinkActive="is-active" (click)="closeMenu()">Planos</a>
+                  <a class="account-menu-link" role="menuitem" routerLink="/meus-locais" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.3-7-11a7 7 0 0 1 14 0c0 5.7-7 11-7 11Z" /><circle cx="12" cy="10" r="2.6" /></svg>
+                  Meus locais</a>
+                  <a class="account-menu-link" role="menuitem" routerLink="/planos" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z" /><path d="m3 13 9 5 9-5" /></svg>
+                  Planos</a>
                 }
                 @if (isAdmin()) {
-                  <a class="account-menu-link" role="menuitem" routerLink="/admin" routerLinkActive="is-active" (click)="closeMenu()">Administração
+                  <a class="account-menu-link" role="menuitem" routerLink="/admin" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 5.8v5.4c0 4.6 3 7.7 7 9.3 4-1.6 7-4.7 7-9.3V5.8Z" /><path d="m9.2 11.6 2 2 3.6-3.9" /></svg>
+                  Administração
                     @if ((adminPendingCount() ?? 0) > 0) { <span class="favorites-badge">{{ adminPendingCount() }}</span> }
                   </a>
                 }
-                <a class="account-menu-link" role="menuitem" routerLink="/conta" routerLinkActive="is-active" (click)="closeMenu()">Conta</a>
+                <a class="account-menu-link" role="menuitem" routerLink="/conta" routerLinkActive="is-active" (click)="closeMenu()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+                  Conta</a>
                 <div class="account-menu-theme"><app-theme-toggle /></div>
                 <button type="button" class="account-menu-link account-menu-logout" role="menuitem" (click)="logout()">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -238,10 +250,19 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>
             Meus pedidos
           </a>
-          <a class="topbar-menu-link" routerLink="/minhas-avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Minhas avaliações</a>
+          <a class="topbar-menu-link" routerLink="/minhas-avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z" /><path d="m12 7.2 1.1 2.3 2.5.4-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.4Z" /></svg>
+            Minhas avaliações
+          </a>
           @if (showMyPlacesLink()) {
-            <a class="topbar-menu-link" routerLink="/meus-locais" routerLinkActive="is-active" (click)="closeMenu()">Meus locais</a>
-            <a class="topbar-menu-link" routerLink="/planos" routerLinkActive="is-active" (click)="closeMenu()">Planos</a>
+            <a class="topbar-menu-link" routerLink="/meus-locais" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.3-7-11a7 7 0 0 1 14 0c0 5.7-7 11-7 11Z" /><circle cx="12" cy="10" r="2.6" /></svg>
+            Meus locais
+          </a>
+            <a class="topbar-menu-link" routerLink="/planos" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z" /><path d="m3 13 9 5 9-5" /></svg>
+            Planos
+          </a>
           }
           @if (showOwnerToolsLinks()) {
             <a class="topbar-menu-link" routerLink="/reservas-recebidas" routerLinkActive="is-active" (click)="closeMenu()">
@@ -251,18 +272,28 @@
                 <span class="favorites-badge" [attr.aria-label]="badge + ' reservas aguardando decisão'">{{ badge }}</span>
               }
             </a>
-            <a class="topbar-menu-link" routerLink="/metricas" routerLinkActive="is-active" (click)="closeMenu()">Métricas</a>
-            <a class="topbar-menu-link" routerLink="/avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">Avaliações dos meus locais</a>
+            <a class="topbar-menu-link" routerLink="/metricas" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" /></svg>
+            Métricas
+          </a>
+            <a class="topbar-menu-link" routerLink="/avaliacoes" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z" /><path d="m12 7.2 1.1 2.3 2.5.4-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.4Z" /></svg>
+            Avaliações dos meus locais
+          </a>
           }
           @if (isAdmin()) {
             <a class="topbar-menu-link" routerLink="/admin" routerLinkActive="is-active" (click)="closeMenu()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 5.8v5.4c0 4.6 3 7.7 7 9.3 4-1.6 7-4.7 7-9.3V5.8Z" /><path d="m9.2 11.6 2 2 3.6-3.9" /></svg>
               Administração
               @if ((adminPendingCount() ?? 0) > 0) {
                 <span class="favorites-badge" [attr.aria-label]="adminPendingCount() + ' itens aguardando análise na administração'">{{ adminPendingCount() }}</span>
               }
             </a>
           }
-          <a class="topbar-menu-link" routerLink="/conta" routerLinkActive="is-active" (click)="closeMenu()">Conta</a>
+          <a class="topbar-menu-link" routerLink="/conta" routerLinkActive="is-active" (click)="closeMenu()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+            Conta
+          </a>
           <div class="topbar-menu-theme"><app-theme-toggle /></div>
           <button type="button" class="topbar-menu-link topbar-menu-logout" (click)="logout()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
