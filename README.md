@@ -105,10 +105,15 @@ npm run build    # gera dist/parking-frontend
   lista sincronizada: clicar no card centraliza o mapa e abre o popup
   (adaptado ao tipo); clicar no pino destaca o card.
   **Pinos sob demanda** (performance): o mapa começa limpo e os pinos só
-  aparecem depois que a pessoa pesquisa, aplica filtro/aba, usa a
-  localização ou toca em **Buscar nesta área** (botão que surge ao mover/
-  dar zoom no mapa e recorta os pinos à vista atual); teto de **60 pinos**
-  renderizados, com aviso honesto quando há mais locais na lista. Limpar
+  aparecem depois que a pessoa pesquisa, aplica filtro/aba ou usa a
+  localização. Ao filtrar/buscar, o mapa **voa para a posição atual da
+  pessoa** com zoom de bairro (sem localização, mantém o centro e só
+  corrige zoom afastado demais — nunca enquadra o país inteiro).
+  **Arrastar/zoom atualiza os pinos do recorte automaticamente** ao
+  terminar o movimento (sem botão "Buscar nesta área"); teto de **60
+  pinos**, priorizando os mais próximos do centro da vista, com aviso
+  honesto de quantos estão na área e quantos há na busca. A lista/cards
+  não recorta com o mapa: segue ordenada pela distância da pessoa. Limpar
   filtros volta ao mapa limpo. No **celular (≤860px)** a busca é
   mapa-primeiro: mapa alto (58dvh) logo após busca/abas e **card do local
   sobreposto** na parte de baixo do mapa ao tocar num pino (o primeiro

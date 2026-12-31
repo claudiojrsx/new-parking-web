@@ -149,7 +149,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /**
    * Pinos sob demanda (performance, pedido do Claudio): o mapa começa
    * limpo e os pinos só aparecem depois que a pessoa pesquisa, aplica
-   * filtro/aba, usa a localização ou pede "Buscar nesta área".
+   * filtro/aba ou usa a localização.
    * Link compartilhado já filtrado (?tipo=/?hoje=1) nasce com pinos.
    */
   readonly pinsVisible = signal(false);
@@ -160,10 +160,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    * filtro, usar localização ou abrir link já filtrado.
    */
   readonly searched = signal(false);
-  /** Botão "Buscar nesta área" após mover/zoom manual do mapa. */
-  readonly showAreaSearch = signal(false);
-  /** Recorte do mapa aplicado pelo "Buscar nesta área" (null = sem recorte). */
-  private readonly areaBounds = signal<L.LatLngBounds | null>(null);
+  /**
+   * Vista atual do mapa (limites + centro), atualizada ao terminar
+   * cada movimento (arrastar/zoom/voo programático, com debounce).
+   * Os pinos acompanham o recorte automaticamente — sem botão
+   * "Buscar nesta área" (pedido do Claudio, 31/12/2026).
+   */
+  private readonly viewport = signal<{ bounds: L.LatLngBounds; center: L.LatLng } | null>(null);
   /** Filtros recolhíveis no celular/tablet (no desktop a coluna é sempre visível). */
   readonly filtersOpen = signal(false);
   /** Bairros já vistos nos resultados (acumula, para o select não encolher ao filtrar). */
@@ -338,21 +341,55 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /** Teto de pinos renderizados: os mais relevantes da lista exibida. */
   static readonly MAX_PINS = 60;
 
-  /** Locais que viram pino: só após ação da pessoa, com teto e recorte da área. */
-  readonly pinnedResults = computed(() => {
-    if (!this.pinsVisible()) return [];
-    let lots = this.displayedResults();
-    const bounds = this.areaBounds();
-    if (bounds) {
-      lots = lots.filter((lot) => bounds.contains([lot.latitude, lot.longitude]));
-    }
-    return lots.slice(0, PublicSearch.MAX_PINS);
+  /** Locais da busca dentro da vista atual do mapa (null = vista ainda desconhecida). */
+  readonly inViewportResults = computed(() => {
+    const view = this.viewport();
+    if (!view) return null;
+    return this.displayedResults().filter((lot) =>
+      view.bounds.contains([lot.latitude, lot.longitude]),
+    );
   });
 
-  /** Há mais locais do que pinos mostrados (aviso honesto sob o mapa). */
-  readonly pinsCapped = computed(
-    () => this.pinsVisible() && this.displayedResults().length > this.pinnedResults().length,
-  );
+  /**
+   * Locais que viram pino: só após ação da pessoa, dentro do recorte
+   * atual do mapa, teto de 60 priorizando os mais próximos do centro
+   * da vista. Arrastar o mapa troca o recorte sozinho. A lista/cards
+   * NÃO recorta: segue ordenada pela distância da pessoa.
+   */
+  readonly pinnedResults = computed(() => {
+    if (!this.pinsVisible()) return [];
+    const view = this.viewport();
+    const inView = this.inViewportResults();
+    if (!view || !inView) {
+      return this.displayedResults().slice(0, PublicSearch.MAX_PINS);
+    }
+    const center = view.center;
+    const cosLat = Math.cos((center.lat * Math.PI) / 180);
+    const dist2 = (lot: PublicParkingLotResponse) => {
+      const dLat = lot.latitude - center.lat;
+      const dLng = (lot.longitude - center.lng) * cosLat;
+      return dLat * dLat + dLng * dLng;
+    };
+    return [...inView].sort((a, b) => dist2(a) - dist2(b)).slice(0, PublicSearch.MAX_PINS);
+  });
+
+  /** Aviso honesto sob o mapa: quantos pinos, de quantos, e como ver os demais. */
+  readonly pinsNotice = computed<string | null>(() => {
+    if (!this.pinsVisible() || this.displayedResults().length === 0) return null;
+    const total = this.displayedResults().length;
+    const pinned = this.pinnedResults().length;
+    const inView = this.inViewportResults()?.length ?? total;
+    if (inView === 0) {
+      return `Nenhum local da busca nesta área do mapa (${total} no total) — arraste o mapa ou refine a busca.`;
+    }
+    if (inView > pinned) {
+      return `Mostrando os ${pinned} pinos mais próximos do centro do mapa, de ${inView} nesta área (${total} na busca) — aproxime o mapa para ver os demais.`;
+    }
+    if (total > pinned) {
+      return `Mostrando ${pinned} ${pinned === 1 ? 'pino' : 'pinos'} nesta área, de ${total} locais da busca — arraste o mapa para ver os demais. A lista abaixo segue por distância de você.`;
+    }
+    return null;
+  });
 
   /**
    * Listagem gradativa (pedido do Claudio): os dados já vêm todos da
@@ -427,30 +464,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    * busca responde — nunca no carregamento inicial nem a cada tecla.
    */
   private pendingResultsScroll = false;
-  /** Ignora o moveend disparado pelo nosso próprio enquadramento. */
-  private suppressAreaSearch = false;
-  private suppressTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Debounce da atualização de pinos ao terminar de mover o mapa. */
+  private viewportTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Mostra resultados e pinos (ação da pessoa) e limpa recorte de área. */
+  /** Mostra resultados e pinos (ação da pessoa). */
   private revealPins(): void {
     this.searched.set(true);
     this.pinsVisible.set(true);
-    this.areaBounds.set(null);
-    this.showAreaSearch.set(false);
-  }
-
-  /** "Buscar nesta área": pinos só do que está dentro da vista atual. */
-  searchThisArea(): void {
-    if (!this.map) return;
-    this.searched.set(true);
-    this.pinsVisible.set(true);
-    if (this.results().length === 0 && !this.loading()) this.load(false);
-    this.areaBounds.set(this.map.getBounds());
-    this.showAreaSearch.set(false);
-    if (this.isMobileViewport()) {
-      const first = this.pinnedResults()[0];
-      if (first) this.selectedId.set(first.id);
-    }
   }
 
   private isMobileViewport(): boolean {
@@ -544,12 +564,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(this.map);
     this.markersLayer = L.layerGroup().addTo(this.map);
-    // Mover/zoom manual oferece "Buscar nesta área"; movimento
-    // programático (fitToResults/localização) não oferece.
-    this.map.on('moveend', () => {
-      if (this.suppressAreaSearch) return;
-      this.showAreaSearch.set(true);
-    });
+    // Arrastar/zoom (manual ou programático) atualiza os pinos do
+    // recorte ao terminar o movimento, com debounce curto.
+    this.updateViewport();
+    this.map.on('moveend', () => this.scheduleViewportUpdate());
     // Aba vinda da URL (?tipo=beautyStudio) pode estar fora da vista no celular.
     this.scrollActiveTabIntoView();
     if (this.searched()) this.load(true);
@@ -561,7 +579,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (this.revealTimer) clearTimeout(this.revealTimer);
     this.sentinelObserver?.disconnect();
     this.sentinelObserver = null;
-    if (this.suppressTimer) clearTimeout(this.suppressTimer);
+    if (this.viewportTimer) clearTimeout(this.viewportTimer);
     this.searchSubscription?.unsubscribe();
     this.map?.remove();
     this.map = null;
@@ -658,7 +676,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
     this.revealPins();
     this.pendingResultsScroll = true;
-    this.load(false);
+    this.load(true);
     // Tira o foco do campo: no celular isso fecha o teclado e a
     // rolagem mostra mapa/resultados sem o teclado por cima.
     (event.target as HTMLElement | null)?.blur?.();
@@ -727,7 +745,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     }
     // Filtro local: não refaz a busca, só recorta lista e pinos.
     this.resetVisibleBatch();
-    this.fitToResults();
+    this.centerMapOnReference();
     this.scrollToResultsIfNeeded();
   }
 
@@ -779,8 +797,6 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private resetToInitial(): void {
     this.searched.set(false);
     this.pinsVisible.set(false);
-    this.areaBounds.set(null);
-    this.showAreaSearch.set(false);
     this.selectedId.set(null);
     this.resetVisibleBatch();
     this.results.set([]);
@@ -851,12 +867,45 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   }
 
   private centerOnUser(): void {
+    this.centerMapOnReference();
+  }
+
+  /**
+   * Ao filtrar/buscar (ação da pessoa): mapa voa para a posição atual
+   * dela com zoom de bairro, em vez de enquadrar todos os pinos do
+   * país. Sem localização, mantém o centro atual e só corrige zoom
+   * afastado demais. Nunca recentra fora dessas ações — arrastar o
+   * mapa é da pessoa.
+   */
+  private centerMapOnReference(): void {
+    if (!this.map) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const location = this.userLocation();
-    if (!this.map || !location) return;
-    this.suppressAreaSearch = true;
-    if (this.suppressTimer) clearTimeout(this.suppressTimer);
-    this.suppressTimer = setTimeout(() => (this.suppressAreaSearch = false), 800);
-    this.map.setView([location.latitude, location.longitude], Math.max(this.map.getZoom(), 14));
+    if (location) {
+      const target: L.LatLngExpression = [location.latitude, location.longitude];
+      const zoom = Math.max(Math.min(this.map.getZoom(), 16), 14);
+      if (reduced) this.map.setView(target, zoom);
+      else this.map.flyTo(target, zoom, { duration: 0.8 });
+      return;
+    }
+    if (this.map.getZoom() < 12) {
+      const center = this.map.getCenter();
+      if (reduced) this.map.setView(center, 13);
+      else this.map.flyTo(center, 13, { duration: 0.8 });
+    }
+  }
+
+  private scheduleViewportUpdate(): void {
+    if (this.viewportTimer) clearTimeout(this.viewportTimer);
+    this.viewportTimer = setTimeout(() => {
+      this.viewportTimer = null;
+      this.updateViewport();
+    }, 250);
+  }
+
+  private updateViewport(): void {
+    if (!this.map) return;
+    this.viewport.set({ bounds: this.map.getBounds(), center: this.map.getCenter() });
   }
 
   /** Clima atual via Open-Meteo sem chave, cache de 30 min por grade. */
@@ -965,7 +1014,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   // ----- dados -----
 
-  private load(fitBoundsAfter: boolean): void {
+  private load(centerAfter: boolean): void {
     // Nova busca/filtro/ordenação: listagem volta ao primeiro lote.
     this.resetVisibleBatch();
     const reference = this.userLocation() ?? SANTOS_CENTER;
@@ -1004,7 +1053,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
             this.selectedId.set(null);
           }
           // Pinos: o effect sobre pinnedResults redesenha o mapa.
-          if (fitBoundsAfter) this.fitToResults();
+          if (centerAfter) this.centerMapOnReference();
           // Mobile mapa-primeiro: após pesquisar, o primeiro resultado
           // já aparece no card sobreposto (tocar outro pino troca).
           if (
@@ -1289,24 +1338,6 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       title: 'Você está aqui',
       interactive: false,
     }).addTo(this.map);
-  }
-
-  private fitToResults(): void {
-    if (!this.map) return;
-    // Enquadra só os pinos visíveis (teto/recorte) — mapa limpo não
-    // recentraliza sozinho no carregamento inicial.
-    const points: L.LatLngExpression[] = this.pinnedResults().map((lot) => [lot.latitude, lot.longitude]);
-    const location = this.userLocation();
-    if (location) points.push([location.latitude, location.longitude]);
-    if (points.length === 0) return;
-    this.suppressAreaSearch = true;
-    if (this.suppressTimer) clearTimeout(this.suppressTimer);
-    this.suppressTimer = setTimeout(() => (this.suppressAreaSearch = false), 800);
-    if (points.length === 1) {
-      this.map.setView(points[0], 15);
-      return;
-    }
-    this.map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 15 });
   }
 
   private formatMoney(value: number): string {
