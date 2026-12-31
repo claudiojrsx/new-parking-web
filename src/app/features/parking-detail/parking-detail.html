@@ -27,60 +27,80 @@
       <app-photo-carousel class="detail-photo" [photos]="lot.photos" [photoUrl]="lot.photoUrl" [name]="lot.name" />
 
       <div class="detail-body">
-        <p class="detail-type-row">
-          <app-place-type-badge [type]="lot.type" />
-          @if (lot.isVerified) {
-            <app-verified-badge />
-          }
-          @if (lot.neighborhood) {
-            <span class="muted small">{{ lot.neighborhood }}</span>
-          }
-        </p>
-        <h1>{{ lot.name }}</h1>
-        <p class="muted detail-address">{{ lot.address }}@if (lot.neighborhood) { · {{ lot.neighborhood }} }@if (postalCodeLabel(); as cep) { · CEP {{ cep }} }</p>
+        <!-- Cabeçalho: tipo/verificado, nome e avaliação -->
+        <header class="detail-head">
+          <p class="detail-type-row">
+            <app-place-type-badge [type]="lot.type" />
+            @if (lot.isVerified) {
+              <app-verified-badge />
+            }
+          </p>
+          <h1>{{ lot.name }}</h1>
+          <p class="detail-rating">
+            <app-rating-stars [averageRating]="lot.averageRating" [reviewCount]="lot.reviewCount" [size]="17" />
+          </p>
+        </header>
 
-        <p class="detail-rating">
-          <app-rating-stars [averageRating]="lot.averageRating" [reviewCount]="lot.reviewCount" [size]="17" />
-        </p>
-
-        @if (lot.description) {
-          <p class="detail-description">{{ lot.description }}</p>
-        }
-        @if (lot.tags.length > 0) {
-          <app-place-tags class="detail-tags" [tags]="lot.tags" />
-        }
-
-        <div class="detail-status">
+        <!-- Faixa de status: aberto/fechado, horário de hoje, movimento,
+             faixa de preço ou vagas, e tempo de carro — numa linha só -->
+        <div class="detail-status-strip">
           <app-opening-badge [isOpenNow]="lot.isOpenNow" [label]="lot.openingStatusLabel" />
           @if (lot.todayHoursLabel) {
-            <span class="muted small">Hoje: {{ lot.todayHoursLabel }}</span>
+            <span class="detail-status-item">Hoje: {{ lot.todayHoursLabel }}</span>
           } @else if (lot.openingHours) {
-            <span class="muted small">{{ lot.openingHours }}</span>
+            <span class="detail-status-item">{{ lot.openingHours }}</span>
+          }
+          @if (lot.type === 'parking') {
+            @if (lot.availability; as availability) {
+              <span
+                class="detail-status-item detail-spots"
+                [class.is-full]="spotsState(availability) === 'full'"
+                [class.is-unknown]="spotsState(availability) === 'unknown'">
+                @switch (spotsState(availability)) {
+                  @case ('full') { Sem vagas livres agora }
+                  @case ('unknown') { Vagas não informadas }
+                  @default { {{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres }
+                }
+              </span>
+            }
+          } @else {
+            <app-live-status-chip [status]="lot.liveStatus" [updatedAt]="lot.liveStatusUpdatedAt" />
+            @if (priceLevel(); as level) {
+              <span class="detail-status-item detail-price-level">
+                <strong [attr.aria-label]="'Faixa de preço ' + level">{{ level }}</strong>
+              </span>
+            }
+          }
+          @if (driveTime(); as drive) {
+            <span class="detail-status-item detail-drive-time" aria-live="polite">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 16 6.6 8.8A2 2 0 0 1 8.6 7.2h6.8a2 2 0 0 1 2 1.6L19 16" />
+                <path d="M4 16h16v3h-2.2M4 19h2.2" />
+                <circle cx="7.5" cy="16.5" r="0.6" fill="currentColor" />
+                <circle cx="16.5" cy="16.5" r="0.6" fill="currentColor" />
+              </svg>
+              <strong>{{ driveTimeLabel(drive) }}</strong>
+              @if (driveDelayLabel(drive); as delay) {
+                <span class="detail-drive-delay">({{ delay }})</span>
+              }
+              @if (driveDistanceLabel(drive); as distance) {
+                <span>· {{ distance }}</span>
+              }
+              <span class="detail-drive-attribution">© TomTom</span>
+            </span>
           }
         </div>
 
+        <!-- Endereço enxuto, sem repetir bairro/cidade -->
+        <p class="detail-address">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z" />
+            <circle cx="12" cy="10" r="2.6" />
+          </svg>
+          <span>{{ addressLabel() }}</span>
+        </p>
+
         @if (lot.type === 'parking') {
-          @if (lot.availability; as availability) {
-            <p
-              class="detail-spots"
-              [class.is-full]="spotsState(availability) === 'full'"
-              [class.is-unknown]="spotsState(availability) === 'unknown'">
-              @switch (spotsState(availability)) {
-                @case ('full') {
-                  Sem vagas livres agora
-                }
-                @case ('unknown') {
-                  Vagas não informadas
-                }
-                @default {
-                  {{ availability.availableSpots }} de {{ availability.totalSpots }} vagas livres
-                }
-              }
-              @if (spotsState(availability) !== 'unknown') {
-                <span class="muted small">· {{ updatedLabel(availability.updatedAt) }}</span>
-              }
-            </p>
-          }
           @if (knownPrices(lot.priceTable).length > 0) {
             <dl class="price-grid">
               @for (price of knownPrices(lot.priceTable); track price.label) {
@@ -88,24 +108,14 @@
               }
             </dl>
           } @else {
-            <p class="muted small">Preço não informado</p>
+            <p class="muted small detail-price-unknown">Preço não informado</p>
           }
-        } @else {
-          <div class="detail-live">
-            @if (priceLevel(); as level) {
-              <span class="detail-price-level">
-                <span class="muted small">Faixa de preço</span>
-                <strong [attr.aria-label]="'Faixa de preço ' + level">{{ level }}</strong>
-              </span>
-            } @else {
-              <span class="muted small">Preço não informado</span>
-            }
-            <app-live-status-chip [status]="lot.liveStatus" [updatedAt]="lot.liveStatusUpdatedAt" />
-          </div>
         }
 
+        <!-- Ações: Como chegar em destaque, contato ao lado,
+             favorito e compartilhar como secundários -->
         <div class="detail-actions">
-          <a class="btn btn-primary" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">
+          <a class="btn btn-primary detail-action-main" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m3 11 19-8-8 19-2.5-8.5L3 11Z" />
             </svg>
@@ -117,50 +127,9 @@
           @if (phoneUrl(lot); as phone) {
             <a class="btn btn-ghost" [href]="phone" (click)="trackClick('callClick')">Ligar</a>
           }
-          <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
         </div>
-
-        @if (driveTime(); as drive) {
-          <p class="detail-drive-time" aria-live="polite">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 16 6.6 8.8A2 2 0 0 1 8.6 7.2h6.8a2 2 0 0 1 2 1.6L19 16" />
-              <path d="M4 16h16v3h-2.2M4 19h2.2" />
-              <circle cx="7.5" cy="16.5" r="0.6" fill="currentColor" />
-              <circle cx="16.5" cy="16.5" r="0.6" fill="currentColor" />
-            </svg>
-            <strong>{{ driveTimeLabel(drive) }}</strong>
-            @if (driveDelayLabel(drive); as delay) {
-              <span class="detail-drive-delay">({{ delay }})</span>
-            }
-            @if (driveDistanceLabel(drive); as distance) {
-              <span class="muted small">· {{ distance }}</span>
-            }
-            <span class="muted small">· trânsito © TomTom</span>
-          </p>
-        }
-
-        @if (lot.type !== 'parking') {
-          <section class="night-plan-cta" aria-label="Noite completa">
-            <div class="night-plan-cta-text">
-              <h2>
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
-                </svg>
-                Noite completa
-              </h2>
-              <p class="muted">
-                Veja estacionamentos perto daqui — com vaga, cupom ou reserva
-                quando houver — e monte seu roteiro.
-              </p>
-            </div>
-            <a class="btn btn-primary" [routerLink]="['/local', lot.id, 'noite-completa']">
-              Montar noite completa
-            </a>
-          </section>
-        }
-
-        <div class="share-row">
-          <span class="share-label">Compartilhar</span>
+        <div class="detail-actions-secondary">
+          <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
           <button type="button" class="btn btn-ghost" (click)="share()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
@@ -180,6 +149,18 @@
             <span class="link-copied" role="status">Link copiado</span>
           }
         </div>
+
+        @if (lot.description || lot.tags.length > 0) {
+          <section class="detail-about" aria-label="Sobre">
+            <h2>Sobre</h2>
+            @if (lot.description) {
+              <p class="detail-description">{{ lot.description }}</p>
+            }
+            @if (lot.tags.length > 0) {
+              <app-place-tags class="detail-tags" [tags]="lot.tags" />
+            }
+          </section>
+        }
 
         @if (lot.type === 'beachKiosk') {
           <app-weather-section [lotId]="lot.id" />
@@ -202,16 +183,16 @@
             [placeName]="lot.name" />
         }
 
+        @if (lot.type !== 'parking') {
+          <app-menu-section [lotId]="lot.id" [hasMenu]="lot.hasMenu" [placeType]="lot.type" />
+        }
+
         <app-event-section [lotId]="lot.id" [hasEvents]="lot.hasEvents" />
 
         <app-coupon-section [lotId]="lot.id" [hasCoupon]="lot.hasCoupon" />
 
         @if (lot.cameras?.length) {
           <app-camera-section [lotId]="lot.id" [cameras]="lot.cameras!" />
-        }
-
-        @if (lot.type !== 'parking') {
-          <app-menu-section [lotId]="lot.id" [hasMenu]="lot.hasMenu" [placeType]="lot.type" />
         }
 
         @if (lot.amenities.length > 0) {
@@ -243,6 +224,26 @@
             </section>
           }
         </div>
+
+        @if (lot.type !== 'parking') {
+          <section class="night-plan-cta" aria-label="Noite completa">
+            <div class="night-plan-cta-text">
+              <h2>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+                </svg>
+                Noite completa
+              </h2>
+              <p class="muted">
+                Veja estacionamentos perto daqui — com vaga, cupom ou reserva
+                quando houver — e monte seu roteiro.
+              </p>
+            </div>
+            <a class="btn btn-primary" [routerLink]="['/local', lot.id, 'noite-completa']">
+              Montar noite completa
+            </a>
+          </section>
+        }
 
         <app-reviews-section
           [lotId]="lot.id"

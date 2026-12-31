@@ -360,3 +360,156 @@
   color: var(--danger);
   font-weight: 700;
 }
+
+/* ===== Reorganização do detalhe (31/12/2026): hierarquia e respiro =====
+   Cabeçalho enxuto, faixa de status única, ações agrupadas e seções
+   com título na ordem: Sobre, clima, reserva/agenda, cardápio/produtos,
+   agenda de eventos, cupons, câmeras, comodidades, localização/horários,
+   Noite completa e avaliações. */
+
+.detail-head {
+  margin-bottom: 0.9rem;
+}
+
+.detail-head h1 {
+  margin-bottom: 0.3rem;
+}
+
+.detail-rating {
+  margin: 0;
+}
+
+.detail-status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.9rem;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.detail-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-2);
+  font-size: 0.92rem;
+}
+
+.detail-status-strip .detail-spots {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.detail-status-strip .detail-drive-time {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.detail-drive-attribution {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.detail-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0 0 1rem;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
+.detail-address svg {
+  flex: none;
+  margin-top: 0.18rem;
+  color: var(--primary-ink);
+}
+
+.detail-price-unknown {
+  margin: 0 0 1rem;
+}
+
+.detail-actions {
+  margin-bottom: 0.55rem;
+}
+
+.detail-action-main {
+  min-height: 42px;
+  padding-inline: 1.3rem;
+  font-weight: 700;
+}
+
+.detail-actions-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 1.1rem;
+  margin-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.detail-actions-secondary .btn {
+  min-height: 36px;
+  font-size: 0.9rem;
+}
+
+.detail-about {
+  margin-top: 1.3rem;
+}
+
+.detail-about h2 {
+  margin: 0 0 0.55rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.detail-about .detail-description {
+  margin-bottom: 0.6rem;
+  max-width: 68ch;
+}
+
+.detail-about .detail-tags {
+  margin-bottom: 0;
+}
+
+/* Respiro consistente entre as seções funcionais */
+.detail-body > app-weather-section,
+.detail-body > app-studio-booking-section,
+.detail-body > app-reservation-section,
+.detail-body > app-menu-section,
+.detail-body > app-event-section,
+.detail-body > app-coupon-section,
+.detail-body > app-camera-section,
+.detail-body > app-reviews-section {
+  display: block;
+  margin-top: 1.6rem;
+}
+
+.detail-grid {
+  margin-top: 1.6rem;
+}
+
+.night-plan-cta {
+  margin-top: 1.6rem;
+  margin-bottom: 0;
+}
+
+@media (max-width: 480px) {
+  .detail-status-strip {
+    gap: 0.4rem 0.7rem;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .detail-actions .detail-action-main {
+    flex: 1 1 100%;
+  }
+
+  .detail-actions .btn:not(.detail-action-main) {
+    flex: 1 1 auto;
+  }
+}

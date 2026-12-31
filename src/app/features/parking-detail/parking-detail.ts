@@ -100,6 +100,29 @@ export class ParkingDetail implements OnInit, OnDestroy {
       : postalCode;
   });
 
+  /**
+   * Endereço enxuto: o cadastro costuma trazer bairro/cidade/CEP dentro do
+   * próprio endereço, então só acrescenta o que ainda não aparece nele —
+   * nada de "Jardim Rio Branco · Jardim Rio Branco · CEP" repetido.
+   */
+  readonly addressLabel = computed(() => {
+    const lot = this.lot();
+    if (!lot) return '';
+    const normalize = (value: string) =>
+      value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const parts = [lot.address.trim()];
+    const seen = normalize(lot.address);
+    const neighborhood = lot.neighborhood?.trim();
+    if (neighborhood && !seen.includes(normalize(neighborhood))) {
+      parts.push(neighborhood);
+    }
+    const cep = this.postalCodeLabel();
+    if (cep && !seen.includes(normalize(cep))) {
+      parts.push(`CEP ${cep}`);
+    }
+    return parts.filter(Boolean).join(' · ');
+  });
+
   /** Horários da semana (segunda a domingo) com o dia de hoje marcado. */
   readonly weekHours = computed(() => {
     const lot = this.lot();
