@@ -7,7 +7,7 @@ import { ReservationsService } from '../../core/reservations.service';
 import { ToastService } from '../../core/toast.service';
 import { ReservationResponse } from '../../shared/models';
 import { PlaceTypeBadge } from '../../shared/place-type';
-import { serviceDurationLabel } from '../../shared/studio-booking';
+import { reservationServicesLabel } from '../../shared/studio-booking';
 import {
   CALENDAR_ICON_PATHS,
   reservationCreatedLabel,
@@ -130,14 +130,12 @@ export class MyReservations implements OnInit {
     return reservationCreatedLabel(reservation);
   }
 
-  /** "Corte · 45 min · com Ana" (agenda do estúdio); null = genérica. */
+  /** "Corte + Barba · 75 min · R$ 80,00 · com Ana"; null = genérica. */
   serviceLine(reservation: ReservationResponse): string | null {
-    if (!reservation.serviceName && !reservation.professionalName) return null;
+    const services = reservationServicesLabel(reservation);
+    if (!services && !reservation.professionalName) return null;
     const parts: string[] = [];
-    if (reservation.serviceName) parts.push(reservation.serviceName);
-    if (reservation.serviceDurationMinutes) {
-      parts.push(serviceDurationLabel(reservation.serviceDurationMinutes));
-    }
+    if (services) parts.push(services);
     if (reservation.professionalName) parts.push(`com ${reservation.professionalName}`);
     return parts.join(' · ');
   }

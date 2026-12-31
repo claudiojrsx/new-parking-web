@@ -72,7 +72,7 @@ export interface CartLine {
 const MAX_QUANTITY = 99;
 
 /**
- * Seção "Cardápio" do detalhe público (quiosque/bar/pizzaria/café/sorveteria;
+ * Seção "Cardápio" do detalhe público (quiosque/bar/pizzaria/café/sorveteria/padaria;
  * "Serviços" no estúdio de beleza): destaques da casa
  * primeiro, chips de categorias com rolagem suave, busca dentro do
  * cardápio (nome/descrição, sem acento/caixa) e itens com miniatura,

@@ -3,7 +3,7 @@
 > **Marca:** o produto se chama **Maré** — *Veja como a cidade está agora* (antes, Parking). Internamente o código mantém os nomes históricos Parking (projetos, rotas `/parking-lots`, tabelas, pastas e zips) de propósito, para não quebrar banco nem instalações existentes; renomear o código é etapa separada e opcional.
 
 Front-end Angular do **Maré**, plataforma de locais para várias cidades —
-**estacionamentos, quiosques de praia, bares, pizzarias, cafés, sorveterias e estúdios de beleza**: **busca pública com mapa**
+**estacionamentos, quiosques de praia, bares, pizzarias, cafés, sorveterias, padarias e estúdios de beleza**: **busca pública com mapa**
 na página inicial (sem login, com abas por tipo), **página pública
 compartilhável** de cada local (`/local/:id`, com **galeria de fotos** em
 carrossel e badge **"Aberto agora"**; o alias legado `/estacionamento/:id`
@@ -88,7 +88,7 @@ npm run build    # gera dist/parking-frontend
 - **Abas de tipo** no topo — **Todos · Estacionamentos · Quiosques ·
   Comer e beber · Beleza** (acessíveis por teclado, sincronizadas com a
   busca e com a URL). Dentro de **Comer e beber** há chips de subfiltro
-  (**Todos · Bares · Pizzarias · Cafés · Sorveterias**): o grupo inteiro é
+  (**Todos · Bares · Pizzarias · Cafés · Sorveterias · Padarias**): o grupo inteiro é
   `/?tipo=comer-e-beber` (a API recebe
   `type=bar,pizzeria,cafe,iceCreamShop`) e o subfiltro é
   `/?tipo=bar|pizzeria|cafe|iceCreamShop` — link antigo `/?tipo=bar`
@@ -2462,3 +2462,41 @@ conta: o bloco "Tema" ganhou tons claros próprios, porque o menu é
 azul-marinho nos dois temas e o rótulo herdava a cor do tema claro.
 Publicação: preservar `src/environments/environment.ts` (URL real
 da API) e `wrangler.jsonc`, commit/push no repo do front.
+
+## Vários serviços no agendamento + padaria (30/12/2026)
+
+**Agenda de estúdio com vários serviços**: no detalhe do estúdio, os
+serviços viram cartões com caixinha de seleção (1 a 10, duração e
+preço em cada um); a barra de total mostra "N serviços · duração
+total" e o valor somado ("R$ X + consultar" quando algum serviço é
+preço sob consulta). Profissionais listados são só os que atendem
+**todos** os serviços escolhidos (se o profissional já escolhido
+deixar de atender, a escolha limpa); a grade pede
+`serviceIds=id1,id2` e considera a duração total; o resumo antes de
+confirmar lista cada serviço (nome · duração · preço), a duração
+total e o valor total. Serviço único segue o fluxo de sempre.
+Agenda do dono, gerenciador de reservas e Minhas reservas mostram
+"Corte + Barba · 75 min · R$ 80,00" (lista + totais); remarcar busca
+a grade com todos os serviços do agendamento.
+
+**Padaria** (`bakery`), oitavo tipo: entra na aba **Comer e beber**
+com chip **Padarias** (grupo `type=bar,pizzeria,cafe,iceCreamShop,bakery`,
+`?tipo=bakery` abre grupo + chip), pino **Pa** trigo dourado com
+legenda, selo Padaria, ícone de pão no cadastro (8 cartões) e no
+pedido de acesso de dono novo, comodidades próprias (café da manhã,
+encomendas, delivery, Wi-Fi, área externa, pet friendly, espaço
+kids, acessível, Pix, cartão), cardápio, comanda, cupons, agenda de
+eventos, reserva de mesa, movimento, faixa de preço e Noite
+completa como destino — mesmo comportamento de café/bar. Tokens
+`--type-bakery-*` nos dois temas; identidade, escala, modo escuro,
+roda do dharma central, frase do rodapé e rolagem dos menus
+preservados. (As cores da legenda do mapa mudaram para o
+`styles.css` global, junto dos pinos, para o CSS da busca não
+estourar o budget de componente.)
+
+Publicação: preservar `src/environments/environment.ts` (URL real da
+API) e `wrangler.jsonc`, commit/push nos dois repositórios (a
+migration dos vários serviços roda na subida da API; a padaria não
+tem migration). Roteiro de teste: numa barbearia com agenda ligada,
+marcar corte + barba e conferir total/grade/resumo; na busca, Comer
+e beber → Padarias.

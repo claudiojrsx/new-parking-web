@@ -102,6 +102,8 @@ export class MenuEditor implements OnInit, OnDestroy {
         return 'Ex.: Cappuccino com canela';
       case 'iceCreamShop':
         return 'Ex.: Casquinha de pistache';
+      case 'bakery':
+        return 'Ex.: Pão de fermentação natural';
       case 'beautyStudio':
         return 'Ex.: Corte feminino';
       default:
@@ -149,6 +151,8 @@ export class MenuEditor implements OnInit, OnDestroy {
         return ['Cafés', 'Bebidas geladas', 'Salgados', 'Doces', 'Combos'];
       case 'iceCreamShop':
         return ['Sabores', 'Casquinhas e potes', 'Açaí', 'Milk-shakes', 'Adicionais'];
+      case 'bakery':
+        return ['Pães', 'Café da manhã', 'Salgados', 'Doces e bolos', 'Encomendas'];
       case 'beautyStudio':
         return ['Cabelo', 'Unhas', 'Sobrancelha e cílios', 'Depilação', 'Estética'];
       default:

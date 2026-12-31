@@ -26,6 +26,7 @@ export const MENU_ORDERING_TYPES: PlaceType[] = [
   'pizzeria',
   'cafe',
   'iceCreamShop',
+  'bakery',
 ];
 
 export function isMenuOrderingType(

@@ -47,9 +47,9 @@ import { MetricsService } from '../core/metrics.service';
       height: 42px;
       padding: 0;
       border-radius: 999px;
-      border: 1px solid rgb(19 40 58 / 0.12);
-      background: rgb(255 255 255 / 0.92);
-      color: var(--primary-ink);
+      border: 1px solid var(--fav-border);
+      background: var(--fav-bg);
+      color: var(--fav-ink);
       cursor: pointer;
       box-shadow: 0 2px 10px rgb(19 40 58 / 0.18);
       backdrop-filter: blur(6px);
@@ -76,6 +76,11 @@ import { MetricsService } from '../core/metrics.service';
     .favorite-button:hover {
       color: var(--danger);
       border-color: var(--danger-border);
+      background: var(--fav-bg-hover);
+    }
+
+    .favorite-button.is-favorite:hover {
+      background: var(--danger-soft);
     }
 
     .favorite-button:active svg {

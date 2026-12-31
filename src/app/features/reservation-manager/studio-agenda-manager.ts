@@ -34,7 +34,7 @@ import {
 } from '../../shared/reservations';
 import {
   ProfessionalAvatar,
-  serviceDurationLabel,
+  reservationServicesLabel,
   studioSlotTimeLabel,
   studioWhenLabel,
   todayKeyInSaoPaulo,
@@ -737,10 +737,9 @@ export class StudioAgendaManager implements OnInit {
     return reservationWhenLabel(reservation);
   }
 
+  /** "Corte + Barba · 75 min · R$ 80,00" (lista + totais do atendimento). */
   serviceLabel(reservation: ReservationResponse): string {
-    const name = reservation.serviceName ?? 'Horário';
-    const duration = reservation.serviceDurationMinutes;
-    return duration ? `${name} · ${serviceDurationLabel(duration)}` : name;
+    return reservationServicesLabel(reservation) ?? 'Horário';
   }
 
   canCancel(reservation: ReservationResponse): boolean {
@@ -751,7 +750,8 @@ export class StudioAgendaManager implements OnInit {
   }
 
   canReschedule(reservation: ReservationResponse): boolean {
-    return this.canCancel(reservation) && !!reservation.serviceId;
+    // Snapshot basta: mesmo com o serviço excluído depois, remarca.
+    return this.canCancel(reservation) && !!reservation.serviceName;
   }
 
   openCancel(reservation: ReservationResponse): void {
@@ -823,13 +823,19 @@ export class StudioAgendaManager implements OnInit {
 
   private loadRescheduleSlots(): void {
     const reservation = this.rescheduleFor();
-    if (!reservation?.serviceId) return;
+    const serviceIds = (reservation?.services ?? [])
+      .map((service) => service.serviceId)
+      .filter((id): id is string => !!id);
+    if (serviceIds.length === 0 && reservation?.serviceId) {
+      serviceIds.push(reservation.serviceId);
+    }
+    if (!reservation || serviceIds.length === 0) return;
     this.rescheduleLoading.set(true);
     this.rescheduleError.set(null);
     this.studio
       .getSlots(
         this.lot().id,
-        reservation.serviceId,
+        serviceIds,
         reservation.professionalId ?? null,
         this.rescheduleDate(),
       )

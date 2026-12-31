@@ -45,7 +45,8 @@ export interface SlotOption {
  * Se GET /public/parking-lots/{id}/studio-booking disser que a
  * agenda está ligada (enabled, sem unavailableReason, com serviços
  * e profissionais), o fluxo guiado substitui a reserva genérica:
- * serviço -> profissional (ou qualquer um) -> dia -> horário livre
+ * serviços (1..N, duração/preço somados) -> profissional que atende
+ * todos (ou qualquer um assim) -> dia -> horário livre
  * -> telefone/observação opcionais -> confirmar. Confirmar exige
  * conta, como a reserva de sempre (a escolha pode ser feita antes
  * de entrar; o convite de login aparece no resumo, com retorno).
@@ -91,8 +92,8 @@ export class StudioBookingSection implements OnInit {
   /** Motivo da indisponibilidade com a agenda ligada (copy por motivo). */
   readonly unavailableReason = signal<string | null>(null);
 
-  // Escolhas do fluxo
-  readonly selectedServiceId = signal<string | null>(null);
+  // Escolhas do fluxo (vários serviços no mesmo atendimento)
+  readonly selectedServiceIds = signal<string[]>([]);
   /** null = qualquer um disponível. */
   readonly selectedProfessionalId = signal<string | null>(null);
   readonly selectedDate = signal<string>('');
@@ -124,17 +125,39 @@ export class StudioBookingSection implements OnInit {
     }
     return groups;
   });
-  readonly selectedService = computed<StudioService | null>(
-    () => this.services().find((service) => service.id === this.selectedServiceId()) ?? null,
+  /** Serviços escolhidos, na ordem em que a pessoa marcou. */
+  readonly selectedServices = computed<StudioService[]>(() =>
+    this.selectedServiceIds()
+      .map((id) => this.services().find((service) => service.id === id))
+      .filter((service): service is StudioService => !!service),
   );
-  /** Profissionais que atendem o serviço escolhido (serviceIds vazio = todos). */
+  readonly hasServices = computed(() => this.selectedServices().length > 0);
+  /** Duração total do atendimento (soma dos serviços). */
+  readonly totalDurationMinutes = computed(() =>
+    this.selectedServices().reduce(
+      (total, service) => total + (service.durationMinutes || 30),
+      0,
+    ),
+  );
+  /** Preço total dos serviços com preço (0 = consultar, fora da soma). */
+  readonly totalPrice = computed(() =>
+    this.selectedServices().reduce(
+      (total, service) => total + Math.max(service.price || 0, 0),
+      0,
+    ),
+  );
+  readonly hasConsultPrice = computed(() =>
+    this.selectedServices().some((service) => !service.price || service.price <= 0),
+  );
+  /** Profissionais que atendem TODOS os serviços (serviceIds vazio = todos). */
   readonly eligibleProfessionals = computed<StudioBookingProfessional[]>(() => {
-    const serviceId = this.selectedServiceId();
+    const serviceIds = this.selectedServiceIds();
     const professionals = this.booking()?.professionals ?? [];
-    if (!serviceId) return professionals;
+    if (serviceIds.length === 0) return professionals;
     return professionals.filter(
       (professional) =>
-        !professional.serviceIds?.length || professional.serviceIds.includes(serviceId),
+        !professional.serviceIds?.length ||
+        serviceIds.every((id) => professional.serviceIds.includes(id)),
     );
   });
   readonly selectedProfessional = computed<StudioBookingProfessional | null>(
@@ -151,7 +174,7 @@ export class StudioBookingSection implements OnInit {
   );
   readonly autoConfirm = computed(() => this.booking()?.autoConfirm === true);
   readonly canConfirm = computed(
-    () => !!this.selectedService() && !!this.selectedSlot() && !this.sending(),
+    () => this.hasServices() && !!this.selectedSlot() && !this.sending(),
   );
 
   /** Título do estado indisponível, sem termo técnico nem plano. */
@@ -214,10 +237,19 @@ export class StudioBookingSection implements OnInit {
 
   // ----- escolhas -----
 
-  selectService(service: StudioService): void {
-    if (this.selectedServiceId() === service.id) return;
-    this.selectedServiceId.set(service.id);
-    // Profissional escolhido pode não atender o serviço novo.
+  /** Marca/desmarca um serviço (vários no mesmo atendimento, teto de 10). */
+  toggleService(service: StudioService): void {
+    const current = this.selectedServiceIds();
+    if (current.includes(service.id)) {
+      this.selectedServiceIds.set(current.filter((id) => id !== service.id));
+    } else {
+      if (current.length >= 10) {
+        this.formError.set('Um agendamento pode ter no máximo 10 serviços.');
+        return;
+      }
+      this.selectedServiceIds.set([...current, service.id]);
+    }
+    // Profissional escolhido pode não atender todos os serviços agora.
     const professionalId = this.selectedProfessionalId();
     if (
       professionalId &&
@@ -228,6 +260,10 @@ export class StudioBookingSection implements OnInit {
     this.selectedSlot.set(null);
     this.formError.set(null);
     this.loadSlots();
+  }
+
+  isServiceSelected(service: StudioService): boolean {
+    return this.selectedServiceIds().includes(service.id);
   }
 
   selectProfessional(professionalId: string | null): void {
@@ -256,9 +292,9 @@ export class StudioBookingSection implements OnInit {
   }
 
   private loadSlots(): void {
-    const service = this.selectedService();
+    const serviceIds = this.selectedServiceIds();
     const date = this.selectedDate();
-    if (!service || !date) {
+    if (serviceIds.length === 0 || !date) {
       this.slots.set([]);
       this.slotsLoaded.set(false);
       return;
@@ -267,7 +303,7 @@ export class StudioBookingSection implements OnInit {
     this.slotsLoading.set(true);
     this.slotsError.set(null);
     this.studio
-      .getSlots(this.lotId(), service.id, this.selectedProfessionalId(), date)
+      .getSlots(this.lotId(), serviceIds, this.selectedProfessionalId(), date)
       .subscribe({
         next: (response) => {
           if (seq !== this.slotsRequestSeq) return; // resposta velha
@@ -301,10 +337,10 @@ export class StudioBookingSection implements OnInit {
 
   submit(): void {
     if (this.sending()) return;
-    const service = this.selectedService();
+    const services = this.selectedServices();
     const slot = this.selectedSlot();
-    if (!service) {
-      this.formError.set('Escolha um serviço para continuar.');
+    if (services.length === 0) {
+      this.formError.set('Escolha pelo menos um serviço para continuar.');
       return;
     }
     if (!slot) {
@@ -327,11 +363,12 @@ export class StudioBookingSection implements OnInit {
     this.reservations
       .create(this.lotId(), {
         startsAtUtc: slot.startsAtUtc,
-        durationMinutes: service.durationMinutes || 30,
+        durationMinutes: this.totalDurationMinutes(),
         partySize: 1,
         phone: phone || null,
         note: note || null,
-        serviceId: service.id,
+        serviceId: services[0].id,
+        serviceIds: services.map((service) => service.id),
         professionalId: this.selectedProfessionalId(),
       })
       .subscribe({
@@ -358,7 +395,7 @@ export class StudioBookingSection implements OnInit {
       });
   }
 
-  /** Agendar outro horário depois do sucesso (mantém serviço/profissional). */
+  /** Agendar outro horário depois do sucesso (mantém serviços/profissional). */
   bookAnother(): void {
     this.sent.set(null);
     this.formError.set(null);
@@ -371,6 +408,24 @@ export class StudioBookingSection implements OnInit {
 
   priceLabel(service: StudioService): string {
     return formatMenuPrice(service.price);
+  }
+
+  /** Total dos serviços escolhidos ("R$ 80,00", "R$ 50,00 + consultar"). */
+  totalPriceLabel(): string {
+    const total = this.totalPrice();
+    if (total <= 0) return 'Consultar';
+    return this.hasConsultPrice()
+      ? `${formatMenuPrice(total)} + consultar`
+      : formatMenuPrice(total);
+  }
+
+  totalDurationLabel(): string {
+    return serviceDurationLabel(this.totalDurationMinutes());
+  }
+
+  /** "Corte · 45 min" por serviço, para o resumo. */
+  selectedServiceLabel(service: StudioService): string {
+    return `${service.name} · ${this.durationLabel(service)} · ${this.priceLabel(service)}`;
   }
 
   durationLabel(service: StudioService): string {
@@ -394,9 +449,15 @@ export class StudioBookingSection implements OnInit {
   sentServiceLabel(): string {
     const sent = this.sent();
     if (!sent) return '';
-    const name = sent.serviceName ?? this.selectedService()?.name ?? 'Serviço';
-    const duration = sent.serviceDurationMinutes ?? this.selectedService()?.durationMinutes;
-    return `${name} · ${serviceDurationLabel(duration)}`;
+    const names =
+      sent.services?.length
+        ? sent.services.map((service) => service.name).join(' + ')
+        : (sent.serviceName ??
+          this.selectedServices().map((service) => service.name).join(' + '));
+    const duration =
+      sent.serviceDurationMinutes ??
+      (this.totalDurationMinutes() || undefined);
+    return `${names || 'Serviço'} · ${serviceDurationLabel(duration)}`;
   }
 
   sentProfessionalLabel(): string {
@@ -410,8 +471,10 @@ export class StudioBookingSection implements OnInit {
 
   sentPriceLabel(): string | null {
     const sent = this.sent();
-    const price = sent?.servicePrice ?? this.selectedService()?.price;
-    return price === null || price === undefined ? null : formatMenuPrice(price);
+    if (sent?.servicePrice !== null && sent?.servicePrice !== undefined) {
+      return formatMenuPrice(sent.servicePrice);
+    }
+    return this.hasServices() ? this.totalPriceLabel() : null;
   }
 }
 

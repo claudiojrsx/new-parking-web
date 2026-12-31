@@ -135,3 +135,22 @@
 .booking-unavailable p { margin: 0 0 0.55rem; }
 .booking-unavailable-title { font-weight: 700; color: var(--heading); font-size: 1.02rem; }
 .booking-unavailable-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }
+
+/* vários serviços: caixinha, total e resumo */
+.service-hint { margin-bottom: 0.55rem; }
+.service-check {
+  flex: none; display: grid; place-items: center; width: 20px; height: 20px;
+  margin-top: 0.1rem; border: 1.5px solid var(--border-strong);
+  border-radius: 6px; background: var(--surface); color: #fff;
+}
+.service-option.is-selected .service-check {
+  border-color: var(--primary); background: var(--primary);
+}
+.service-total {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.3rem 0.8rem; margin: 0.65rem 0 0; padding: 0.6rem 0.8rem;
+  border: 1px solid var(--accent-border); border-radius: var(--radius-sm);
+  background: var(--accent-soft); color: var(--heading); font-weight: 600;
+}
+.service-total strong { color: var(--primary-ink); font-variant-numeric: tabular-nums; }
+.summary-services { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.15rem; }

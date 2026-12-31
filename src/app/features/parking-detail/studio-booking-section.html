@@ -48,9 +48,10 @@
     </div>
 
     <p class="muted booking-intro">
-      Escolha o serviço, o profissional e um horário livre — a grade já mostra
-      só o que está disponível. <strong>Sem pagamento pela Maré</strong>: qualquer
-      valor é acertado direto com o estúdio.
+      Escolha um ou mais serviços (corte + barba, por exemplo), o profissional
+      e um horário livre — a grade já mostra só o que está disponível, com a
+      duração somada. <strong>Sem pagamento pela Maré</strong>: qualquer valor é
+      acertado direto com o estúdio.
     </p>
 
     @if (sent(); as reservation) {
@@ -99,7 +100,8 @@
         }
 
         <fieldset class="booking-step">
-          <legend><span class="step-number" aria-hidden="true">1</span> Escolha o serviço</legend>
+          <legend><span class="step-number" aria-hidden="true">1</span> Escolha os serviços</legend>
+          <p class="muted step-hint service-hint">Pode marcar mais de um — o tempo e o valor somam no mesmo atendimento.</p>
           @for (group of serviceGroups(); track group.categoryName) {
             @if (serviceGroups().length > 1) {
               <p class="service-group-name">{{ group.categoryName }}</p>
@@ -109,9 +111,15 @@
                 <button
                   type="button"
                   class="service-option"
-                  [class.is-selected]="selectedServiceId() === service.id"
-                  [attr.aria-pressed]="selectedServiceId() === service.id"
-                  (click)="selectService(service)">
+                  role="checkbox"
+                  [class.is-selected]="isServiceSelected(service)"
+                  [attr.aria-checked]="isServiceSelected(service)"
+                  (click)="toggleService(service)">
+                  <span class="service-check" aria-hidden="true">
+                    @if (isServiceSelected(service)) {
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11" /></svg>
+                    }
+                  </span>
                   <span class="service-option-main">
                     <span class="service-option-name">
                       {{ service.name }}
@@ -131,12 +139,18 @@
               }
             </div>
           }
+          @if (hasServices()) {
+            <p class="service-total" role="status">
+              <span>{{ selectedServices().length }} {{ selectedServices().length === 1 ? 'serviço' : 'serviços' }} · {{ totalDurationLabel() }}</span>
+              <strong>{{ totalPriceLabel() }}</strong>
+            </p>
+          }
         </fieldset>
 
-        <fieldset class="booking-step" [disabled]="!selectedService()">
+        <fieldset class="booking-step" [disabled]="!hasServices()">
           <legend><span class="step-number" aria-hidden="true">2</span> Com quem?</legend>
-          @if (!selectedService()) {
-            <p class="muted step-hint">Escolha o serviço primeiro — aí mostramos quem atende.</p>
+          @if (!hasServices()) {
+            <p class="muted step-hint">Escolha os serviços primeiro — aí mostramos quem atende todos eles.</p>
           } @else {
             <div class="professional-list" role="group" aria-label="Profissional">
               <button
@@ -170,12 +184,12 @@
               }
             </div>
             @if (eligibleProfessionals().length === 0) {
-              <p class="muted step-hint">Nenhum profissional atende esse serviço no momento.</p>
+              <p class="muted step-hint">Nenhum profissional atende todos esses serviços juntos. Tente agendar os serviços separados.</p>
             }
           }
         </fieldset>
 
-        <fieldset class="booking-step" [disabled]="!selectedService()">
+        <fieldset class="booking-step" [disabled]="!hasServices()">
           <legend><span class="step-number" aria-hidden="true">3</span> Qual dia?</legend>
           <div class="day-list" role="group" aria-label="Dia do agendamento">
             @for (day of days(); track day.date) {
@@ -194,10 +208,10 @@
           </div>
         </fieldset>
 
-        <fieldset class="booking-step" [disabled]="!selectedService()">
+        <fieldset class="booking-step" [disabled]="!hasServices()">
           <legend><span class="step-number" aria-hidden="true">4</span> Horários livres</legend>
-          @if (!selectedService()) {
-            <p class="muted step-hint">Os horários livres aparecem aqui depois de escolher o serviço.</p>
+          @if (!hasServices()) {
+            <p class="muted step-hint">Os horários livres aparecem aqui depois de escolher os serviços.</p>
           } @else if (slotsLoading()) {
             <p class="muted step-hint" role="status">
               <span class="spinner" aria-hidden="true"></span> Buscando horários livres…
@@ -211,7 +225,7 @@
               @if (selectedDay(); as day) {
                 {{ day.isToday ? 'hoje' : 'em ' + day.longLabel }}
               }
-              para {{ selectedService()!.name }}
+              para {{ totalDurationLabel() }} de atendimento
               @if (selectedProfessional(); as professional) {
                 com {{ professional.name }}
               }
@@ -234,14 +248,24 @@
           }
         </fieldset>
 
-        @if (selectedService() && selectedSlot()) {
+        @if (hasServices() && selectedSlot()) {
           <div class="booking-summary" role="status" aria-label="Resumo do agendamento">
             <h3>Resumo</h3>
             <dl>
-              <div><dt>Serviço</dt><dd>{{ selectedService()!.name }} · {{ durationLabel(selectedService()!) }}</dd></div>
+              <div>
+                <dt>{{ selectedServices().length === 1 ? 'Serviço' : 'Serviços' }}</dt>
+                <dd>
+                  <ul class="summary-services">
+                    @for (service of selectedServices(); track service.id) {
+                      <li>{{ selectedServiceLabel(service) }}</li>
+                    }
+                  </ul>
+                </dd>
+              </div>
+              <div><dt>Duração</dt><dd>{{ totalDurationLabel() }} no total</dd></div>
               <div><dt>Profissional</dt><dd>{{ summaryProfessional() }}</dd></div>
               <div><dt>Quando</dt><dd>{{ summaryWhen() }}</dd></div>
-              <div><dt>Valor</dt><dd>{{ priceLabel(selectedService()!) }}</dd></div>
+              <div><dt>Valor total</dt><dd>{{ totalPriceLabel() }}</dd></div>
             </dl>
             <p class="muted small">
               @if (autoConfirm()) {

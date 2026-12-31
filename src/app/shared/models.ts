@@ -276,7 +276,7 @@ export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export interface ParkingLotResponse {
   id: string;
   ownerId: string;
-  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria ou estúdio de beleza. */
+  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria ou estúdio de beleza. */
   type: PlaceType;
   name: string;
   address: string;
@@ -366,7 +366,7 @@ export interface ParkingLotResponse {
 /** Visão pública de um local (GET /public/parking-lots) — sem dados do dono. */
 export interface PublicParkingLotResponse {
   id: string;
-  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria ou estúdio de beleza. */
+  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria ou estúdio de beleza. */
   type: PlaceType;
   name: string;
   address: string;
@@ -451,7 +451,7 @@ export interface PublicParkingLotResponse {
 export interface PublicParkingSearchParams {
   /**
    * Tipo do local, ou lista de tipos separada por vírgula
-   * (grupo "Comer e beber": "bar,pizzeria,cafe,iceCreamShop");
+   * (grupo "Comer e beber": "bar,pizzeria,cafe,iceCreamShop,bakery");
    * omitido = todos.
    */
   type?: string;
@@ -1361,6 +1361,23 @@ export interface ReservationResponse {
   /** Profissional do atendimento; null/ausente = qualquer um/sem profissional. */
   professionalId?: string | null;
   professionalName?: string | null;
+  /**
+   * Serviços do agendamento com snapshot, na ordem escolhida (vários
+   * serviços no mesmo atendimento). serviceName traz os nomes unidos
+   * com " + ", serviceDurationMinutes/servicePrice são os totais.
+   * Ausente em API antiga; vazio na reserva genérica.
+   */
+  services?: ReservationServiceResponse[];
+}
+
+/** Um serviço do agendamento de estúdio (snapshot nome/duração/preço). */
+export interface ReservationServiceResponse {
+  /** Null se o serviço foi excluído depois do agendamento. */
+  serviceId: string | null;
+  name: string;
+  durationMinutes: number;
+  /** Preço no agendamento; 0 = "Consultar". */
+  price: number;
 }
 
 /** Pedir reserva (POST /public/parking-lots/{id}/reservations, logado). */
@@ -1372,6 +1389,8 @@ export interface CreateReservationRequest {
   note?: string | null;
   /** Serviço da agenda do estúdio (opcional; sem ele, reserva genérica). */
   serviceId?: string | null;
+  /** Vários serviços no mesmo atendimento (1..10); manda sobre serviceId. */
+  serviceIds?: string[] | null;
   /** Profissional escolhido; omitido/null = qualquer um disponível. */
   professionalId?: string | null;
 }
@@ -1514,8 +1533,14 @@ export interface StudioBookingSlot {
 /** GET /public/parking-lots/{id}/studio-booking/slots. */
 export interface StudioBookingSlotsResponse {
   date: string;
+  /** Primeiro serviço da lista (compatibilidade). */
   serviceId: string;
+  /** Serviços pedidos; ausente em API antiga. */
+  serviceIds?: string[];
+  /** Duração total (soma dos serviços). */
   durationMinutes: number;
+  /** Preço total; ausente em API antiga. */
+  totalPrice?: number;
   slots: StudioBookingSlot[];
 }
 

@@ -49,7 +49,7 @@ interface ReferencePoint {
 
 /**
  * Abas da busca: Todos · Estacionamentos · Quiosques ·
- * Comer e beber (bar/pizzaria/café/sorveteria, com chips de
+ * Comer e beber (bar/pizzaria/café/sorveteria/padaria, com chips de
  * subfiltro) · Beleza.
  */
 type SearchTab = 'todos' | 'parking' | 'beachKiosk' | 'food' | 'beautyStudio';
@@ -71,7 +71,7 @@ function tabElementId(tab: SearchTab): string {
  * Estado das abas a partir de ?tipo= na URL:
  * - sem parâmetro (ou inválido) = Todos;
  * - comer-e-beber = grupo inteiro (chip Todos);
- * - bar|pizzeria|cafe|iceCreamShop = grupo + chip do tipo
+ * - bar|pizzeria|cafe|iceCreamShop|bakery = grupo + chip do tipo
  *   (link antigo ?tipo=bar cai nesse estado);
  * - parking|beachKiosk|beautyStudio = a aba do tipo.
  */
@@ -197,7 +197,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       return {
         title: 'Comer e beber perto de você',
         subtitle:
-          'Bares, pizzarias, cafés e sorveterias com faixa de preço, movimento agora e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+          'Bares, pizzarias, cafés, sorveterias e padarias com faixa de preço, movimento agora e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
       };
     }
     switch (tab === 'food' ? this.foodType() : tab) {
@@ -237,6 +237,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           subtitle:
             'Faixa de preço, movimento agora, cardápio e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
+      case 'bakery':
+        return {
+          title: 'Padarias perto de você',
+          subtitle:
+            'Faixa de preço, movimento agora, café da manhã, encomendas e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+        };
       case 'beautyStudio':
         return {
           title: 'Estúdios de beleza perto de você',
@@ -247,7 +253,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return {
           title: 'O que você procura perto de você?',
           subtitle:
-            'Estacionamentos, quiosques, bares, pizzarias, cafés, sorveterias e estúdios de beleza com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
+            'Estacionamentos, quiosques, bares, pizzarias, cafés, sorveterias, padarias e estúdios de beleza com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
     }
   });
@@ -269,6 +275,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return count === 1 ? 'café' : 'cafés';
       case 'iceCreamShop':
         return count === 1 ? 'sorveteria' : 'sorveterias';
+      case 'bakery':
+        return count === 1 ? 'padaria' : 'padarias';
       case 'beautyStudio':
         return count === 1 ? 'estúdio de beleza' : 'estúdios de beleza';
       default:
@@ -278,7 +286,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   /**
    * Comodidades do filtro: as do tipo/subfiltro ativo; no grupo sem
-   * subfiltro, a união dos 4 tipos; em Todos, a união de todas.
+   * subfiltro, a união dos 5 tipos; em Todos, a união de todas.
    */
   readonly amenityOptions = computed(() =>
     amenityOptionsFor(this.activeTypes()),
@@ -587,7 +595,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // "Só com vagas" só faz sentido em estacionamento.
     if (tab !== 'parking') this.onlyAvailable.set(false);
     // Comodidade que a nova aba/subfiltro não oferece sai do filtro
-    // (no grupo sem subfiltro vale a união dos 4 tipos).
+    // (no grupo sem subfiltro vale a união dos 5 tipos).
     const allowed = new Set(
       amenityOptionsFor(this.activeTypes()).map((option) => option.code),
     );

@@ -310,28 +310,7 @@
 .legend-pin > span {
   transform: rotate(45deg);
 }
-.map-legend .legend-pin.is-kiosk {
-  background: #8a6a33;
-}
-.map-legend .legend-pin.is-bar {
-  background: var(--primary-dark);
-}
-.map-legend .legend-pin.is-pizzeria {
-  background: #9c4a2f;
-}
-.map-legend .legend-pin.is-cafe {
-  background: #6b4a2f;
-}
-.map-legend .legend-pin.is-ice-cream {
-  background: #b03a5b;
-}
-.map-legend .legend-pin.is-beauty {
-  background: #7a4a63;
-}
-.map-legend .legend-pin.is-pizzeria > span {
-  font-size: 0.58rem;
-  letter-spacing: -0.02em;
-}
+/* cores da legenda: styles.css global (junto dos pinos) */
 @media (max-width: 560px) {
   .btn-clear-filters {
     margin-left: 0;

@@ -27,7 +27,9 @@ export type AmenityCode =
   | 'onlineBooking'
   | 'onSiteParking'
   | 'selfService'
-  | 'acai';
+  | 'acai'
+  | 'breakfast'
+  | 'customOrders';
 
 export interface AmenityOption {
   code: AmenityCode;
@@ -60,6 +62,8 @@ export const AMENITIES: AmenityOption[] = [
   { code: 'onSiteParking', label: 'Estacionamento no local' },
   { code: 'selfService', label: 'Self-service' },
   { code: 'acai', label: 'Açaí' },
+  { code: 'breakfast', label: 'Café da manhã' },
+  { code: 'customOrders', label: 'Encomendas' },
 ];
 
 /** Códigos de comodidade que cada tipo de local pode oferecer (espelha a API). */
@@ -70,6 +74,7 @@ export const AMENITY_CODES_BY_TYPE: Record<PlaceType, AmenityCode[]> = {
   pizzeria: ['delivery', 'allYouCanEat', 'woodFiredOven', 'wifi', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'pix', 'creditCard'],
   cafe: ['wifi', 'remoteWork', 'petFriendly', 'outdoorArea', 'kidsArea', 'accessible', 'pix', 'creditCard'],
   iceCreamShop: ['selfService', 'acai', 'delivery', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'wifi', 'pix', 'creditCard'],
+  bakery: ['breakfast', 'customOrders', 'delivery', 'wifi', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'pix', 'creditCard'],
   beautyStudio: ['onlineBooking', 'onSiteParking', 'accessible', 'wifi', 'pix', 'creditCard'],
 };
 

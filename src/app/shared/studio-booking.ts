@@ -1,4 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
+import { formatMenuPrice } from './menu';
+import type { ReservationResponse } from './models';
 import { resolvePhotoUrl } from './parking-photo';
 
 /**
@@ -14,6 +16,30 @@ const SP = 'America/Sao_Paulo';
 export function serviceDurationLabel(minutes: number | null | undefined): string {
   const value = typeof minutes === 'number' && minutes > 0 ? Math.round(minutes) : 30;
   return `${value} min`;
+}
+
+/**
+ * Linha dos serviços de um agendamento: "Corte + Barba · 75 min ·
+ * R$ 80,00" (vários serviços somam duração e preço; preço total
+ * zero/ausente é "consultar" e fica fora). API antiga sem a lista
+ * cai no snapshot resumido (serviceName já vem unido). Null na
+ * reserva genérica.
+ */
+export function reservationServicesLabel(
+  reservation: ReservationResponse,
+): string | null {
+  const names = reservation.services?.length
+    ? reservation.services.map((service) => service.name).join(' + ')
+    : reservation.serviceName;
+  if (!names) return null;
+  const parts = [names];
+  if (reservation.serviceDurationMinutes) {
+    parts.push(serviceDurationLabel(reservation.serviceDurationMinutes));
+  }
+  if (reservation.servicePrice && reservation.servicePrice > 0) {
+    parts.push(formatMenuPrice(reservation.servicePrice));
+  }
+  return parts.join(' · ');
 }
 
 /** Iniciais para o avatar sem foto: "Ana Paula" -> "AP", "Ana" -> "A". */

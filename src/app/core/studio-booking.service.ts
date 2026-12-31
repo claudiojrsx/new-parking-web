@@ -20,10 +20,11 @@ import {
  *   profissionais e se a agenda está ligada (unavailableReason diz
  *   por que não). API antiga responde 404: a tela degrada para a
  *   reserva genérica.
- * - GET .../studio-booking/slots?serviceId=&professionalId=&date=
- *   → horários livres do dia (professionalId omitido = qualquer um).
+ * - GET .../studio-booking/slots?serviceIds=id1,id2&professionalId=&date=
+ *   → horários livres do dia para 1..N serviços (duração somada;
+ *   professionalId omitido = qualquer um que atenda todos).
  * O agendamento em si é o POST de reserva de sempre, com
- * serviceId/professionalId (core/reservations.service.ts).
+ * serviceIds/professionalId (core/reservations.service.ts).
  *
  * Dono (autenticado):
  * - GET/POST /parking-lots/{id}/studio-professionals,
@@ -49,14 +50,19 @@ export class StudioBookingService {
     );
   }
 
-  /** Horários livres de um dia; professionalId null = qualquer um. */
+  /**
+   * Horários livres de um dia para 1..N serviços (duração somada);
+   * professionalId null = qualquer um que atenda todos.
+   */
   getSlots(
     placeId: string,
-    serviceId: string,
+    serviceIds: string[],
     professionalId: string | null,
     date: string,
   ): Observable<StudioBookingSlotsResponse> {
-    let params = new HttpParams().set('serviceId', serviceId).set('date', date);
+    let params = new HttpParams()
+      .set('serviceIds', serviceIds.join(','))
+      .set('date', date);
     if (professionalId) params = params.set('professionalId', professionalId);
     return this.http.get<StudioBookingSlotsResponse>(
       `${this.publicBaseUrl}/${placeId}/studio-booking/slots`,

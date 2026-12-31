@@ -31,6 +31,11 @@
   --danger: #a63d45;
   --danger-soft: #fbf0f1;
   --danger-border: #ecd0d3;
+  /* coração sobre foto/mapa: superfície translúcida do tema */
+  --fav-bg: rgb(255 255 255 / 0.92);
+  --fav-bg-hover: rgb(255 255 255 / 0.98);
+  --fav-border: rgb(19 40 58 / 0.14);
+  --fav-ink: #24506b;
   --success: #2e6b50;
   --success-soft: #e8f3ed;
   --success-border: #cde2d6;
@@ -98,6 +103,9 @@
   --type-ice-bg: #f9e8ee;
   --type-ice-border: #e8c3d2;
   --type-ice-ink: #8a2f4d;
+  --type-bakery-bg: #f7efdd;
+  --type-bakery-border: #e3d0a8;
+  --type-bakery-ink: #77571a;
   --type-beauty-bg: #f5eaf0;
   --type-beauty-border: #e0c6d4;
   --type-beauty-ink: #653d52;
@@ -133,6 +141,10 @@
   --danger: #f0a3ab;
   --danger-soft: #33161b;
   --danger-border: #5c2a32;
+  --fav-bg: rgb(17 36 51 / 0.88);
+  --fav-bg-hover: rgb(26 54 78 / 0.94);
+  --fav-border: rgb(127 179 213 / 0.38);
+  --fav-ink: #d7e3eb;
   --success: #7fd1a8;
   --success-soft: #102e22;
   --success-border: #24553f;
@@ -178,6 +190,9 @@
   --type-ice-bg: #331a24;
   --type-ice-border: #5c3044;
   --type-ice-ink: #f3b8cc;
+  --type-bakery-bg: #2f2612;
+  --type-bakery-border: #5c4a22;
+  --type-bakery-ink: #ecd29a;
   --type-beauty-bg: #2c1e2a;
   --type-beauty-border: #4f3850;
   --type-beauty-ink: #e6c3da;
@@ -1040,7 +1055,7 @@ input[type="number"] {
 
 /* pinos por tipo: estacionamento petróleo, quiosque champanhe escuro,
    bar azul-marinho, pizzaria terracota, café marrom, sorveteria rosa
-   framboesa, estúdio ameixa (legenda sob o mapa da busca) */
+   framboesa, padaria trigo dourado, estúdio ameixa (legenda sob o mapa) */
 .parking-pin.is-kiosk {
   background: #8a6a33;
 }
@@ -1061,15 +1076,30 @@ input[type="number"] {
   background: #b03a5b;
 }
 
+.parking-pin.is-bakery {
+  background: #a86f1c;
+}
+
 .parking-pin.is-beauty {
   background: #7a4a63;
 }
 
-/* "Pz" da pizzaria: duas letras no mesmo pino, um degrau menor */
-.parking-pin.is-pizzeria > span {
+/* "Pz"/"Pa": duas letras no mesmo pino, um degrau menor */
+.parking-pin.is-pizzeria > span,
+.parking-pin.is-bakery > span {
   font-size: 0.82rem;
   letter-spacing: -0.02em;
 }
+
+/* legenda da busca: mesmas cores dos pinos */
+.map-legend .legend-pin.is-kiosk{background:#8a6a33}
+.map-legend .legend-pin.is-bar{background:var(--primary-dark)}
+.map-legend .legend-pin.is-pizzeria{background:#9c4a2f}
+.map-legend .legend-pin.is-cafe{background:#6b4a2f}
+.map-legend .legend-pin.is-ice-cream{background:#b03a5b}
+.map-legend .legend-pin.is-bakery{background:#a86f1c}
+.map-legend .legend-pin.is-beauty{background:#7a4a63}
+.map-legend .legend-pin.is-pizzeria>span,.map-legend .legend-pin.is-bakery>span{font-size:.58rem;letter-spacing:-.02em}
 
 .parking-pin.is-selected {
   background: var(--primary-dark);
@@ -1246,6 +1276,7 @@ input[type="number"] {
 .type-card-icon.is-pizzeria{background:var(--type-pizza-bg);color:var(--type-pizza-ink)}
 .type-card-icon.is-cafe{background:var(--type-cafe-bg);color:var(--type-cafe-ink)}
 .type-card-icon.is-ice-cream{background:var(--type-ice-bg);color:var(--type-ice-ink)}
+.type-card-icon.is-bakery{background:var(--type-bakery-bg);color:var(--type-bakery-ink)}
 .type-card-icon.is-beauty{background:var(--type-beauty-bg);color:var(--type-beauty-ink)}
 .type-card-label{font-size:1.05rem;font-weight:700;letter-spacing:-.02em;color:var(--heading)}
 .type-card-hint{font-size:.9rem;line-height:1.5}
