@@ -1,4 +1,4 @@
-import { Injectable, NgZone, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs';
 
@@ -21,7 +21,6 @@ const DISMISS_DAYS = 30;
 @Injectable({ providedIn: 'root' })
 export class PwaService {
   private readonly swUpdate = inject(SwUpdate);
-  private readonly zone = inject(NgZone);
 
   private installPrompt: BeforeInstallPromptEvent | null = null;
 
@@ -38,19 +37,15 @@ export class PwaService {
     window.addEventListener('beforeinstallprompt', (event) => {
       event.preventDefault();
       this.installPrompt = event as BeforeInstallPromptEvent;
-      this.zone.run(() => {
-        if (!this.isStandalone() && !this.recentlyDismissed()) {
-          this.canInstall.set(true);
-        }
-      });
+      if (!this.isStandalone() && !this.recentlyDismissed()) {
+        this.canInstall.set(true);
+      }
     });
 
     window.addEventListener('appinstalled', () => {
       this.installPrompt = null;
-      this.zone.run(() => {
-        this.canInstall.set(false);
-        this.isStandalone.set(true);
-      });
+      this.canInstall.set(false);
+      this.isStandalone.set(true);
     });
 
     if (this.isIos() && !this.isStandalone() && !this.recentlyDismissed()) {
