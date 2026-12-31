@@ -491,6 +491,8 @@ export interface PublicParkingSearchParams {
   type?: string;
   search?: string;
   neighborhood?: string;
+  /** Cidade (slug de ?cidade= ou nome); omitido = todas. */
+  city?: string;
   latitude?: number;
   longitude?: number;
   radiusKm?: number;
@@ -1705,4 +1707,14 @@ export interface NightPlanResponse {
   radiusKm: number;
   /** Sugestões na ordem recebida (a tela não reordena). */
   suggestions: NightPlanSuggestion[];
+}
+
+/** Cidade com locais aprovados (GET /public/parking-lots/cities). */
+export interface PublicCityResponse {
+  name: string;
+  state: string;
+  slug: string;
+  placeCount: number;
+  latitude: number;
+  longitude: number;
 }

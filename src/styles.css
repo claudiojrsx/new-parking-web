@@ -1780,3 +1780,55 @@ button,
 .map-traffic-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .map-traffic-toggle.is-on{border-color:var(--primary);background:var(--primary);color:#fff}
 @media(max-width:860px){.map-traffic-toggle{top:.55rem;right:.55rem;min-height:40px;padding:.42rem .7rem;font-size:.84rem}}
+
+/* Seletor de cidade ao lado de "Usar minha localização" (hero). */
+.hero-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: stretch;
+}
+.hero-city {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+.hero-city svg {
+  position: absolute;
+  left: 0.95rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.hero-city select {
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  border-radius: 999px;
+  padding: 0 2rem 0 2.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong, var(--border));
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.hero-city select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .hero-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .hero-search .btn-location {
+    width: auto;
+    padding-inline: 0.6rem;
+    font-size: 0.88rem;
+  }
+  .hero-city select {
+    font-size: 0.88rem;
+    padding-left: 2.3rem;
+  }
+}

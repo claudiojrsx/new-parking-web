@@ -18,7 +18,7 @@ import { PublicParkingService } from '../../core/public-parking.service';
 import { MetricsService } from '../../core/metrics.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { TrafficService } from '../../core/traffic.service';
-import { PublicParkingLotResponse } from '../../shared/models';
+import { PublicCityResponse, PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips, AmenityCode, amenityOptionsFor } from '../../shared/amenities';
 import {
   BEAUTY_TYPES,
@@ -371,6 +371,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   readonly searchText = signal('');
   readonly neighborhood = signal('');
+  /** Cidades com locais aprovados (seletor principal do hero). */
+  readonly cities = signal<PublicCityResponse[]>([]);
+  /** Slug da cidade escolhida (?cidade=); null = perto de mim/todas. */
+  readonly selectedCitySlug = signal<string | null>(null);
+  readonly selectedCity = computed(
+    () => this.cities().find((city) => city.slug === this.selectedCitySlug()) ?? null,
+  );
   readonly onlyAvailable = signal(false);
   readonly onlyOpenNow = signal(false);
   /** Só locais com evento acontecendo hoje (filtro da API; ?hoje=1 na URL). */
@@ -486,6 +493,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly activeFiltersCount = computed(
     () =>
       (this.searchText().trim() ? 1 : 0) +
+      (this.selectedCitySlug() ? 1 : 0) +
       (this.neighborhood() ? 1 : 0) +
       (this.radiusKm() !== null ? 1 : 0) +
       (this.sort() ? 1 : 0) +
@@ -560,9 +568,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly heroWeather = signal<HeroWeather | null>(null);
   readonly weatherOpen = signal(false);
 
-  readonly referenceLabel = computed(() =>
-    this.userLocation() ? 'Distâncias a partir da sua localização.' : 'Distâncias a partir do centro do mapa — use sua localização para medir de onde você está.',
-  );
+  readonly referenceLabel = computed(() => {
+    const city = this.selectedCity();
+    if (city) return `Mostrando ${city.name} — distâncias a partir do centro da cidade.`;
+    return this.userLocation() ? 'Distâncias a partir da sua localização.' : 'Distâncias a partir do centro do mapa — use sua localização para medir de onde você está.';
+  });
 
   private map: L.Map | null = null;
   private markersLayer: L.LayerGroup | null = null;
@@ -698,7 +708,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (this.route.snapshot.queryParamMap.get('hoje') === '1') {
       this.onlyHappeningToday.set(true);
     }
-    if (initial.tab !== 'todos' || this.onlyHappeningToday()) {
+    // Cidade também vem da URL (?cidade=sao-vicente): link já abre
+    // filtrado nela, contando como busca.
+    const initialCity = this.route.snapshot.queryParamMap.get('cidade');
+    if (initialCity) this.selectedCitySlug.set(initialCity);
+    if (initial.tab !== 'todos' || this.onlyHappeningToday() || initialCity) {
       this.searched.set(true);
       this.pinsVisible.set(true);
     } else {
@@ -718,8 +732,19 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         this.onlyHappeningToday.set(happeningToday);
         changed = true;
       }
+      const citySlug = params.get('cidade');
+      if (citySlug !== this.selectedCitySlug()) {
+        this.selectedCitySlug.set(citySlug);
+        changed = true;
+        // Voltou/avançou no navegador: mapa e clima acompanham a cidade.
+        const city = this.selectedCity();
+        if (city) {
+          this.flyToCity(city);
+          void this.loadHeroWeather(city.latitude, city.longitude, false, city.name);
+        }
+      }
       if (changed) {
-        if (next.tab !== 'todos' || happeningToday) {
+        if (next.tab !== 'todos' || happeningToday || citySlug) {
           this.searched.set(true);
           this.pinsVisible.set(true);
           if (this.map) this.load(true);
@@ -756,6 +781,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     }).addTo(this.map);
     this.markersLayer = L.layerGroup().addTo(this.map);
     this.initTraffic();
+    this.loadCities();
     // Arrastar/zoom (manual ou programático) atualiza os pinos do
     // recorte ao terminar o movimento, com debounce curto.
     this.updateViewport();
@@ -886,6 +912,66 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     (event.target as HTMLElement | null)?.blur?.();
   }
 
+  /** Lista dinâmica de cidades; falha some gracioso (seletor fica só com "Perto de mim"). */
+  private loadCities(): void {
+    this.publicParking.cities().subscribe({
+      next: (cities) => {
+        this.cities.set(cities);
+        // Link ?cidade= válido: centra mapa e clima nela assim que a
+        // lista chega (o slug sozinho não traz coordenadas).
+        const city = this.selectedCity();
+        if (city && this.searched()) {
+          this.flyToCity(city);
+          void this.loadHeroWeather(city.latitude, city.longitude, false, city.name);
+        } else if (this.selectedCitySlug() && !city) {
+          // Slug desconhecido: não filtra nada, volta a perto de mim.
+          this.selectedCitySlug.set(null);
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { cidade: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
+      },
+      error: () => { /* sem lista, o seletor não aparece */ },
+    });
+  }
+
+  /** Escolher cidade conta como busca: filtra, voa o mapa e troca o clima do hero. */
+  onCityChange(event: Event): void {
+    const slug = (event.target as HTMLSelectElement).value || null;
+    this.selectedCitySlug.set(slug);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { cidade: slug },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    const city = this.selectedCity();
+    if (city) {
+      this.revealPins();
+      this.pendingResultsScroll = true;
+      this.flyToCity(city);
+      void this.loadHeroWeather(city.latitude, city.longitude, false, city.name);
+      this.load(false);
+    } else if (this.searched()) {
+      // "Perto de mim": volta ao comportamento atual.
+      this.centerMapOnReference();
+      const location = this.userLocation();
+      if (location) void this.loadHeroWeather(location.latitude, location.longitude, true);
+      this.load(true);
+    }
+  }
+
+  private flyToCity(city: PublicCityResponse): void {
+    if (!this.map) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const target: L.LatLngExpression = [city.latitude, city.longitude];
+    if (reduced) this.map.setView(target, 13);
+    else this.map.flyTo(target, 13, { duration: 0.9 });
+  }
+
   onNeighborhoodChange(event: Event): void {
     this.neighborhood.set((event.target as HTMLSelectElement).value);
     this.revealPins();
@@ -1013,6 +1099,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   clearFilters(): void {
     this.searchText.set('');
+    this.selectedCitySlug.set(null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { cidade: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     this.neighborhood.set('');
     this.onlyAvailable.set(false);
     this.onlyOpenNow.set(false);
@@ -1056,15 +1149,24 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       this.endDharma('locate');
       void this.loadHeroWeather(lat, lng, isUser).finally(() => this.endDharma('weather'));
     };
-    const fallback = () => finishWithWeather(SANTOS_CENTER.latitude, SANTOS_CENTER.longitude, false);
+    const fallback = () => {
+      if (this.selectedCitySlug()) { this.endDharma('locate'); return; }
+      finishWithWeather(SANTOS_CENTER.latitude, SANTOS_CENTER.longitude, false);
+    };
     if (!navigator.geolocation) { fallback(); return; }
     const request = () => navigator.geolocation.getCurrentPosition(
       (position) => {
         this.userLocation.set({ latitude: position.coords.latitude, longitude: position.coords.longitude });
         this.traffic.rememberPosition(this.userLocation()!);
         this.renderUserMarker();
-        this.centerOnUser();
-        finishWithWeather(position.coords.latitude, position.coords.longitude, true);
+        if (this.selectedCitySlug()) {
+          // Link ?cidade=: mapa e clima são da cidade; a posição da
+          // pessoa só marca o ponto azul. O clima entra no loadCities.
+          this.endDharma('locate');
+        } else {
+          this.centerOnUser();
+          finishWithWeather(position.coords.latitude, position.coords.longitude, true);
+        }
         // Link já filtrado (?tipo=): distâncias recalculam da pessoa.
         if (this.searched()) this.load(true);
       },
@@ -1091,6 +1193,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    */
   private centerMapOnReference(): void {
     if (!this.map) return;
+    // Cidade escolhida manda no mapa; filtrar dentro dela não voa
+    // de volta pra posição da pessoa.
+    const city = this.selectedCity();
+    if (city) { this.flyToCity(city); return; }
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const location = this.userLocation();
     if (location) {
@@ -1121,8 +1227,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   }
 
   /** Clima atual via Open-Meteo sem chave, cache de 30 min por grade. */
-  private async loadHeroWeather(latitude: number, longitude: number, isUser: boolean): Promise<void> {
-    const key = `mare-hero-weather:${latitude.toFixed(2)},${longitude.toFixed(2)}`;
+  private async loadHeroWeather(latitude: number, longitude: number, isUser: boolean, cityLabel?: string): Promise<void> {
+    const key = `mare-hero-weather:${latitude.toFixed(2)},${longitude.toFixed(2)}:${cityLabel ?? (isUser ? 'user' : 'santos')}`;
     try {
       const cached = JSON.parse(localStorage.getItem(key) ?? 'null') as { at: number; data: HeroWeather } | null;
       if (cached && Date.now() - cached.at < 30 * 60 * 1000) { this.heroWeather.set(cached.data); return; }
@@ -1133,7 +1239,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         '&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1';
       const [weatherRes, city] = await Promise.all([
         fetch(url),
-        isUser ? this.reverseCity(latitude, longitude) : Promise.resolve('Santos'),
+        cityLabel ? Promise.resolve(cityLabel) : isUser ? this.reverseCity(latitude, longitude) : Promise.resolve('Santos'),
       ]);
       if (!weatherRes.ok) return;
       const json = await weatherRes.json();
@@ -1247,6 +1353,16 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         });
         this.traffic.rememberPosition(this.userLocation()!);
         this.renderUserMarker();
+        // "Usar minha localização" volta a ser perto de mim.
+        if (this.selectedCitySlug()) {
+          this.selectedCitySlug.set(null);
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { cidade: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
         this.centerOnUser();
         void this.loadHeroWeather(position.coords.latitude, position.coords.longitude, true);
         this.revealPins();
@@ -1299,7 +1415,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private load(centerAfter: boolean): void {
     // Nova busca/filtro/ordenação: listagem volta ao primeiro lote.
     this.resetVisibleBatch();
-    const reference = this.userLocation() ?? SANTOS_CENTER;
+    const reference = this.selectedCity() ?? this.userLocation() ?? SANTOS_CENTER;
     this.loading.set(true);
     if (this.searched()) this.beginDharma('search', 'Buscando lugares…');
     this.error.set(null);
@@ -1309,6 +1425,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         type: this.apiTypeParam(),
         search: this.searchText(),
         neighborhood: this.neighborhood(),
+        city: this.selectedCitySlug() ?? undefined,
         latitude: reference.latitude,
         longitude: reference.longitude,
         radiusKm: this.radiusKm() ?? undefined,
@@ -1368,7 +1485,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    */
   private endSearchDharma(centerAfter: boolean): void {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const willFly = !!this.map && !reduced && (!!this.userLocation() || this.map.getZoom() < 12);
+    const willFly = !!this.map && !reduced && (!!this.selectedCity() || !!this.userLocation() || this.map.getZoom() < 12);
     if (!centerAfter || !willFly) { this.endDharma('search'); return; }
     let done = false;
     const finish = () => { if (!done) { done = true; this.endDharma('search'); } };

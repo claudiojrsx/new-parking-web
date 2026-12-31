@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { PublicParkingLotResponse, PublicParkingSearchParams } from '../shared/models';
+import { PublicCityResponse, PublicParkingLotResponse, PublicParkingSearchParams } from '../shared/models';
 
 /** Busca pública de locais (sem login): GET /public/parking-lots. */
 @Injectable({ providedIn: 'root' })
@@ -16,6 +16,7 @@ export class PublicParkingService {
     if (params.search?.trim()) httpParams = httpParams.set('search', params.search.trim());
     if (params.neighborhood?.trim())
       httpParams = httpParams.set('neighborhood', params.neighborhood.trim());
+    if (params.city?.trim()) httpParams = httpParams.set('city', params.city.trim());
     if (params.latitude !== undefined && params.longitude !== undefined) {
       httpParams = httpParams
         .set('latitude', params.latitude)
@@ -43,6 +44,11 @@ export class PublicParkingService {
   getByIds(ids: string[]): Observable<PublicParkingLotResponse[]> {
     const params = new HttpParams().set('ids', ids.join(','));
     return this.http.get<PublicParkingLotResponse[]>(`${this.baseUrl}/by-ids`, { params });
+  }
+
+  /** Cidades com locais aprovados, para o seletor principal da busca. */
+  cities(): Observable<PublicCityResponse[]> {
+    return this.http.get<PublicCityResponse[]>(`${this.baseUrl}/cities`);
   }
 
   /** Detalhe público compartilhável (GET /public/parking-lots/{id}); 404 se inativo/inexistente. */
