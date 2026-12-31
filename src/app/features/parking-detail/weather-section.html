@@ -1,19 +1,19 @@
 @if (state() === 'loading') {
-  <section class="weather-section" aria-label="Carregando clima e mar" aria-busy="true">
+  <section class="weather-section" aria-label="Carregando clima" aria-busy="true">
     <div class="weather-head">
-      <h2>Clima e mar agora</h2>
+      <h2>{{ isBeachKiosk() ? 'Clima e mar agora' : 'Clima e previsão' }}</h2>
     </div>
     <div class="skeleton skeleton-weather" aria-hidden="true"></div>
   </section>
 } @else if (state() === 'ready') {
-  <section class="weather-section" aria-label="Clima e condição do mar agora">
+  <section class="weather-section" [attr.aria-label]="isBeachKiosk() ? 'Clima e condição do mar agora' : 'Clima agora e previsão dos próximos dias'">
     <div class="weather-head">
       <h2>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2 8c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2" />
           <path d="M2 14c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2" />
         </svg>
-        Clima e mar agora
+        {{ isBeachKiosk() ? 'Clima e mar agora' : 'Clima e previsão' }}
       </h2>
     </div>
 
@@ -113,6 +113,29 @@
             </div>
           }
         </dl>
+      }
+
+      @if (forecast().length > 0) {
+        <div class="weather-forecast" aria-label="Previsão dos próximos dias">
+          @for (day of forecast(); track day.date) {
+            <div class="weather-forecast-day">
+              <p class="weather-forecast-label">{{ day.label }} <span>{{ day.dateLabel }}</span></p>
+              @if (day.temperatures) {
+                <p class="weather-forecast-temp">{{ day.temperatures }}</p>
+              }
+              @if (day.condition) {
+                <p class="weather-forecast-condition">{{ day.condition }}</p>
+              }
+              @if (day.rain || day.wind) {
+                <p class="weather-forecast-meta">
+                  @if (day.rain) { <span>{{ day.rain }}</span> }
+                  @if (day.rain && day.wind) { <span aria-hidden="true"> · </span> }
+                  @if (day.wind) { <span>{{ day.wind }}</span> }
+                </p>
+              }
+            </div>
+          }
+        </div>
       }
 
       <p class="weather-source">

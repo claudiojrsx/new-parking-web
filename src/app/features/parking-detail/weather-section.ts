@@ -45,6 +45,8 @@ export class WeatherSection implements OnInit, OnDestroy {
   private subscription: Subscription | null = null;
 
   readonly lotId = input.required<string>();
+  /** Mar só no quiosque; previsão vale para todos os tipos. */
+  readonly isBeachKiosk = input(false);
 
   readonly state = signal<WeatherSectionState>('loading');
   readonly data = signal<PlaceWeatherResponse | null>(null);
@@ -109,6 +111,31 @@ export class WeatherSection implements OnInit, OnDestroy {
     return stats;
   });
 
+  /** Previsão hoje + 2 dias formatada; vazia = sem grade. */
+  readonly forecast = computed(() => {
+    const days = this.data()?.dailyForecast ?? [];
+    return days.map((day, index) => {
+      const [year, month, dayOfMonth] = day.date.split('-').map(Number);
+      const date = new Date(year, (month ?? 1) - 1, dayOfMonth ?? 1);
+      const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' })
+        .format(date).replace('.', '');
+      const label = index === 0 ? 'Hoje' : index === 1 ? 'Amanhã' : weekday;
+      const min = formatInteger(day.temperatureMinC);
+      const max = formatInteger(day.temperatureMaxC);
+      const rain = formatInteger(day.precipitationProbabilityPercent);
+      const wind = formatInteger(day.windSpeedMaxKmh);
+      return {
+        date: day.date,
+        label,
+        dateLabel: `${String(dayOfMonth).padStart(2, '0')}/${String(month).padStart(2, '0')}`,
+        condition: weatherCondition(day.weatherCode, true)?.label ?? null,
+        temperatures: min && max ? `${min}° – ${max}°` : max ? `máx ${max}°` : min ? `mín ${min}°` : null,
+        rain: rain ? `Chuva ${rain}%` : null,
+        wind: wind ? `Vento até ${wind} km/h` : null,
+      };
+    });
+  });
+
   /** "28/12 às 11:15" no fuso de Brasília; null = omite o horário. */
   readonly observedLabel = computed(() => {
     const observedAtUtc = this.data()?.observedAtUtc;
@@ -124,7 +151,8 @@ export class WeatherSection implements OnInit, OnDestroy {
           this.temperature() !== null ||
           this.condition() !== null ||
           this.waveHeight() !== null ||
-          this.stats().length > 0;
+          this.stats().length > 0 ||
+          this.forecast().length > 0;
         this.state.set(hasSomething ? 'ready' : 'hidden');
       },
       // 503, rede ou timeout: some em silêncio, sem erro na página.

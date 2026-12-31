@@ -1643,11 +1643,24 @@ export interface PlaceMarineNow {
   seaSurfaceTemperatureC: number | null;
 }
 
-/** Resposta do clima/mar do quiosque; 503 = seção some em silêncio. */
+/** Previsão de um dia (hoje + 2 dias) no detalhe de qualquer tipo. */
+export interface PlaceDailyForecast {
+  /** Data local yyyy-MM-dd (America/Sao_Paulo). */
+  date: string;
+  weatherCode: number | null;
+  temperatureMinC: number | null;
+  temperatureMaxC: number | null;
+  precipitationProbabilityPercent: number | null;
+  windSpeedMaxKmh: number | null;
+}
+
+/** Resposta do clima/previsão (mar só no quiosque); 503 = seção some. */
 export interface PlaceWeatherResponse {
   observedAtUtc: string;
   weather: PlaceWeatherNow | null;
   marine: PlaceMarineNow | null;
+  /** Hoje + próximos 2 dias; ausente em API antiga. */
+  dailyForecast?: PlaceDailyForecast[];
   /** Atribuição da fonte ("Open-Meteo", CC BY 4.0) — exibir no rodapé. */
   source: string;
 }
