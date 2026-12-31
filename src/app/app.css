@@ -16,7 +16,7 @@
   background: rgb(19 40 58 / 0.97);
   color: #fff;
   border-bottom: 1px solid rgb(198 165 107 / 0.45);
-  box-shadow: 0 3px 14px -4px rgb(19 40 58 / 0.1);
+  box-shadow: 0 4px 18px -4px rgb(19 40 58 / 0.18);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -440,7 +440,9 @@
 
 .account-menu-link:hover,
 .account-menu-link:focus-visible {
-  background: rgb(255 255 255 / 0.08);
+  background: rgb(255 255 255 / 0.13);
+  border-color: rgb(255 255 255 / 0.14);
+  color: #fff;
 }
 
 .account-menu-link.is-active {
@@ -531,8 +533,8 @@
 
 /* tema dentro dos menus da conta */
 .account-menu-theme {
-  padding: 0.55rem 0.8rem;
-  border-top: 1px solid var(--border);
+  padding: 0.55rem 0.65rem;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
 }
 .topbar-menu-theme {
   padding: 0.65rem 0.9rem;

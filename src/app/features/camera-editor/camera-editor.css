@@ -80,7 +80,7 @@
   font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.toggle-chip:hover, .quick-toggle:hover:not(:disabled) { border-color: var(--primary-ink); color: var(--primary-ink); }
+.toggle-chip:hover, .quick-toggle:hover:not(:disabled) { border-color: var(--primary-ink); color: var(--primary-ink);  background: var(--chip-hover-bg);}
 .toggle-chip.is-on { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
 .toggle-chip.is-live.is-on, .quick-toggle.is-live.is-on {
   background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger);

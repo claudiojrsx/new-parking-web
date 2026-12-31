@@ -1,17 +1,7 @@
-/* Busca pública com mapa — identidade clara do Claudio aplicada
-   à tela que ele ainda não tinha estilizado. */
 
 .public-page {
   max-width: 1180px;
 }
-
-
-/* ---------- filtros ----------
-   Organizados em linhas agrupadas dentro do cartão:
-   1) busca em destaque + localização; 2) selects de refino em grade
-   alinhada; 3) atalhos liga/desliga em pílulas + limpar;
-   4) comodidades em bloco próprio, separado por linha tracejada. */
-
 .filters {
   display: grid;
   gap: 1rem;
@@ -21,38 +11,29 @@
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-
 .filters .field {
   margin: 0;
 }
-
-/* linha principal */
 .filters-main {
   display: grid;
   gap: 0.8rem;
   align-items: end;
 }
-
 .btn-location {
   min-height: 40px;
   white-space: nowrap;
 }
-
-/* selects de refino: grade uniforme */
 .filters-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.8rem;
 }
-
-/* atalhos liga/desliga em pílulas */
 .filters-toggles {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.55rem;
 }
-
 .toggle {
   display: inline-flex;
   align-items: center;
@@ -72,23 +53,19 @@
     color 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
-
 .toggle:hover {
   border-color: var(--border-strong);
   color: var(--heading);
 }
-
 .toggle:has(input:checked) {
   background: var(--primary-soft);
   border-color: var(--primary-ink);
   color: var(--heading);
 }
-
 .toggle:has(input:focus-visible) {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-
 .toggle input {
   width: 18px;
   height: 18px;
@@ -97,30 +74,23 @@
   accent-color: var(--primary-ink);
   cursor: pointer;
 }
-
 .btn-clear-filters {
   margin-left: auto;
   min-height: 38px;
   color: var(--danger);
 }
-
 .reference-hint {
   margin: 0.65rem 0.2rem 0;
 }
-
-/* ---------- layout mapa + lista ---------- */
-
 .layout {
   display: grid;
   gap: 1.15rem;
   margin-top: 1rem;
 }
-
 .map-col,
 .results-col {
   min-width: 0;
 }
-
 .map-wrap {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -128,13 +98,11 @@
   box-shadow: var(--shadow);
   background: var(--surface);
 }
-
 .map {
   height: 340px;
   width: 100%;
   z-index: 0;
 }
-
 .results-head {
   display: flex;
   align-items: center;
@@ -142,23 +110,18 @@
   gap: 1rem;
   margin: 0.2rem 0 0.85rem;
 }
-
 .results-head h2 {
   margin: 0;
   font-size: 1.12rem;
   font-weight: 700;
 }
-
-
 .lot-list {
   display: grid;
   gap: 0.85rem;
 }
-
 .skeleton-card {
   height: 118px;
 }
-
 .state-card {
   padding: 1.8rem 1.3rem;
   text-align: center;
@@ -167,75 +130,55 @@
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-
 .state-card p {
   margin: 0 auto 0.9rem;
   max-width: 44ch;
 }
-
 @media (min-width: 640px) {
   .filters-main {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-
   .filters-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-
   .map {
     height: 420px;
   }
 }
-
 @media (min-width: 980px) {
   .layout {
     grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr);
     align-items: start;
   }
-
   .map-col {
     position: sticky;
     top: 84px;
   }
-
   .map {
     height: calc(100dvh - 124px);
     min-height: 480px;
   }
 }
-
-/* filtro de comodidades: bloco próprio, separado dos demais */
 .filter-amenities {
   display: grid;
   gap: 0.55rem;
   padding-top: 1rem;
   border-top: 1px dashed var(--border-strong);
 }
-
 .filter-amenities-label {
   font-weight: 600;
   font-size: 0.85rem;
   color: var(--text-2);
 }
-
-/* filtro Só favoritos: checkbox no vermelho discreto do coração */
 .toggle-favorites input {
   accent-color: var(--danger);
 }
-
-/* filtro Só com cupom: checkbox no champanhe do selo Tem cupom */
 .toggle-coupon input {
   accent-color: var(--accent-ink);
 }
-
-/* filtro Acontecendo hoje: checkbox no champanhe do selo Hoje/Agora */
 .toggle-events input {
   accent-color: var(--accent-ink);
 }
-
-/* ---------- abas (Todos, Estacionamentos, Quiosques, Comer e beber,
-   Beleza; rola na horizontal) + chips de subfiltro do grupo ---------- */
-
 .type-tabs {
   display: flex;
   gap: 0.35rem;
@@ -249,11 +192,9 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
-
 .type-tabs::-webkit-scrollbar {
   display: none;
 }
-
 .type-tab {
   display: inline-flex;
   align-items: center;
@@ -277,25 +218,18 @@
     border-color 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
-
 .type-tab:hover {
-  background: var(--surface-2);
+  background: var(--surface-hover);
   color: var(--heading);
 }
-
 .type-tab.is-active {
   background: var(--primary);
   border-color: var(--primary-ink);
   color: #fff;
 }
-
-
 .type-tab.is-active app-place-type-icon {
   color: var(--accent);
 }
-
-/* chips de subfiltro de Comer e beber: fileira própria, rola por
-   dentro no celular sem empurrar a página */
 .food-chips {
   display: flex;
   gap: 0.45rem;
@@ -305,11 +239,9 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
-
 .food-chips::-webkit-scrollbar {
   display: none;
 }
-
 .food-chip {
   display: inline-flex;
   align-items: center;
@@ -333,23 +265,18 @@
     border-color 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
-
 .food-chip:hover {
   border-color: var(--primary-ink);
   color: var(--heading);
 }
-
 .food-chip.is-active {
   background: var(--primary-soft);
   border-color: var(--primary-ink);
   color: var(--heading);
 }
-
 .food-chip.is-active app-place-type-icon {
   color: var(--accent-ink);
 }
-
-/* legenda discreta dos pinos por tipo, sob o mapa */
 .map-legend {
   display: flex;
   flex-wrap: wrap;
@@ -361,13 +288,11 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
-
 .map-legend li {
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
 }
-
 .legend-pin {
   display: grid;
   place-items: center;
@@ -382,70 +307,48 @@
   font-size: 0.72rem;
   font-weight: 800;
 }
-
-/* a letra gira de volta para ficar de pé dentro do pino */
 .legend-pin > span {
   transform: rotate(45deg);
 }
-
 .map-legend .legend-pin.is-kiosk {
   background: #8a6a33;
 }
-
 .map-legend .legend-pin.is-bar {
   background: var(--primary-dark);
 }
-
 .map-legend .legend-pin.is-pizzeria {
   background: #9c4a2f;
 }
-
 .map-legend .legend-pin.is-cafe {
   background: #6b4a2f;
 }
-
 .map-legend .legend-pin.is-ice-cream {
   background: #b03a5b;
 }
-
 .map-legend .legend-pin.is-beauty {
   background: #7a4a63;
 }
-
-/* "Pz" da pizzaria na legenda: duas letras no pino pequeno */
 .map-legend .legend-pin.is-pizzeria > span {
   font-size: 0.58rem;
   letter-spacing: -0.02em;
 }
-
 @media (max-width: 560px) {
   .btn-clear-filters {
     margin-left: 0;
   }
-
   .btn-location {
     width: 100%;
   }
-
   .type-tab {
-    /* as abas não cabem todas: cada uma no seu tamanho e a fileira
-       rola na horizontal (a ativa é trazida para a vista ao trocar) */
     flex: 0 0 auto;
     padding: 0.4rem 0.7rem;
     font-size: 0.85rem;
     gap: 0.32rem;
   }
-
-  /* sem ícone no celular: mais abas visíveis antes de rolar */
   .type-tab app-place-type-icon {
     display: none;
   }
 }
-
-/* ---------- loading da busca: roda do dharma no centro ----------
-   Overlay translúcido com blur suave esmaecendo a tela enquanto a
-   busca roda após ação da pessoa; roda maior no centro, sem
-   bloquear interação (pointer-events none). Some com os resultados. */
 .search-loading-overlay {
   position: fixed;
   inset: 0;
@@ -459,7 +362,6 @@
   pointer-events: none;
   animation: search-loading-in 0.25s ease 0.12s both;
 }
-
 .search-loading {
   display: grid;
   justify-items: center;
@@ -474,12 +376,10 @@
   font-weight: 600;
   text-align: center;
 }
-
 @keyframes search-loading-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-
 .dharma-wheel {
   width: 84px;
   height: 84px;
@@ -487,54 +387,40 @@
   animation: dharma-spin 2.4s linear infinite;
   transform-origin: 50% 50%;
 }
-
 .dharma-wheel .wheel-rim {
   fill: none;
   stroke: var(--primary);
   stroke-width: 3;
 }
-
 .dharma-wheel .wheel-inner {
   fill: none;
   stroke: var(--accent);
   stroke-width: 1.6;
 }
-
 .dharma-wheel .wheel-spokes line {
   stroke: var(--primary);
   stroke-width: 2.6;
   stroke-linecap: round;
 }
-
 .dharma-wheel .wheel-hub {
   fill: var(--accent);
   stroke: var(--primary);
   stroke-width: 1.6;
 }
-
 @keyframes dharma-spin {
   to { transform: rotate(360deg); }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .search-loading-overlay { animation: none; }
-
   .dharma-wheel { animation: dharma-pulse 1.6s ease-in-out infinite; }
-
   @keyframes dharma-pulse {
     0%, 100% { opacity: 0.55; }
     50% { opacity: 1; }
   }
 }
-
-/* ---------- layout inspirado na referência (30/12/2026) ----------
-   Hero enxuto + abas em pílulas e, no desktop, três colunas:
-   mapa fixo | filtros | grade de cards. Mesma identidade e tokens. */
-
 .public-page {
   max-width: 1440px;
 }
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -543,7 +429,6 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-
 .search-hero {
   display: grid;
   gap: 1.1rem;
@@ -556,31 +441,24 @@
     linear-gradient(135deg, var(--primary-soft), var(--surface) 62%);
   box-shadow: var(--shadow);
 }
-
 .search-hero h1 {
   margin: 0.15rem 0 0.4rem;
   font-size: clamp(1.7rem, 3.6vw, 2.5rem);
   line-height: 1.12;
 }
-
 .search-hero p {
   margin: 0;
   max-width: 68ch;
 }
-
 .hero-search {
   display: grid;
   gap: 0.7rem;
   align-items: stretch;
 }
-
-/* Campo e botão no mesmo esquadro: mesma altura, sem a margem
-   padrão do .field empurrando o campo para cima. */
 .hero-search .filter-search {
   margin: 0;
   display: flex;
 }
-
 .hero-search .filter-search input {
   height: 46px;
   min-height: 46px;
@@ -590,44 +468,36 @@
   padding-inline: 1.15rem;
   box-shadow: var(--shadow);
 }
-
 .hero-search .btn-location {
   height: 46px;
   min-height: 46px;
   border-radius: 999px;
   align-self: stretch;
 }
-
 .filters-body {
   display: grid;
   gap: 1rem;
 }
-
 .filters-toggle {
   display: none;
 }
-
 @media (min-width: 1100px) {
   .search-hero {
     grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
     align-items: end;
   }
-
   .layout {
     grid-template-columns: minmax(330px, 36%) 232px minmax(0, 1fr);
     align-items: start;
   }
-
   .map-col {
     position: sticky;
     top: 84px;
   }
-
   .map {
     height: calc(100dvh - 170px);
     min-height: 460px;
   }
-
   .filters {
     position: sticky;
     top: 84px;
@@ -637,51 +507,40 @@
     scrollbar-width: thin;
     padding: 1rem;
   }
-
   .filters-grid {
     grid-template-columns: 1fr;
   }
-
   .filters-toggles {
     flex-direction: column;
     align-items: stretch;
   }
-
   .filters-toggles .toggle {
     justify-content: flex-start;
   }
-
   .btn-clear-filters {
     margin-left: 0;
   }
-
   .lot-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-
   .skeleton-card {
     height: 320px;
   }
 }
-
 @media (min-width: 700px) and (max-width: 1099px) {
   .lot-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-
   .skeleton-card {
     height: 300px;
   }
 }
-
-/* tablet/celular: filtros recolhíveis */
 @media (max-width: 1099px) {
   .filters {
     padding: 0.6rem;
   }
-
   .filters-toggle {
     display: flex;
     align-items: center;
@@ -697,7 +556,6 @@
     font-weight: 700;
     cursor: pointer;
   }
-
   .filters-count {
     display: inline-grid;
     place-items: center;
@@ -709,44 +567,33 @@
     color: #fff;
     font-size: 0.78rem;
   }
-
   .filters-chevron {
     margin-left: auto;
     transition: transform 0.2s ease;
   }
-
   .filters.is-open .filters-chevron {
     transform: rotate(180deg);
   }
-
   .filters-body {
     display: none;
     padding: 0.6rem 0.5rem 0.5rem;
   }
-
   .filters.is-open .filters-body {
     display: grid;
   }
 }
-
 @media (max-width: 560px) {
   .search-hero {
     padding: 1.1rem 1rem;
   }
-
   .hero-search .btn-location {
     width: 100%;
   }
 }
-
-/* ---------- estado inicial: sem locais antes de pesquisar ----------
-   Hero, busca, abas, mapa limpo e convite com atalhos. Filtros e
-   lista só entram depois da primeira busca. */
 .layout.is-initial {
   grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
   align-items: start;
 }
-
 .search-invite {
   padding: 1.3rem;
   border: 1px solid var(--border);
@@ -754,22 +601,18 @@
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-
 .search-invite h2 {
   margin: 0 0 0.45rem;
   font-size: 1.2rem;
 }
-
 .search-invite p {
   margin: 0 0 1rem;
 }
-
 .search-invite-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
 }
-
 @media (max-width: 1099px) {
   .layout.is-initial {
     grid-template-columns: minmax(0, 1fr);

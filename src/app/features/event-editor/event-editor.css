@@ -67,7 +67,7 @@
   font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.toggle-chip:hover, .quick-toggle:hover:not(:disabled) { border-color: var(--primary-ink); color: var(--primary-ink); }
+.toggle-chip:hover, .quick-toggle:hover:not(:disabled) { border-color: var(--primary-ink); color: var(--primary-ink);  background: var(--chip-hover-bg);}
 .toggle-chip.is-on, .quick-toggle.is-on {
   background: var(--success-soft); border-color: var(--success-border); color: var(--success);
 }

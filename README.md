@@ -2448,3 +2448,17 @@ Hover aprofunda levemente sem mover a posição. Layout e cores de
 fundo intactos. Publicação: preservar
 `src/environments/environment.ts` (URL real da API) e
 `wrangler.jsonc`, commit/push no repo do front.
+
+## Sombras, bordas e hovers (30/12/2026)
+
+Só front, sem migration: refino a pedido do Claudio — sombras um
+degrau acima do ajuste suave anterior (meio-termo, presença sem
+chapar), bordas de botão mais definidas (`--border-strong` mais
+presente nos dois temas, primário/perigo com borda própria) e
+hovers visíveis nos dois temas (novos tokens `--primary-hover`,
+`--surface-hover` e `--chip-hover-bg`: no escuro o primário clareia
+e ghost/chips ganham fundo; no claro o texto escurece). Menu da
+conta: o bloco "Tema" ganhou tons claros próprios, porque o menu é
+azul-marinho nos dois temas e o rótulo herdava a cor do tema claro.
+Publicação: preservar `src/environments/environment.ts` (URL real
+da API) e `wrangler.jsonc`, commit/push no repo do front.
