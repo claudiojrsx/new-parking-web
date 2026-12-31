@@ -2500,3 +2500,16 @@ migration dos vários serviços roda na subida da API; a padaria não
 tem migration). Roteiro de teste: numa barbearia com agenda ligada,
 marcar corte + barba e conferir total/grade/resumo; na busca, Comer
 e beber → Padarias.
+
+## Clima no hero + mapa na localização (31/12/2026)
+
+Ao abrir a busca, o app pede a geolocalização (se já permitida usa
+direto; negada/indisponível cai no centro padrão sem erro): centra o
+mapa na pessoa com o marcador "você está aqui" e distâncias a partir
+dela, **sem disparar busca de locais** — pinos/cards seguem sob
+demanda. No canto superior direito do hero, chip de clima em degradê
+sutil azul-petróleo → champanhe com ícone, temperatura e cidade
+(Open-Meteo sem chave direto do front, cache de 30 min; cidade via
+Nominatim; sem localização mostra Santos rotulado). Toque abre
+sensação, mín/máx do dia e vento. Sem migration, sem variável nova.
+Publicado direto no GitHub (commit 38ff42b).
