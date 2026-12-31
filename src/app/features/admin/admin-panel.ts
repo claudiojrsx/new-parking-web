@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AdminService } from '../../core/admin.service';
+import { AdminPasswordResetLinkResponse, AdminService } from '../../core/admin.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
@@ -38,7 +38,8 @@ type DialogKind =
   | 'rejectOwner'
   | 'deleteUser'
   | 'approveAllPlaces'
-  | 'approveAllOwners';
+  | 'approveAllOwners'
+  | 'resetLink';
 
 interface AdminDialog {
   kind: DialogKind;
@@ -183,6 +184,9 @@ export class AdminPanel implements OnInit {
   readonly dialogReason = signal('');
   /** E-mail digitado para confirmar a exclusão de conta. */
   readonly dialogConfirmEmail = signal('');
+  /** Link de redefinição gerado (mostrado uma vez, para copiar). */
+  readonly resetLink = signal<AdminPasswordResetLinkResponse | null>(null);
+  readonly resetLinkCopied = signal(false);
   readonly dialogError = signal<string | null>(null);
   readonly dialogBusy = signal(false);
 
@@ -702,11 +706,27 @@ export class AdminPanel implements OnInit {
     this.dialogReason.set('');
     this.dialogConfirmEmail.set('');
     this.dialogError.set(null);
+    this.resetLink.set(null);
+    this.resetLinkCopied.set(false);
   }
 
   closeDialog(): void {
     if (this.dialogBusy()) return;
     this.dialog.set(null);
+    this.resetLink.set(null);
+    this.resetLinkCopied.set(false);
+  }
+
+  /** Copia o link de redefinição gerado para entregar à pessoa. */
+  async copyResetLink(): Promise<void> {
+    const link = this.resetLink();
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link.resetUrl);
+      this.resetLinkCopied.set(true);
+    } catch {
+      this.dialogError.set('Não consegui copiar automaticamente — selecione o link e copie manualmente.');
+    }
   }
 
   @HostListener('document:keydown.escape')
@@ -814,6 +834,16 @@ export class AdminPanel implements OnInit {
           this.admin.refreshPendingCount(true);
           if (this.summary()) this.loadSummaryQuiet();
           done(`A conta de ${user.name} (${user.email}) foi excluída.`);
+        },
+        error: failed,
+      });
+    } else if (dialog.kind === 'resetLink' && dialog.user) {
+      const user = dialog.user;
+      this.admin.passwordResetLink(user.id).subscribe({
+        next: (link) => {
+          this.dialogBusy.set(false);
+          this.resetLink.set(link);
+          this.resetLinkCopied.set(false);
         },
         error: failed,
       });

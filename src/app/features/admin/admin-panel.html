@@ -431,6 +431,9 @@
                     Bloquear
                   </button>
                 }
+                <button type="button" class="btn btn-ghost" (click)="openDialog('resetLink', undefined, user)">
+                  Redefinir senha
+                </button>
                 @if (canDeleteUser(user)) {
                   <button type="button" class="btn btn-ghost btn-danger-text" (click)="openDialog('deleteUser', undefined, user)">
                     Excluir conta
@@ -642,7 +645,7 @@
 @if (dialog(); as dialog) {
   <div class="dialog-backdrop" (click)="closeDialog()">
     <div class="dialog" role="dialog" aria-modal="true"
-      [attr.aria-label]="dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação de dono' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear usuário' : dialog.kind === 'deleteUser' ? 'Excluir conta do usuário' : dialog.kind === 'approveAllPlaces' ? 'Aprovar todos os locais aguardando' : dialog.kind === 'approveAllOwners' ? 'Aprovar todas as solicitações de dono' : 'Desbloquear usuário'"
+      [attr.aria-label]="dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação de dono' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear usuário' : dialog.kind === 'deleteUser' ? 'Excluir conta do usuário' : dialog.kind === 'resetLink' ? 'Gerar link de redefinição de senha' : dialog.kind === 'approveAllPlaces' ? 'Aprovar todos os locais aguardando' : dialog.kind === 'approveAllOwners' ? 'Aprovar todas as solicitações de dono' : 'Desbloquear usuário'"
       (click)="$event.stopPropagation()">
       @switch (dialog.kind) {
         @case ('reject') {
@@ -721,6 +724,31 @@
           <h2>Desbloquear {{ dialog.user?.name }}?</h2>
           <p class="muted">A conta volta a entrar na Maré e a gerenciar os locais dela normalmente.</p>
         }
+        @case ('resetLink') {
+          @if (resetLink(); as link) {
+            <h2>Link pronto para {{ link.userName }}</h2>
+            <p class="muted">
+              Copie e entregue para a pessoa (ex.: pelo WhatsApp dela). O link vale
+              <strong>uma vez só</strong> e expira em
+              {{ link.expiresAtUtc | date: 'dd/MM/yyyy HH:mm' }}. Gerar outro invalida este.
+            </p>
+            <label class="field">
+              <span>Link de redefinição</span>
+              <input type="text" readonly [value]="link.resetUrl" (focus)="$any($event.target).select()" />
+            </label>
+            <button type="button" class="btn btn-primary" (click)="copyResetLink()">
+              {{ resetLinkCopied() ? 'Copiado!' : 'Copiar link' }}
+            </button>
+          } @else {
+            <h2>Gerar link de redefinição para {{ dialog.user?.name }}?</h2>
+            <p class="muted">
+              Para quando a pessoa esqueceu a senha e o e-mail de recuperação não chega.
+              Você copia o link aqui e entrega pra ela; ela cria a senha nova na página
+              que abrir. Vale uma vez só, por 1 hora — a senha atual não aparece em
+              lugar nenhum.
+            </p>
+          }
+        }
         @case ('deleteUser') {
           <h2>Excluir a conta de {{ dialog.user?.name }}?</h2>
           <p class="muted">
@@ -764,17 +792,17 @@
 
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" [disabled]="dialogBusy()" (click)="closeDialog()">
-          Cancelar
+          {{ dialog.kind === 'resetLink' && resetLink() ? 'Fechar' : 'Cancelar' }}
         </button>
         <button type="button" class="btn"
           [class.btn-danger]="dialog.kind === 'reject' || dialog.kind === 'rejectOwner' || dialog.kind === 'suspend' || dialog.kind === 'block' || dialog.kind === 'deleteUser'"
-          [class.btn-primary]="dialog.kind === 'unblock' || dialog.kind === 'approveAllPlaces' || dialog.kind === 'approveAllOwners'"
-          [disabled]="dialogBusy() || (dialog.kind === 'deleteUser' && !deleteConfirmMatches(dialog.user))"
+          [class.btn-primary]="dialog.kind === 'unblock' || dialog.kind === 'approveAllPlaces' || dialog.kind === 'approveAllOwners' || dialog.kind === 'resetLink'"
+          [disabled]="dialogBusy() || (dialog.kind === 'deleteUser' && !deleteConfirmMatches(dialog.user)) || (dialog.kind === 'resetLink' && !!resetLink())"
           (click)="confirmDialog()">
           @if (dialogBusy()) {
             <span class="spinner" aria-hidden="true"></span> Confirmando…
           } @else {
-            {{ dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear conta' : dialog.kind === 'deleteUser' ? 'Excluir conta para sempre' : dialog.kind === 'approveAllPlaces' ? 'Aprovar todos os locais' : dialog.kind === 'approveAllOwners' ? 'Aprovar todas as solicitações' : 'Desbloquear conta' }}
+            {{ dialog.kind === 'resetLink' ? (resetLink() ? 'Link gerado' : 'Gerar link') : dialog.kind === 'reject' ? 'Recusar local' : dialog.kind === 'rejectOwner' ? 'Recusar solicitação' : dialog.kind === 'suspend' ? 'Suspender local' : dialog.kind === 'block' ? 'Bloquear conta' : dialog.kind === 'deleteUser' ? 'Excluir conta para sempre' : dialog.kind === 'approveAllPlaces' ? 'Aprovar todos os locais' : dialog.kind === 'approveAllOwners' ? 'Aprovar todas as solicitações' : 'Desbloquear conta' }}
           }
         </button>
       </div>

@@ -44,6 +44,13 @@ import {
  *   da fila pendente: { approvedCount, failedCount, remainingCount,
  *   message } (remainingCount > 0 = restou item aguardando)
  */
+export interface AdminPasswordResetLinkResponse {
+  resetUrl: string;
+  expiresAtUtc: string;
+  userName: string;
+  userEmail: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly http = inject(HttpClient);
@@ -180,6 +187,15 @@ export class AdminService {
    * Exclui a conta do usuário (irreversível). O e-mail digitado vai
    * junto e o servidor confere antes de apagar qualquer coisa.
    */
+  /**
+   * Gera link de redefinição de senha da conta (uso único, 1 hora)
+   * para copiar do painel e entregar à pessoa.
+   */
+  passwordResetLink(id: string): Observable<AdminPasswordResetLinkResponse> {
+    return this.http.post<AdminPasswordResetLinkResponse>(
+      `${this.baseUrl}/users/${id}/password-reset-link`, {});
+  }
+
   deleteUser(id: string, confirmEmail: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.baseUrl}/users/${id}/delete`, {
       confirmEmail: confirmEmail.trim(),
