@@ -370,7 +370,14 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       const dLng = (lot.longitude - center.lng) * cosLat;
       return dLat * dLat + dLng * dLng;
     };
-    return [...inView].sort((a, b) => dist2(a) - dist2(b)).slice(0, PublicSearch.MAX_PINS);
+    const pinned = [...inView].sort((a, b) => dist2(a) - dist2(b)).slice(0, PublicSearch.MAX_PINS);
+    // O pino selecionado nunca some do recorte enquanto estiver na
+    // vista, mesmo fora dos 60 mais próximos do centro.
+    const selected = inView.find((lot) => lot.id === untracked(() => this.selectedId()));
+    if (selected && !pinned.some((lot) => lot.id === selected.id)) {
+      pinned[pinned.length - 1] = selected;
+    }
+    return pinned;
   });
 
   /** Aviso honesto sob o mapa: quantos pinos, de quantos, e como ver os demais. */
@@ -1168,20 +1175,33 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   private renderMarkers(): void {
     if (!this.map || !this.markersLayer) return;
-    this.markersLayer.clearLayers();
-    this.markerById.clear();
-
-    for (const lot of this.pinnedResults()) {
+    // Diferença, nunca apagar-e-recriar tudo: recriar fechava o
+    // popup/card recém-aberto quando o moveend (inclusive o pan
+    // automático do popup) recalculava os pinos da área — o clique
+    // parecia abrir e sumir, exigindo um segundo clique.
+    const desired = new Map(this.pinnedResults().map((lot) => [lot.id, lot]));
+    for (const [id, marker] of [...this.markerById]) {
+      if (!desired.has(id)) {
+        marker.remove();
+        this.markerById.delete(id);
+      }
+    }
+    for (const lot of desired.values()) {
+      if (this.markerById.has(lot.id)) continue;
       const marker = L.marker([lot.latitude, lot.longitude], {
         icon: this.pinIcon(lot),
         title: lot.name,
         keyboard: true,
       });
-      marker.bindPopup(this.buildPopup(lot));
+      // No celular o destaque é o card sobreposto; popup do Leaflet
+      // junto duplicava a UI e o pan automático dele disparava o
+      // recálculo que fechava tudo. Popup só no desktop.
+      if (!this.isMobileViewport()) marker.bindPopup(this.buildPopup(lot));
       marker.on('click', () => this.selectFromMarker(lot));
       marker.addTo(this.markersLayer);
       this.markerById.set(lot.id, marker);
     }
+    this.updatePinSelection();
     this.renderUserMarker();
   }
 
