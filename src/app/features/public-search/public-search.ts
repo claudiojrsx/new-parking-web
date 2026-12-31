@@ -546,6 +546,51 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.updatePinSelection();
   }
 
+  /**
+   * Toque no corpo do card sobreposto: o mapa voa até o local (o card
+   * pode estar em destaque com o pino fora da vista, ex. Sonora a
+   * 10 km). Botões dentro do card (Ver detalhes, favorito, ×) mantêm
+   * a função deles e não disparam o voo. O card não fecha.
+   */
+  flyToSelectedLot(lot: PublicParkingLotResponse, event: MouseEvent): void {
+    if ((event.target as HTMLElement).closest('a, button')) return;
+    this.flyMapToLot(lot);
+  }
+
+  /** Enter/Espaço com o foco no próprio card faz o mesmo voo. */
+  flyToSelectedLotOnKey(lot: PublicParkingLotResponse, event: KeyboardEvent): void {
+    if (event.target !== event.currentTarget) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.flyMapToLot(lot);
+  }
+
+  private flyMapToLot(lot: PublicParkingLotResponse): void {
+    if (!this.map) return;
+    this.selectedId.set(lot.id);
+    this.revealPins();
+    const target: L.LatLngExpression = [lot.latitude, lot.longitude];
+    const zoom = Math.max(Math.min(this.map.getZoom(), 16), 15);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const highlight = () => {
+      // O recorte novo entra pelo moveend (debounce); espera o pino
+      // existir para destacar e abrir o mini popup.
+      this.updateViewport();
+      requestAnimationFrame(() => {
+        this.updatePinSelection();
+        const marker = this.markerById.get(lot.id);
+        if (marker && !marker.isPopupOpen()) marker.openPopup();
+      });
+    };
+    if (reduced) {
+      this.map.setView(target, zoom);
+      highlight();
+    } else {
+      this.map.once('moveend', highlight);
+      this.map.flyTo(target, zoom, { duration: 0.9 });
+    }
+  }
+
   typeLabel(lot: PublicParkingLotResponse): string {
     return placeTypeMeta(lot.type).label;
   }

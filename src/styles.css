@@ -1707,6 +1707,13 @@ button,
   .search-hero .eyebrow { padding-right: 8.5rem; }
 }
 
+/* Card sobreposto do mapa: tocar no corpo voa até o local. */
+.map-selected-card { cursor: pointer; }
+.map-selected-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Selos do card sobreposto do mapa (mobile): cupom, evento de hoje,
    preço/faixa, cardápio e movimento, em linha que quebra sem cobrir
    o mapa inteiro. Mini popup do pino continua enxuto. */

@@ -170,7 +170,14 @@
           <p class="map-hint">Pesquise, escolha um tipo ou use sua localização para ver os locais no mapa.</p>
         }
         @if (selectedLot(); as lot) {
-          <article class="map-selected-card" aria-label="Local em destaque no mapa">
+          <article
+            class="map-selected-card"
+            tabindex="0"
+            [attr.aria-label]="'Local em destaque no mapa: ' + lot.name + '. Toque ou pressione Enter para ver este local no mapa.'"
+            title="Ver este local no mapa"
+            (click)="flyToSelectedLot(lot, $event)"
+            (keydown)="flyToSelectedLotOnKey(lot, $event)"
+          >
             <button type="button" class="map-selected-close" aria-label="Fechar destaque" (click)="closeSelectedCard()">×</button>
             <app-parking-photo class="map-selected-photo" [photoUrl]="lot.photoUrl" [name]="lot.name" />
             <div class="map-selected-body">
