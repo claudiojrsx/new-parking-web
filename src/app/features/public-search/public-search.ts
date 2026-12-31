@@ -450,6 +450,54 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   readonly userLocation = signal<ReferencePoint | null>(null);
   readonly locating = signal(false);
+  /**
+   * Roda do dharma central (pedido do Claudio): aparece enquanto
+   * filtra/busca (incl. o voo do mapa) e enquanto a localização/clima
+   * carregam ao abrir. Anti-piscada: só surge se a espera passar de
+   * ~180ms e, uma vez visível, fica pelo menos ~500ms.
+   */
+  readonly dharmaVisible = signal(false);
+  readonly dharmaLabel = signal('Buscando lugares…');
+  private readonly dharmaSources = new Map<string, string>();
+  private dharmaShowTimer: ReturnType<typeof setTimeout> | null = null;
+  private dharmaHideTimer: ReturnType<typeof setTimeout> | null = null;
+  private dharmaShownAt = 0;
+
+  private beginDharma(key: string, label: string): void {
+    this.dharmaSources.set(key, label);
+    this.refreshDharmaLabel();
+    if (this.dharmaHideTimer) { clearTimeout(this.dharmaHideTimer); this.dharmaHideTimer = null; }
+    if (this.dharmaVisible() || this.dharmaShowTimer) return;
+    this.dharmaShowTimer = setTimeout(() => {
+      this.dharmaShowTimer = null;
+      if (this.dharmaSources.size === 0) return;
+      this.dharmaShownAt = Date.now();
+      this.dharmaVisible.set(true);
+    }, 180);
+  }
+
+  private endDharma(key: string): void {
+    this.dharmaSources.delete(key);
+    this.refreshDharmaLabel();
+    if (this.dharmaSources.size > 0) return;
+    if (this.dharmaShowTimer) { clearTimeout(this.dharmaShowTimer); this.dharmaShowTimer = null; }
+    if (!this.dharmaVisible()) return;
+    const remaining = 500 - (Date.now() - this.dharmaShownAt);
+    if (remaining <= 0) { this.dharmaVisible.set(false); return; }
+    if (this.dharmaHideTimer) clearTimeout(this.dharmaHideTimer);
+    this.dharmaHideTimer = setTimeout(() => {
+      this.dharmaHideTimer = null;
+      if (this.dharmaSources.size === 0) this.dharmaVisible.set(false);
+    }, remaining);
+  }
+
+  private refreshDharmaLabel(): void {
+    // Busca manda no texto; depois localização; por último o clima.
+    const label = this.dharmaSources.get('search')
+      ?? this.dharmaSources.get('locate')
+      ?? [...this.dharmaSources.values()][0];
+    if (label) this.dharmaLabel.set(label);
+  }
   readonly locationError = signal<string | null>(null);
   /** Clima sutil no canto do hero (Open-Meteo, direto do front). */
   readonly heroWeather = signal<HeroWeather | null>(null);
@@ -587,6 +635,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.sentinelObserver?.disconnect();
     this.sentinelObserver = null;
     if (this.viewportTimer) clearTimeout(this.viewportTimer);
+    if (this.dharmaShowTimer) clearTimeout(this.dharmaShowTimer);
+    if (this.dharmaHideTimer) clearTimeout(this.dharmaHideTimer);
     this.searchSubscription?.unsubscribe();
     this.map?.remove();
     this.map = null;
@@ -810,6 +860,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.error.set(null);
     this.loading.set(false);
     this.hasLoaded.set(true);
+    this.endDharma('search');
     this.searchSubscription?.unsubscribe();
   }
 
@@ -852,14 +903,20 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    * rotulado, sem erro feio.
    */
   private autoLocate(): void {
-    const fallback = () => void this.loadHeroWeather(SANTOS_CENTER.latitude, SANTOS_CENTER.longitude, false);
+    this.beginDharma('locate', 'Buscando sua localização…');
+    const finishWithWeather = (lat: number, lng: number, isUser: boolean) => {
+      this.beginDharma('weather', 'Buscando o clima da sua cidade…');
+      this.endDharma('locate');
+      void this.loadHeroWeather(lat, lng, isUser).finally(() => this.endDharma('weather'));
+    };
+    const fallback = () => finishWithWeather(SANTOS_CENTER.latitude, SANTOS_CENTER.longitude, false);
     if (!navigator.geolocation) { fallback(); return; }
     const request = () => navigator.geolocation.getCurrentPosition(
       (position) => {
         this.userLocation.set({ latitude: position.coords.latitude, longitude: position.coords.longitude });
         this.renderUserMarker();
         this.centerOnUser();
-        void this.loadHeroWeather(position.coords.latitude, position.coords.longitude, true);
+        finishWithWeather(position.coords.latitude, position.coords.longitude, true);
         // Link já filtrado (?tipo=): distâncias recalculam da pessoa.
         if (this.searched()) this.load(true);
       },
@@ -968,10 +1025,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       return;
     }
     this.locating.set(true);
+    this.beginDharma('locate', 'Buscando sua localização…');
     this.locationError.set(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         this.locating.set(false);
+        this.endDharma('locate');
         this.userLocation.set({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
@@ -985,6 +1044,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       },
       (geoError) => {
         this.locating.set(false);
+        this.endDharma('locate');
         this.locationError.set(
           geoError.code === geoError.PERMISSION_DENIED
             ? 'Você não autorizou a localização. Sem problema: a busca continua a partir do centro do mapa.'
@@ -1026,6 +1086,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.resetVisibleBatch();
     const reference = this.userLocation() ?? SANTOS_CENTER;
     this.loading.set(true);
+    if (this.searched()) this.beginDharma('search', 'Buscando lugares…');
     this.error.set(null);
     this.searchSubscription?.unsubscribe();
     this.searchSubscription = this.publicParking
@@ -1061,6 +1122,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           }
           // Pinos: o effect sobre pinnedResults redesenha o mapa.
           if (centerAfter) this.centerMapOnReference();
+          this.endSearchDharma(centerAfter);
           // Mobile mapa-primeiro: após pesquisar, o primeiro resultado
           // já aparece no card sobreposto (tocar outro pino troca).
           if (
@@ -1074,6 +1136,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           this.consumePendingResultsScroll();
         },
         error: (err: unknown) => {
+          this.endDharma('search');
           this.loading.set(false);
           this.hasLoaded.set(true);
           this.error.set(
@@ -1082,6 +1145,20 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           this.consumePendingResultsScroll();
         },
       });
+  }
+
+  /**
+   * A roda fica até o voo do mapa pousar (moveend), com teto de
+   * segurança — filtrar e voar pra posição é uma espera só.
+   */
+  private endSearchDharma(centerAfter: boolean): void {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const willFly = !!this.map && !reduced && (!!this.userLocation() || this.map.getZoom() < 12);
+    if (!centerAfter || !willFly) { this.endDharma('search'); return; }
+    let done = false;
+    const finish = () => { if (!done) { done = true; this.endDharma('search'); } };
+    this.map!.once('moveend', finish);
+    setTimeout(finish, 1100);
   }
 
   private recordImpressions(lots: PublicParkingLotResponse[]): void {

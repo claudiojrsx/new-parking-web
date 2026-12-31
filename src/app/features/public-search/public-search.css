@@ -339,7 +339,7 @@
   backdrop-filter: blur(3px) saturate(0.85);
   -webkit-backdrop-filter: blur(3px) saturate(0.85);
   pointer-events: none;
-  animation: search-loading-in 0.25s ease 0.12s both;
+  animation: search-loading-in 0.25s ease both;
 }
 .search-loading {
   display: grid;

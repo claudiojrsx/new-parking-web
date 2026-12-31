@@ -425,7 +425,7 @@
   </div>
 
 </main>
-@if (loading() && searched()) {
+@if (dharmaVisible()) {
     <div class="search-loading-overlay"><div class="search-loading" role="status" aria-live="polite">
       <svg class="dharma-wheel" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
         <circle class="wheel-rim" cx="24" cy="24" r="20" />
@@ -442,7 +442,7 @@
         </g>
         <circle class="wheel-hub" cx="24" cy="24" r="4" />
       </svg>
-      <span>Buscando lugares…</span>
+      <span>{{ dharmaLabel() }}</span>
     </div></div>
   }
 
