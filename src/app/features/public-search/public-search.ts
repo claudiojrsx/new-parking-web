@@ -28,6 +28,7 @@ import {
   isFoodAndDrinkType,
   isPlaceType,
   liveStatusLabel,
+  menuLabel,
   placeTypeMeta,
   priceLevelLabel,
   timeLabelSaoPaulo,
@@ -36,7 +37,8 @@ import { ParkingLotCard } from '../../shared/parking-lot-card';
 import { ParkingPhoto } from '../../shared/parking-photo';
 import { FavoriteButton } from '../../shared/favorite-button';
 import { LiveStatusChip } from '../../shared/place-type';
-import { todayEventLabel } from '../../shared/events';
+import { TodayEventBadge, todayEventLabel } from '../../shared/events';
+import { CouponBadge } from '../../shared/coupons';
 import { chipPrices, spotsState } from '../../shared/parking-info';
 import { WeatherIconGroup, weatherCondition } from '../../shared/weather';
 
@@ -115,7 +117,7 @@ function tipoParamFor(tab: SearchTab, foodType: PlaceType | null): string | null
 
 @Component({
   selector: 'app-public-search',
-  imports: [RouterLink, AmenityChips, ParkingLotCard, PlaceTypeIcon, ParkingPhoto, FavoriteButton, LiveStatusChip],
+  imports: [RouterLink, AmenityChips, ParkingLotCard, PlaceTypeIcon, ParkingPhoto, FavoriteButton, LiveStatusChip, CouponBadge, TodayEventBadge],
   templateUrl: './public-search.html',
   styleUrl: './public-search.css',
 })
@@ -552,6 +554,29 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (distanceKm === null) return '';
     if (distanceKm < 1) return `${Math.max(10, Math.round((distanceKm * 1000) / 10) * 10)} m`;
     return `${distanceKm.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+  }
+
+  formatRating(averageRating: number): string {
+    return averageRating.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+
+  protected readonly menuLabel = menuLabel;
+
+  /**
+   * Preço do card sobreposto do mapa, só com o que a busca já traz:
+   * estacionamento usa o primeiro preço conhecido da tabela (zerado =
+   * desconhecido, nunca R$ 0,00); os demais tipos usam a faixa $–$$$$.
+   * Sem preço conhecido, o selo diz isso em tom discreto.
+   */
+  selectedPriceLabel(lot: PublicParkingLotResponse): { label: string; muted: boolean } {
+    if (lot.type === 'parking') {
+      const firstPrice = chipPrices(lot.priceTable)[0];
+      return firstPrice
+        ? { label: `${firstPrice.label} ${this.formatMoney(firstPrice.value)}`, muted: false }
+        : { label: 'Preço não informado', muted: true };
+    }
+    const level = priceLevelLabel(lot.priceLevel);
+    return level ? { label: level, muted: false } : { label: 'Preço não informado', muted: true };
   }
 
   constructor() {

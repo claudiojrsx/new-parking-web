@@ -1705,3 +1705,40 @@ button,
   .hero-weather-city { max-width: 6.5rem; }
   .search-hero .eyebrow { padding-right: 8.5rem; }
 }
+
+/* Selos do card sobreposto do mapa (mobile): cupom, evento de hoje,
+   preço/faixa, cardápio e movimento, em linha que quebra sem cobrir
+   o mapa inteiro. Mini popup do pino continua enxuto. */
+.map-selected-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+.map-selected-price,
+.map-selected-menu {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.map-selected-price {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  border: 1px solid var(--primary-border);
+}
+.map-selected-price.is-muted {
+  background: var(--surface-2);
+  color: var(--muted);
+  border-color: var(--border);
+  font-weight: 600;
+}
+.map-selected-menu {
+  background: var(--accent-soft);
+  color: var(--accent-ink-strong);
+  border: 1px solid var(--accent-border);
+}

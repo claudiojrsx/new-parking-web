@@ -181,12 +181,32 @@
               <p class="map-selected-meta">
                 {{ typeLabel(lot) }}
                 @if (lot.distanceKm !== null) { · {{ formatDistance(lot.distanceKm) }} }
-                @if (lot.averageRating !== null && lot.reviewCount > 0) { · ★ {{ lot.averageRating }} ({{ lot.reviewCount }}) }
+                @if (lot.averageRating !== null && lot.reviewCount > 0) {
+                  · ★ {{ formatRating(lot.averageRating) }} ({{ lot.reviewCount }})
+                }
               </p>
               @if (lot.openingStatusLabel) {
                 <p class="map-selected-open" [class.is-open]="lot.isOpenNow">{{ lot.openingStatusLabel }}</p>
               }
-              <app-live-status-chip [status]="lot.liveStatus" [updatedAt]="lot.liveStatusUpdatedAt" />
+              <div class="map-selected-badges">
+                @if (lot.todayEvent; as todayEvent) {
+                  <app-today-event-badge [event]="todayEvent" />
+                }
+                @if (lot.hasCoupon) {
+                  <app-coupon-badge [count]="lot.couponCount ?? 0" />
+                }
+                @if (selectedPriceLabel(lot); as price) {
+                  <span class="map-selected-price" [class.is-muted]="price.muted">{{ price.label }}</span>
+                }
+                @if (lot.type !== 'parking' && lot.hasMenu) {
+                  <span class="map-selected-menu">
+                    {{ menuLabel(lot.type) }}@if (lot.menuItemCount > 0) {
+                      · {{ lot.menuItemCount }} {{ lot.menuItemCount === 1 ? 'item' : 'itens' }}
+                    }
+                  </span>
+                }
+                <app-live-status-chip [status]="lot.liveStatus" [updatedAt]="lot.liveStatusUpdatedAt" />
+              </div>
               <a class="btn btn-primary btn-map-details" [routerLink]="['/local', lot.id]">Ver detalhes</a>
             </div>
           </article>
