@@ -218,10 +218,16 @@ API do celular quando existe, com **Copiar link** (feedback "Link copiado") e
 local. Link de local inexistente/inativo mostra uma mensagem
 amigável com volta para a busca.
 
-As meta tags do `index.html` são genéricas do Maré (description/Open Graph).
-Prévia personalizada por local ao colar o link (nome e foto no card do
-WhatsApp) exigiria renderização no servidor (SSR) — ficou fora do escopo por
-enquanto; o link em si funciona e abre a página certa.
+As meta tags do `index.html` são genéricas da Maré (description/Open Graph,
+arte `og-image.png` 1200×630). A prévia personalizada por local ao colar o
+link (nome, descrição e foto no card do WhatsApp/Instagram) é feita pelo
+Worker em `worker/` (Cloudflare, `run_worker_first` só em `/local/*` e
+`/estacionamento/*`): robô de prévia recebe o `index.html` com as tags do
+local, buscado na API pública (não aprovado não vaza; falha cai na arte
+genérica; cache de 5 min no edge). Navegador de verdade recebe o SPA
+intacto, sem chamada à API. Teste local: `node --test worker/og.test.mjs`
+e `npx wrangler dev --var MARE_API_ORIGIN:http://127.0.0.1:8800` com uma
+API de mentira na porta 8800.
 - Estados de carregamento, lista vazia (com limpar filtros) e erro (com tentar de novo).
 
 ## Cadastro com seletor de localização

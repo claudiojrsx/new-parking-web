@@ -1,14 +1,24 @@
-// Configuração do Cloudflare Workers/Pages (projeto mare — endereço atual: new-parking-web.mareapp.workers.dev).
+// Configuração do Cloudflare Workers (projeto mare — domínio
+// marecidade.com.br e endereço workers.dev).
 // Publica o build de produção do Angular como site estático, com
 // fallback de SPA: qualquer rota interna (ex.: /local/:id) cai no
 // index.html e quem resolve é o roteador do Angular — sem isso, o F5
 // numa rota interna daria 404.
+//
+// O Worker (worker/index.js) roda primeiro SÓ nas rotas de local,
+// para a prévia de link por estabelecimento: robô de prévia
+// (WhatsApp/Facebook/X/Telegram) recebe o index.html com meta tags
+// do local; navegador de verdade recebe o SPA intacto via binding
+// ASSETS. Todo o resto é asset direto, sem passar pelo Worker.
 {
   "name": "mare",
+  "main": "./worker/index.js",
   "compatibility_date": "2026-12-28",
   "assets": {
     // Saída do `ng build` (pasta browser do Angular 21).
     "directory": "./dist/parking-frontend/browser",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/local/*", "/estacionamento/*"]
   }
 }

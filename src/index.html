@@ -17,9 +17,9 @@
   <!-- Prévia ao compartilhar o link (WhatsApp, Instagram, Facebook,
        X): Open Graph + Twitter Card com a arte da Maré. URLs absolutas
        no domínio oficial — os robôs de prévia não resolvem caminho
-       relativo nem executam o Angular. Prévia por local (nome/foto
-       do estabelecimento no link) exigiria renderização no servidor
-       (SSR) — fora do escopo atual; toda rota mostra esta arte. -->
+       relativo nem executam o Angular. Nas rotas /local/:id o Worker
+       (worker/index.js) troca estas tags pelas do estabelecimento
+       quando quem pede é robô de prévia; navegador recebe o SPA. -->
   <link rel="canonical" href="https://marecidade.com.br/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Maré">
