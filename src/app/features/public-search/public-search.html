@@ -192,6 +192,24 @@
     <section class="map-col" aria-label="Mapa de locais">
       <div class="map-wrap">
         <div #mapEl class="map" role="application" aria-label="Mapa com os locais encontrados"></div>
+        @if (trafficAvailable()) {
+          <button
+            type="button"
+            class="map-traffic-toggle"
+            [class.is-on]="trafficOn()"
+            [attr.aria-pressed]="trafficOn()"
+            [attr.aria-label]="trafficOn() ? 'Desligar trânsito no mapa' : 'Ligar trânsito no mapa'"
+            [title]="trafficOn() ? 'Desligar trânsito' : 'Ver trânsito agora'"
+            (click)="toggleTraffic()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 16 6.6 8.8A2 2 0 0 1 8.6 7.2h6.8a2 2 0 0 1 2 1.6L19 16" />
+              <path d="M4 16h16v3h-2.2M4 19h2.2" />
+              <circle cx="7.5" cy="16.5" r="0.6" fill="currentColor" />
+              <circle cx="16.5" cy="16.5" r="0.6" fill="currentColor" />
+            </svg>
+            Trânsito
+          </button>
+        }
         @if (!searched()) {
           <p class="map-hint">Pesquise, escolha um tipo ou use sua localização para ver os locais no mapa.</p>
         }

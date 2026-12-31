@@ -17,6 +17,7 @@ import { apiErrorMessage } from '../../core/api-error';
 import { PublicParkingService } from '../../core/public-parking.service';
 import { MetricsService } from '../../core/metrics.service';
 import { FavoritesService } from '../../core/favorites.service';
+import { TrafficService } from '../../core/traffic.service';
 import { PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips, AmenityCode, amenityOptionsFor } from '../../shared/amenities';
 import {
@@ -138,6 +139,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private readonly publicParking = inject(PublicParkingService);
   private readonly metrics = inject(MetricsService);
   private readonly favorites = inject(FavoritesService);
+  private readonly traffic = inject(TrafficService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -547,6 +549,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (label) this.dharmaLabel.set(label);
   }
   readonly locationError = signal<string | null>(null);
+  /**
+   * Trânsito TomTom (via API): o botão só aparece se o backend disser
+   * que está ligado (config enabled); sem chave, some gracioso.
+   * trafficOn nasce da preferência salva no aparelho.
+   */
+  readonly trafficAvailable = signal(false);
+  readonly trafficOn = signal(false);
   /** Clima sutil no canto do hero (Open-Meteo, direto do front). */
   readonly heroWeather = signal<HeroWeather | null>(null);
   readonly weatherOpen = signal(false);
@@ -557,6 +566,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   private map: L.Map | null = null;
   private markersLayer: L.LayerGroup | null = null;
+  /** Camadas de trânsito (fluxo + incidentes), criadas sob demanda. */
+  private trafficFlowLayer: L.TileLayer | null = null;
+  private trafficIncidentsLayer: L.TileLayer | null = null;
+  private trafficSubscription: Subscription | null = null;
   private userMarker: L.Marker | null = null;
   private readonly markerById = new Map<string, L.Marker>();
   private searchSubscription: Subscription | null = null;
@@ -742,6 +755,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(this.map);
     this.markersLayer = L.layerGroup().addTo(this.map);
+    this.initTraffic();
     // Arrastar/zoom (manual ou programático) atualiza os pinos do
     // recorte ao terminar o movimento, com debounce curto.
     this.updateViewport();
@@ -761,6 +775,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (this.dharmaShowTimer) clearTimeout(this.dharmaShowTimer);
     if (this.dharmaHideTimer) clearTimeout(this.dharmaHideTimer);
     this.searchSubscription?.unsubscribe();
+    this.trafficSubscription?.unsubscribe();
     this.map?.remove();
     this.map = null;
   }
@@ -1046,6 +1061,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     const request = () => navigator.geolocation.getCurrentPosition(
       (position) => {
         this.userLocation.set({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        this.traffic.rememberPosition(this.userLocation()!);
         this.renderUserMarker();
         this.centerOnUser();
         finishWithWeather(position.coords.latitude, position.coords.longitude, true);
@@ -1151,6 +1167,68 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     } catch { return null; }
   }
 
+  // ----- trânsito TomTom (camadas do mapa) -----
+
+  /**
+   * Pergunta ao backend se o trânsito está ligado. Só então o botão
+   * aparece — e, se a preferência salva era ligada, as camadas já
+   * entram. Erro/404/desligado: nada aparece, mapa segue como sempre.
+   * Não dispara busca nem mexe em pinos/estado inicial.
+   */
+  private initTraffic(): void {
+    this.trafficSubscription = this.traffic.isEnabled().subscribe({
+      next: (enabled) => {
+        if (!enabled) return;
+        this.trafficAvailable.set(true);
+        if (this.traffic.layerPreference()) {
+          this.trafficOn.set(true);
+          this.applyTrafficLayers();
+        }
+      },
+      error: () => {
+        // Sem trânsito: botão e camadas simplesmente não existem.
+      },
+    });
+  }
+
+  /** Liga/desliga fluxo + incidentes e salva a preferência. */
+  toggleTraffic(): void {
+    const on = !this.trafficOn();
+    this.trafficOn.set(on);
+    this.traffic.saveLayerPreference(on);
+    this.applyTrafficLayers();
+  }
+
+  private applyTrafficLayers(): void {
+    if (!this.map) return;
+    if (!this.trafficFlowLayer || !this.trafficIncidentsLayer) {
+      // Tiles via proxy da API (a chave nunca vem ao front). Acima do
+      // mapa base e abaixo dos pinos (pane de marcadores do Leaflet).
+      // Atribuição "© TomTom" entra no controle do Leaflet só com a
+      // camada ligada (o Leaflet deduplica o mesmo texto nas duas).
+      const options: L.TileLayerOptions = {
+        maxZoom: 19,
+        attribution: '&copy; TomTom',
+      };
+      this.trafficFlowLayer = L.tileLayer(this.traffic.flowTileUrl(), {
+        ...options,
+        opacity: 0.85,
+        zIndex: 2,
+      });
+      this.trafficIncidentsLayer = L.tileLayer(this.traffic.incidentsTileUrl(), {
+        ...options,
+        zIndex: 3,
+      });
+    }
+    if (this.trafficOn()) {
+      this.trafficFlowLayer.addTo(this.map);
+      this.trafficIncidentsLayer.addTo(this.map);
+    } else {
+      this.trafficFlowLayer.removeFrom(this.map);
+      this.trafficIncidentsLayer.removeFrom(this.map);
+    }
+  }
+
   useMyLocation(): void {
     if (!navigator.geolocation) {
       this.locationError.set('Seu navegador não oferece localização. A busca continua a partir do centro do mapa.');
@@ -1167,6 +1245,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
         });
+        this.traffic.rememberPosition(this.userLocation()!);
         this.renderUserMarker();
         this.centerOnUser();
         void this.loadHeroWeather(position.coords.latitude, position.coords.longitude, true);

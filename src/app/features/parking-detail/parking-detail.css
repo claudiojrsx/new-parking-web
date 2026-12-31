@@ -338,3 +338,25 @@
   gap: 0.55rem;
   margin: 0 0 0.55rem;
 }
+
+/* Tempo de carro agora (TomTom via API), logo abaixo do "Como
+   chegar": só aparece com trânsito ligado e posição conhecida. */
+.detail-drive-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  margin: -0.35rem 0 1rem;
+  color: var(--text-2);
+}
+.detail-drive-time svg {
+  flex: none;
+  color: var(--primary-ink);
+}
+.detail-drive-time strong {
+  color: var(--heading);
+}
+.detail-drive-delay {
+  color: var(--danger);
+  font-weight: 700;
+}

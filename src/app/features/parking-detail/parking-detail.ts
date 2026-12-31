@@ -17,6 +17,7 @@ import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
 import { PublicParkingService } from '../../core/public-parking.service';
 import { MetricsService } from '../../core/metrics.service';
+import { DriveTimeResponse, TrafficService, UserPosition } from '../../core/traffic.service';
 import { ParkingLotEventType } from '../../shared/models';
 import { PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips } from '../../shared/amenities';
@@ -62,18 +63,27 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
 export class ParkingDetail implements OnInit, OnDestroy {
   private readonly publicParking = inject(PublicParkingService);
   private readonly metrics = inject(MetricsService);
+  private readonly traffic = inject(TrafficService);
   private readonly route = inject(ActivatedRoute);
   private readonly title = inject(Title);
 
   private readonly mapEl = viewChild<ElementRef<HTMLDivElement>>('mapEl');
   private map: L.Map | null = null;
   private subscription: Subscription | null = null;
+  private driveTimeSubscription: Subscription | null = null;
+  private destroyed = false;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly state = signal<DetailState>('loading');
   readonly lot = signal<PublicParkingLotResponse | null>(null);
   readonly error = signal<string | null>(null);
   readonly linkCopied = signal(false);
+  /**
+   * Tempo de carro agora (TomTom via API), perto do "Como chegar".
+   * Null = não mostra nada: trânsito desligado no backend, sem
+   * posição conhecida/permitida ou falha na consulta.
+   */
+  readonly driveTime = signal<DriveTimeResponse | null>(null);
   readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
   /** Selo/rótulo do tipo do local carregado. */
@@ -126,7 +136,9 @@ export class ParkingDetail implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.subscription?.unsubscribe();
+    this.driveTimeSubscription?.unsubscribe();
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.map?.remove();
     this.map = null;
@@ -149,6 +161,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
         // não conta nos próprios locais).
         this.metrics.recordDetailView(lot.id);
         this.title.setTitle(`${lot.name} · Maré`);
+        this.loadDriveTime(lot);
       },
       error: (err: unknown) => {
         if (err instanceof HttpErrorResponse && err.status === 404) {
@@ -162,6 +175,102 @@ export class ParkingDetail implements OnInit, OnDestroy {
         );
       },
     });
+  }
+
+  /**
+   * "X min de carro agora" — só se o trânsito estiver ligado no
+   * backend E já houver posição da pessoa: a conhecida desta sessão
+   * (ex.: vinda da busca) ou geolocalização JÁ permitida antes.
+   * Nunca pede permissão só para isso; sem posição ou com qualquer
+   * falha, nada aparece.
+   */
+  private loadDriveTime(lot: PublicParkingLotResponse): void {
+    this.driveTime.set(null);
+    this.driveTimeSubscription?.unsubscribe();
+    this.driveTimeSubscription = this.traffic.isEnabled().subscribe({
+      next: (enabled) => {
+        if (!enabled || this.destroyed) return;
+        void this.knownOrPermittedPosition().then((from) => {
+          if (!from || this.destroyed || this.lot()?.id !== lot.id) return;
+          this.driveTimeSubscription = this.traffic
+            .driveTime(from, { latitude: lot.latitude, longitude: lot.longitude })
+            .subscribe({
+              next: (result) => {
+                if (this.destroyed || this.lot()?.id !== lot.id) return;
+                if (Number.isFinite(result?.minutes) && result.minutes >= 0) {
+                  this.driveTime.set(result);
+                }
+              },
+              error: () => {
+                // Falha = nada aparece, sem erro na tela.
+              },
+            });
+        });
+      },
+      error: () => {
+        // Sem trânsito no backend: nada aparece.
+      },
+    });
+  }
+
+  /**
+   * Posição sem incomodar: a da sessão ou, se a permissão de
+   * geolocalização já estiver concedida, a atual. Permissão ainda
+   * não pedida ("prompt") ou negada = null, sem abrir pedido.
+   */
+  private async knownOrPermittedPosition(): Promise<UserPosition | null> {
+    const known = this.traffic.lastKnownPosition();
+    if (known) return known;
+    if (!navigator.geolocation || !navigator.permissions?.query) return null;
+    try {
+      const status = await navigator.permissions.query({
+        name: 'geolocation' as PermissionName,
+      });
+      if (status.state !== 'granted') return null;
+    } catch {
+      return null;
+    }
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const from = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          };
+          this.traffic.rememberPosition(from);
+          resolve(from);
+        },
+        () => resolve(null),
+        { timeout: 8000, maximumAge: 300000 },
+      );
+    });
+  }
+
+  /** "24 min de carro agora" (ou "1 h 05 min de carro agora"). */
+  driveTimeLabel(result: DriveTimeResponse): string {
+    const minutes = Math.max(1, Math.round(result.minutes));
+    if (minutes < 60) return `${minutes} min de carro agora`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest === 0
+      ? `${hours} h de carro agora`
+      : `${hours} h ${String(rest).padStart(2, '0')} min de carro agora`;
+  }
+
+  /** "+8 min de atraso" quando o trânsito atrasa de verdade. */
+  driveDelayLabel(result: DriveTimeResponse): string | null {
+    const delay = result.delayMinutes;
+    if (typeof delay !== 'number' || !Number.isFinite(delay)) return null;
+    const rounded = Math.round(delay);
+    return rounded >= 1 ? `+${rounded} min de atraso` : null;
+  }
+
+  /** Distância do trajeto ("6,2 km" / "450 m"); null se não vier. */
+  driveDistanceLabel(result: DriveTimeResponse): string | null {
+    const km = result.distanceKm;
+    if (typeof km !== 'number' || !Number.isFinite(km) || km <= 0) return null;
+    if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`;
+    return `${km.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
   }
 
   private initMap(element: HTMLDivElement, lot: PublicParkingLotResponse): void {

@@ -120,6 +120,25 @@
           <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
         </div>
 
+        @if (driveTime(); as drive) {
+          <p class="detail-drive-time" aria-live="polite">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 16 6.6 8.8A2 2 0 0 1 8.6 7.2h6.8a2 2 0 0 1 2 1.6L19 16" />
+              <path d="M4 16h16v3h-2.2M4 19h2.2" />
+              <circle cx="7.5" cy="16.5" r="0.6" fill="currentColor" />
+              <circle cx="16.5" cy="16.5" r="0.6" fill="currentColor" />
+            </svg>
+            <strong>{{ driveTimeLabel(drive) }}</strong>
+            @if (driveDelayLabel(drive); as delay) {
+              <span class="detail-drive-delay">({{ delay }})</span>
+            }
+            @if (driveDistanceLabel(drive); as distance) {
+              <span class="muted small">· {{ distance }}</span>
+            }
+            <span class="muted small">· trânsito © TomTom</span>
+          </p>
+        }
+
         @if (lot.type !== 'parking') {
           <section class="night-plan-cta" aria-label="Noite completa">
             <div class="night-plan-cta-text">

@@ -2568,3 +2568,24 @@ Em **Meus locais**, cada card tem **Transferir**: painel pede o
 e-mail de quem vai receber e a repetição para confirmar. O local
 sai da conta na hora; erros da API (conta inexistente, sem acesso
 de dono aprovado, confirmação diferente) aparecem em português.
+
+## Trânsito TomTom (31/12/2026)
+
+Botão discreto **Trânsito** no canto do mapa da busca liga/desliga as
+camadas de fluxo e incidentes do TomTom (tiles pelo proxy da API, com
+atribuição "© TomTom" no mapa enquanto ligada; preferência salva no
+aparelho, padrão desligada). No detalhe do local, perto do **Como
+chegar**, aparece "**X min de carro agora**" (+ atraso e distância
+quando vêm) — só se já houver posição da pessoa (a conhecida da sessão,
+ex.: vinda da busca, ou geolocalização já permitida; nunca pede
+permissão só para isso). Sem posição ou com falha, nada aparece.
+
+**A chave do TomTom fica só no backend**, numa variável de ambiente da
+API (nome e como configurar: README da API) — o front nunca recebe a
+chave. Sem a variável, `GET /public/traffic/config` responde
+`{ enabled: false }` e botão/tempo de carro simplesmente não aparecem.
+Contrato usado: `GET /public/traffic/config`,
+`GET /public/traffic/tiles/flow|incidents/{z}/{x}/{y}.png` e
+`GET /public/traffic/drive-time?fromLat&fromLng&toLat&toLng` →
+`{ minutes, delayMinutes?, distanceKm }`. Chamadas em
+`core/traffic.service.ts`.

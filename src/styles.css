@@ -1769,3 +1769,14 @@ button,
   color: var(--accent-ink-strong);
   border: 1px solid var(--accent-border);
 }
+
+/* Botão de trânsito (TomTom via API) sobre o mapa da busca: canto
+   superior direito, longe do zoom (esquerda), da atribuição (rodapé
+   direito) e do card sobreposto do celular (rodapé). Só existe se o
+   backend ligar o recurso. Mora no global como os demais overlays do
+   mapa (orçamento de CSS do componente da busca). */
+.map-traffic-toggle{position:absolute;top:.7rem;right:.7rem;z-index:660;display:inline-flex;align-items:center;gap:.4rem;min-height:38px;padding:.42rem .8rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text-2);box-shadow:var(--shadow);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+.map-traffic-toggle:hover{background:var(--primary-soft)}
+.map-traffic-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.map-traffic-toggle.is-on{border-color:var(--primary);background:var(--primary);color:#fff}
+@media(max-width:860px){.map-traffic-toggle{top:.55rem;right:.55rem;min-height:40px;padding:.42rem .7rem;font-size:.84rem}}
