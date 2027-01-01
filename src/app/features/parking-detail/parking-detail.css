@@ -212,7 +212,10 @@
 }
 
 .detail-map {
-  height: 260px;
+  /* mesma presença do mapa da home no celular (58dvh, mín. 380px) */
+  height: 58dvh;
+  min-height: 380px;
+  max-height: 560px;
   width: 100%;
   z-index: 0;
 }
@@ -273,7 +276,8 @@
   }
 
   .detail-map {
-    height: 320px;
+    height: 480px;
+    max-height: none;
   }
 }
 
@@ -530,7 +534,9 @@
 }
 
 .detail-map.is-routing {
-  height: 380px;
+  height: 58dvh;
+  min-height: 420px;
+  max-height: 600px;
 }
 
 .route-panel {
@@ -579,11 +585,18 @@
 
 @media (max-width: 480px) {
   .detail-map.is-routing {
-    height: 340px;
+    min-height: 400px;
   }
 
   .route-panel-actions .btn {
     flex: 1 1 auto;
+  }
+}
+
+@media (min-width: 760px) {
+  .detail-map.is-routing {
+    height: 520px;
+    max-height: none;
   }
 }
 
@@ -639,7 +652,7 @@
 .map-expand-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .map-wrap.has-traffic .map-compass{top:3.7rem}
 .map-wrap.is-expanded{position:fixed;inset:0;z-index:2000;width:100dvw;height:100dvh;border:0;border-radius:0}
-.map-wrap.is-expanded .detail-map{width:100%;height:100%}
+.map-wrap.is-expanded .detail-map{width:100%;height:100%;min-height:0;max-height:none}
 .map-wrap.is-expanded .map-traffic-toggle{top:calc(.7rem + env(safe-area-inset-top))}
 .map-wrap.is-expanded .map-compass{top:calc(3.7rem + env(safe-area-inset-top))}
 .map-wrap.is-expanded .map-expand-toggle{bottom:calc(.8rem + env(safe-area-inset-bottom));right:calc(.8rem + env(safe-area-inset-right))}
