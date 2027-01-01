@@ -1737,23 +1737,25 @@ button,
 .hero-weather {
   display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0.15rem;
   max-width: 100%; text-align: right;
-  min-height: 42px; padding: 0.7rem 0.7rem 1.8rem 3.2rem;
-  border: 0; border-radius: 0 var(--radius-lg) 0 0;
-  background: radial-gradient(150% 210% at 100% 0%,
-    color-mix(in srgb, var(--accent) 58%, transparent) 0%,
-    color-mix(in srgb, var(--accent) 30%, transparent) 48%,
-    transparent 82%);
+  min-height: 42px; padding: 0.7rem 0.7rem 2.7rem 4.8rem;
+  border: 0; border-radius: 0 var(--radius-lg) 0 100%;
+  background: radial-gradient(125% 165% at 100% 0%,
+    color-mix(in srgb, var(--accent) 33%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 17%, transparent) 38%,
+    color-mix(in srgb, var(--accent) 6%, transparent) 64%,
+    transparent 88%);
   color: var(--text); font: inherit; cursor: pointer;
   box-shadow: none;
   transition: background 0.2s ease;
 }
-.hero-weather:hover { background: radial-gradient(150% 210% at 100% 0%,
-  color-mix(in srgb, var(--accent) 64%, transparent) 0%,
-  color-mix(in srgb, var(--accent) 34%, transparent) 48%,
-  transparent 82%); }
+.hero-weather:hover { background: radial-gradient(125% 165% at 100% 0%,
+  color-mix(in srgb, var(--accent) 39%, transparent) 0%,
+  color-mix(in srgb, var(--accent) 21%, transparent) 38%,
+  color-mix(in srgb, var(--accent) 8%, transparent) 64%,
+  transparent 88%); }
 .hero-weather:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .hero-weather-main { display: inline-flex; align-items: center; gap: 0.35rem; }
-.hero-weather svg { order: 2; width: 34px; height: 34px; color: var(--accent-ink, var(--accent)); flex: none; filter: drop-shadow(0 1px 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.hero-weather svg { order: 2; width: 34px; height: 34px; color: var(--accent-ink, var(--accent)); flex: none; filter: drop-shadow(0 1px 4px color-mix(in srgb, var(--accent) 35%, transparent)); }
 .hero-weather-temp { order: 1; font-weight: 800; font-size: 1.45rem; line-height: 1; }
 .hero-weather-city { color: var(--muted); font-size: 0.82rem; font-weight: 600; line-height: 1.15; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero-search { position: relative; z-index: 4; }
@@ -1772,7 +1774,7 @@ button,
 }
 @media (max-width: 640px) {
   .hero-weather-wrap { position: absolute; top: 0; right: 0; }
-  .hero-weather { min-height: 40px; padding: 0.6rem 0.6rem 1.9rem 3.4rem; }
+  .hero-weather { min-height: 40px; padding: 0.6rem 0.6rem 2.5rem 4.4rem; }
   .hero-weather-city { max-width: 8.5rem; }
 }
 
