@@ -1955,3 +1955,24 @@ button,
 .offline-note{margin:.55rem .2rem 0;line-height:1.45}
 .offline-clear{padding:0;border:0;background:none;color:var(--primary-ink);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .offline-clear:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* Responsivo do mapa da home (01/01/2027, foto do Claudio): os
+   controles em coluna (Trânsito/Alcance/Movimento/bússola/expandir)
+   desciam até o card do local e o botão de fechar ficava embaixo do
+   expandir. No celular os controles viram duas fileiras compactas no
+   topo, o fechar mora dentro do card e a foto não estica. */
+@media(max-width:860px){
+  .map-controls{top:.55rem;right:.55rem;left:4.4rem;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.4rem;pointer-events:none}
+  .map-controls>*{pointer-events:auto}
+  .map-controls .map-traffic-toggle{min-height:36px;padding:.34rem .62rem;font-size:.8rem;gap:.32rem}
+  .map-controls .map-compass,.map-controls .map-expand-toggle{width:40px;height:40px;flex:none}
+  .map-reach-panel{top:6.6rem;left:.55rem;width:min(280px,calc(100% - 1.1rem))}
+  .public-page .map-selected-card,.map-wrap.is-expanded .map-selected-card{max-height:52%;overflow-y:auto;grid-template-columns:84px minmax(0,1fr)}
+  .public-page .map-selected-photo,.map-wrap.is-expanded .map-selected-photo{width:84px;height:84px;min-height:0;align-self:start;aspect-ratio:1}
+  .public-page .map-selected-top,.map-wrap.is-expanded .map-selected-top{padding-right:2.5rem}
+  .public-page .map-selected-close,.map-wrap.is-expanded .map-selected-close{top:.45rem;right:.45rem;z-index:2;width:36px;height:36px;font-size:1.15rem}
+}
+/* Expandido em tela maior: mesmo fechar dentro do card e foto quadrada. */
+.map-wrap.is-expanded .map-selected-photo{height:92px;align-self:start;aspect-ratio:1}
+.map-wrap.is-expanded .map-selected-top{padding-right:2.5rem}
+.map-wrap.is-expanded .map-selected-close{top:.45rem;right:.45rem;z-index:2;width:36px;height:36px}
