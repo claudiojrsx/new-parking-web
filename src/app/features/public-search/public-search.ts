@@ -65,6 +65,14 @@ interface ReferencePoint {
   longitude: number;
 }
 
+/** Grupo de pinos próximos no zoom afastado (bolinha com contagem). */
+interface PinCluster {
+  key: string;
+  lots: PublicParkingLotResponse[];
+  latitude: number;
+  longitude: number;
+}
+
 /**
  * Abas da busca: Todos · Estacionamentos · Quiosques ·
  * Comer e beber (bar/pizzaria/café/sorveteria/padaria, com chips de
@@ -188,7 +196,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    * Os pinos acompanham o recorte automaticamente — sem botão
    * "Buscar nesta área" (pedido do Claudio, 31/12/2026).
    */
-  private readonly viewport = signal<{ bounds: L.LatLngBounds; center: L.LatLng } | null>(null);
+  private readonly viewport = signal<{ bounds: L.LatLngBounds; center: L.LatLng; zoom: number } | null>(null);
   /** Filtros recolhíveis no celular/tablet (no desktop a coluna é sempre visível). */
   readonly filtersOpen = signal(false);
   /** Bairros já vistos nos resultados (acumula, para o select não encolher ao filtrar). */
@@ -442,6 +450,47 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     return pinned;
   });
 
+  /**
+   * Agrupamento de pinos (cluster) no zoom afastado: pinos a menos de
+   * ~54px um do outro viram uma bolinha com a contagem, nas cores da
+   * casa; aproximar (zoom 15+) ou tocar na bolinha abre o grupo.
+   * Agrupa SÓ os pinos já recortados (teto de 60 intacto) e nunca o
+   * local selecionado — card/popup do destaque não somem num grupo.
+   * A lista/cards não muda nada.
+   */
+  static readonly CLUSTER_MAX_ZOOM = 14;
+  static readonly CLUSTER_RADIUS_PX = 54;
+  readonly pinGroups = computed(() => {
+    const lots = this.pinnedResults();
+    const zoom = this.viewport()?.zoom ?? 13;
+    if (!this.map || zoom > PublicSearch.CLUSTER_MAX_ZOOM || lots.length < 2) {
+      return { singles: lots, clusters: [] as PinCluster[] };
+    }
+    const selectedId = this.selectedId();
+    const seeds: { x: number; y: number; lots: PublicParkingLotResponse[] }[] = [];
+    const singles: PublicParkingLotResponse[] = [];
+    for (const lot of lots) {
+      if (lot.id === selectedId) { singles.push(lot); continue; }
+      const point = this.map.project([lot.latitude, lot.longitude], zoom);
+      const seed = seeds.find(
+        (item) => Math.hypot(item.x - point.x, item.y - point.y) <= PublicSearch.CLUSTER_RADIUS_PX,
+      );
+      if (seed) seed.lots.push(lot);
+      else seeds.push({ x: point.x, y: point.y, lots: [lot] });
+    }
+    const clusters: PinCluster[] = [];
+    for (const seed of seeds) {
+      if (seed.lots.length === 1) { singles.push(seed.lots[0]); continue; }
+      clusters.push({
+        key: seed.lots.map((lot) => lot.id).sort().join('|'),
+        lots: seed.lots,
+        latitude: seed.lots.reduce((sum, lot) => sum + lot.latitude, 0) / seed.lots.length,
+        longitude: seed.lots.reduce((sum, lot) => sum + lot.longitude, 0) / seed.lots.length,
+      });
+    }
+    return { singles, clusters };
+  });
+
   /** Aviso honesto sob o mapa: quantos pinos, de quantos, e como ver os demais. */
   readonly pinsNotice = computed<string | null>(() => {
     if (!this.pinsVisible() || this.displayedResults().length === 0) return null;
@@ -454,10 +503,14 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (inView > pinned) {
       return `Mostrando os ${pinned} pinos mais próximos do centro do mapa, de ${inView} nesta área (${total} na busca) — aproxime o mapa para ver os demais.`;
     }
+    const clusters = this.pinGroups().clusters.length;
+    const clusterNote = clusters > 0
+      ? ` Pinos próximos estão agrupados em ${clusters} ${clusters === 1 ? 'bolinha' : 'bolinhas'} — toque numa para aproximar.`
+      : '';
     if (total > pinned) {
-      return `Mostrando ${pinned} ${pinned === 1 ? 'pino' : 'pinos'} nesta área, de ${total} locais da busca — arraste o mapa para ver os demais. A lista abaixo segue por distância de você.`;
+      return `Mostrando ${pinned} ${pinned === 1 ? 'pino' : 'pinos'} nesta área, de ${total} locais da busca — arraste o mapa para ver os demais. A lista abaixo segue por distância de você.${clusterNote}`;
     }
-    return null;
+    return clusterNote ? clusterNote.trim() : null;
   });
 
   /**
@@ -595,6 +648,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
   private orientationListening = false;
   private readonly markerById = new Map<string, L.Marker>();
+  private readonly clusterMarkerByKey = new Map<string, L.Marker>();
   private searchSubscription: Subscription | null = null;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   /**
@@ -773,6 +827,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // favoritos ou desfavoritar um card atualiza o mapa na hora.
     effect(() => {
       this.pinnedResults();
+      // Selecionar também redesenha (por diferença): o destaque sai
+      // do grupo e vira pino próprio; os demais marcadores não são
+      // recriados, então o popup recém-aberto não fecha.
+      this.selectedId();
       // untracked: renderMarkers lê selectedId (destaque do pino) e isso
       // NÃO pode virar dependência — selecionar um pino recriaria os
       // marcadores e fecharia o popup recém-aberto.
@@ -1240,7 +1298,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   private updateViewport(): void {
     if (!this.map) return;
-    this.viewport.set({ bounds: this.map.getBounds(), center: this.map.getCenter() });
+    this.viewport.set({ bounds: this.map.getBounds(), center: this.map.getCenter(), zoom: this.map.getZoom() });
   }
 
   /** Clima atual via Open-Meteo sem chave, cache de 30 min por grade. */
@@ -1607,7 +1665,33 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // popup/card recém-aberto quando o moveend (inclusive o pan
     // automático do popup) recalculava os pinos da área — o clique
     // parecia abrir e sumir, exigindo um segundo clique.
-    const desired = new Map(this.pinnedResults().map((lot) => [lot.id, lot]));
+    const groups = this.pinGroups();
+    const desired = new Map(groups.singles.map((lot) => [lot.id, lot]));
+    const desiredClusters = new Map(groups.clusters.map((cluster) => [cluster.key, cluster]));
+    for (const [key, marker] of [...this.clusterMarkerByKey]) {
+      if (!desiredClusters.has(key)) {
+        marker.remove();
+        this.clusterMarkerByKey.delete(key);
+      }
+    }
+    for (const cluster of desiredClusters.values()) {
+      if (this.clusterMarkerByKey.has(cluster.key)) continue;
+      const count = cluster.lots.length;
+      const size = count >= 20 ? 52 : count >= 10 ? 46 : 40;
+      const marker = L.marker([cluster.latitude, cluster.longitude], {
+        icon: L.divIcon({
+          className: 'pin-cluster-wrap',
+          html: `<span class="pin-cluster" style="width:${size}px;height:${size}px"><span>${count}</span></span>`,
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+        }),
+        title: `${count} locais agrupados — toque para aproximar`,
+        keyboard: true,
+      });
+      marker.on('click', () => this.openCluster(cluster));
+      marker.addTo(this.markersLayer);
+      this.clusterMarkerByKey.set(cluster.key, marker);
+    }
     for (const [id, marker] of [...this.markerById]) {
       if (!desired.has(id)) {
         this.suppressPopupCloseSelection = true;
@@ -1648,6 +1732,20 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     }
     this.updatePinSelection();
     this.renderUserMarker();
+  }
+
+  /** Tocar na bolinha enquadra os locais do grupo (abre ao aproximar). */
+  private openCluster(cluster: PinCluster): void {
+    if (!this.map) return;
+    const bounds = L.latLngBounds(cluster.lots.map((lot) => [lot.latitude, lot.longitude] as [number, number]));
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+      const zoom = Math.min(this.map.getZoom() + 2, 17);
+      if (reduced) this.map.setView([cluster.latitude, cluster.longitude], zoom);
+      else this.map.flyTo([cluster.latitude, cluster.longitude], zoom, { duration: 0.7 });
+      return;
+    }
+    this.map.fitBounds(bounds, { padding: [48, 48], maxZoom: 16, animate: !reduced });
   }
 
   private pinIcon(lot: PublicParkingLotResponse): L.DivIcon {

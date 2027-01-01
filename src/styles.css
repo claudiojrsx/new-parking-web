@@ -1911,3 +1911,12 @@ button,
   border-bottom: 15px solid var(--primary);
   filter: drop-shadow(0 1px 2px rgb(19 40 58 / 0.35));
 }
+
+/* Bolinha de pinos agrupados (cluster no zoom afastado, home):
+   petróleo com anel champanhe e contagem branca; tamanho cresce
+   com a quantidade. Tocar aproxima e o grupo abre em pinos. */
+.pin-cluster-wrap{background:transparent;border:none}
+.pin-cluster{display:grid;place-items:center;border-radius:50%;background:var(--primary);border:2px solid #fff;box-shadow:0 0 0 3px var(--accent),0 6px 16px -6px rgb(19 40 58 / .4);color:#fff;font-weight:800;font-size:.95rem;cursor:pointer;transition:transform .15s ease}
+.pin-cluster:hover{transform:scale(1.08)}
+.pin-cluster-wrap:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:50%}
+.map-legend .legend-cluster{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--primary);border:1.5px solid #fff;box-shadow:0 0 0 2px var(--accent);color:#fff;font-size:.62rem;font-weight:800}
