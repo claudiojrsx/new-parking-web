@@ -125,6 +125,7 @@
               @default { Como chegar }
             }
           </button>
+          <a class="btn btn-primary detail-action-maps" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">Abrir no Maps</a>
           @if (whatsAppUrl(lot); as whatsApp) {
             <a class="btn btn-secondary" [href]="whatsApp" target="_blank" rel="noopener" (click)="trackClick('whatsAppClick')">WhatsApp</a>
           }
@@ -136,7 +137,6 @@
           <p class="route-error" role="alert">{{ routeError }}</p>
         }
         <div class="detail-actions-secondary">
-          <a class="btn btn-ghost" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">Abrir no Maps</a>
           <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
           <button type="button" class="btn btn-ghost" (click)="share()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -235,6 +235,7 @@
                   @if (!following()) {
                     <button type="button" class="btn btn-secondary" (click)="recenterOnMe()">Centralizar em mim</button>
                   }
+                  <a class="btn btn-primary" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">Abrir no Maps</a>
                   <button type="button" class="btn btn-ghost" (click)="stopRoute()">Encerrar rota</button>
                 </div>
               </div>

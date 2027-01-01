@@ -437,7 +437,8 @@
   margin-bottom: 0.55rem;
 }
 
-.detail-action-main {
+.detail-action-main,
+.detail-action-maps {
   min-height: 42px;
   padding-inline: 1.3rem;
   font-weight: 700;
@@ -505,11 +506,13 @@
     padding: 0.65rem 0.75rem;
   }
 
-  .detail-actions .detail-action-main {
-    flex: 1 1 100%;
+  .detail-actions .detail-action-main,
+  .detail-actions .detail-action-maps {
+    flex: 1 1 calc(50% - 0.3rem);
+    padding-inline: 0.7rem;
   }
 
-  .detail-actions .btn:not(.detail-action-main) {
+  .detail-actions .btn:not(.detail-action-main):not(.detail-action-maps) {
     flex: 1 1 auto;
   }
 }
