@@ -9,11 +9,21 @@
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
-          "/*.js",
+          "/main-*.js",
           "!/mare-sw.js"
         ]
       },
       "updateMode": "prefetch"
+    },
+    {
+      "installMode": "lazy",
+      "name": "chunks",
+      "resources": {
+        "files": [
+          "/chunk-*.js"
+        ]
+      },
+      "updateMode": "lazy"
     },
     {
       "installMode": "lazy",
