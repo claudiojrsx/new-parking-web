@@ -211,7 +211,7 @@
         <div class="detail-grid">
           <section class="detail-section" aria-label="Localização">
             <h2>Localização</h2>
-            <div class="map-wrap" [class.is-expanded]="mapExpanded()" [class.has-traffic]="trafficAvailable()">
+            <div #mapWrap class="map-wrap" [class.is-expanded]="mapExpanded()" [class.has-traffic]="trafficAvailable()">
               <div #mapEl class="detail-map" [class.is-routing]="routeState() === 'active'" role="application" aria-label="Mapa com a localização do local"></div>
               @if (trafficAvailable()) {
                 <button type="button" class="map-traffic-toggle" [class.is-on]="trafficOn()" [attr.aria-pressed]="trafficOn()" [attr.aria-label]="trafficOn() ? 'Desligar trânsito no mapa' : 'Ligar trânsito no mapa'" [title]="trafficOn() ? 'Desligar trânsito' : 'Ver trânsito agora'" (click)="toggleTraffic()">

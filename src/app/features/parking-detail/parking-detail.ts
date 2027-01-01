@@ -69,6 +69,9 @@ export class ParkingDetail implements OnInit, OnDestroy {
   private readonly title = inject(Title);
 
   private readonly mapEl = viewChild<ElementRef<HTMLDivElement>>('mapEl');
+  private readonly mapWrapEl = viewChild<ElementRef<HTMLDivElement>>('mapWrap');
+  /** Lugar original do mapa enquanto expandido (ele vai pro body). */
+  private mapPlaceholder: Comment | null = null;
   private map: L.Map | null = null;
   private subscription: Subscription | null = null;
   private driveTimeSubscription: Subscription | null = null;
@@ -679,10 +682,36 @@ export class ParkingDetail implements OnInit, OnDestroy {
   }
 
   private setMapExpanded(expanded: boolean): void {
+    const wrap = this.mapWrapEl()?.nativeElement;
+    if (expanded && wrap && !this.mapPlaceholder) {
+      // O card do detalhe tem overflow:hidden + animação de entrada:
+      // um position:fixed dentro dele pode ficar preso/clipado no
+      // celular e a tela expandida abre em branco. Expandido, o mapa
+      // mora direto no body; ao recolher, volta pro lugar exato.
+      this.mapPlaceholder = document.createComment('map-wrap');
+      wrap.parentNode?.insertBefore(this.mapPlaceholder, wrap);
+      document.body.appendChild(wrap);
+    } else if (!expanded && wrap && this.mapPlaceholder) {
+      this.mapPlaceholder.parentNode?.insertBefore(wrap, this.mapPlaceholder);
+      this.mapPlaceholder.remove();
+      this.mapPlaceholder = null;
+    }
     this.mapExpanded.set(expanded);
     document.body.style.overflow = expanded ? 'hidden' : '';
-    requestAnimationFrame(() => this.map?.invalidateSize());
-    setTimeout(() => this.map?.invalidateSize(), 80);
+    // Recalcular depois que o layout novo assentou (classe + portal),
+    // preservando centro/zoom — sem isso o Leaflet mantém a área de
+    // tiles do tamanho antigo e o resto fica em branco.
+    const center = this.map?.getCenter();
+    const zoom = this.map?.getZoom();
+    const refresh = () => {
+      if (!this.map) return;
+      this.map.invalidateSize();
+      if (center && zoom !== undefined) {
+        this.map.setView(center, zoom, { animate: false });
+      }
+    };
+    requestAnimationFrame(() => requestAnimationFrame(refresh));
+    setTimeout(refresh, 350);
   }
 
   @HostListener('document:keydown.escape')
