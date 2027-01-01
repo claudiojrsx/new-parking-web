@@ -1757,7 +1757,7 @@ button,
 }
 .search-hero-text { justify-self: start; text-align: left; position: relative; z-index: 4; }
 .search-hero-text .eyebrow { text-align: left; }
-.hero-weather-wrap { position: absolute; top: 0; right: 0; z-index: 1; }
+.hero-weather-wrap { position: absolute; top: 0; right: 0; z-index: 5; }
 .hero-weather {
   display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0.15rem;
   max-width: 100%; text-align: right;
@@ -1792,6 +1792,18 @@ button,
   .hero-weather-wrap { position: absolute; top: 0; right: 0; }
   .hero-weather { min-height: 40px; padding: 0.6rem 0.7rem 0.55rem 1rem; }
   .hero-weather-city { max-width: 8.5rem; }
+  /* título longo (ex.: "Churrascarias perto de você") quebra antes
+     do clima em vez de passar por cima da cidade: reserva à direita
+     a largura do bloco temperatura/ícone/cidade. Só eyebrow + h1 —
+     o subtítulo fica oculto no celular e a busca usa a largura toda. */
+  .search-hero:has(.hero-weather-wrap) .search-hero-text .eyebrow {
+    padding-right: 7.2rem;
+  }
+  .search-hero:has(.hero-weather-wrap) .search-hero-text h1 {
+    /* reserva maior: a cidade pode ser mais larga que temperatura+ícone */
+    padding-right: 8.8rem;
+    text-wrap: balance;
+  }
 }
 
 /* Card sobreposto do mapa: tocar no corpo voa até o local. */
