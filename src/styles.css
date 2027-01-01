@@ -1797,7 +1797,7 @@ button,
   height: 48px;
   min-height: 48px;
   padding-inline: 1.1rem;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
 }
 .hero-search .btn-location svg {
   flex: none;
@@ -1820,7 +1820,7 @@ button,
   min-height: 48px;
   border-radius: 999px;
   padding: 0 2.45rem 0 2.75rem;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--text);
   background: var(--surface);
@@ -1838,13 +1838,13 @@ button,
   }
   .hero-search .btn-location {
     padding-inline: 0.9rem;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
   }
   .hero-city svg {
     left: 0.95rem;
   }
   .hero-city select {
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     padding: 0 2.3rem 0 2.6rem;
   }
 }
