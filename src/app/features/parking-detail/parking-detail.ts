@@ -103,27 +103,6 @@ export class ParkingDetail implements OnInit, OnDestroy {
   private recalcNoticeTimer: ReturnType<typeof setTimeout> | null = null;
   private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
   private orientationListening = false;
-  /** Último rumo do GPS em velocidade de carro (manda sobre o sensor). */
-  private lastGpsHeadingAt = 0;
-  /**
-   * Rotação heading-up do mapa da rota: ângulo acumulado (sem saltos
-   * de 359°→0°), contêiner quadrado maior que a diagonal da área
-   * visível para os cantos nunca ficarem sem tile, e gestos próprios
-   * de arrastar/pinçar convertendo a tela para o mapa girado.
-   */
-  private mapRotationAngle = 0;
-  private mapRotationApplied = false;
-  private mapRotationActivating = false;
-  private pinchPendingZoom: { zoom: number; x: number; y: number } | null = null;
-  private mapRotationReturnTimer: ReturnType<typeof setTimeout> | null = null;
-  private compassNeedleEl: HTMLElement | null = null;
-  private readonly headingPointers = new Map<
-    number,
-    { x: number; y: number; startX: number; startY: number }
-  >();
-  private headingGestureMoved = false;
-  private suppressMapClickUntil = 0;
-  private lastMapTap: { time: number; x: number; y: number } | null = null;
   private destroyed = false;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -183,15 +162,14 @@ export class ParkingDetail implements OnInit, OnDestroy {
   /**
    * Bússola da rota: rumo atual em graus (0 = norte), do sensor de
    * orientação do aparelho ou do rumo do GPS em movimento. Null =
-   * sem sensor/sem movimento, e nada gira à toa. Com rumo conhecido
-   * e modo ligado, o mapa gira junto (heading-up: o rumo aponta
-   * para cima da tela) e a agulha da bússola aponta o norte.
+   * sem sensor/sem movimento, e nada gira à toa. O mapa do Leaflet
+   * não rotaciona (girar o contêiner quebraria tiles e arrastar);
+   * quem gira é a seta no marcador e a agulha da bússola, que
+   * aponta o norte verdadeiro.
    */
   readonly headingDeg = signal<number | null>(null);
-  /** Seguir rumo ligado (mapa gira) ou norte pra cima (mapa parado). */
+  /** Seguir rumo ligado (seta visível) ou norte pra cima (seta some). */
   readonly headingMode = signal(true);
-  /** Mapa atualmente girado pelo rumo (inclui a volta suave ao norte). */
-  readonly mapHeadingUp = signal(false);
   /** Mini-mapa expandido em tela cheia (mesmo mapa, rota/bússola intactas). */
   readonly mapExpanded = signal(false);
   /** Trânsito TomTom no mapa do detalhe, igual ao da home. */
@@ -283,8 +261,6 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.setMapExpanded(false);
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     if (this.recalcNoticeTimer) clearTimeout(this.recalcNoticeTimer);
-    if (this.mapRotationReturnTimer) clearTimeout(this.mapRotationReturnTimer);
-    this.headingPointers.clear();
     this.map?.remove();
     this.map = null;
   }
@@ -633,9 +609,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
       return;
     }
     arrow.style.opacity = '1';
-    // Com o mapa girado pelo rumo, a seta contra-gira o mesmo ângulo
-    // acumulado e fica apontando para cima da tela, sem salto no 359°→0°.
-    arrow.style.transform = `rotate(${this.mapRotationApplied ? -this.mapRotationAngle : heading}deg)`;
+    arrow.style.transform = `rotate(${heading}deg)`;
   }
 
   /**
@@ -651,337 +625,14 @@ export class ParkingDetail implements OnInit, OnDestroy {
       if (Math.min(diff, 360 - diff) < 3) return;
     }
     this.headingDeg.set(Math.round(normalized));
-    this.applyMapRotation();
     this.applyHeadingToMarker();
   }
 
-  /** Botão bússola: alterna mapa girando com o rumo / norte pra cima. */
+  /** Botão bússola: alterna seguir rumo / norte pra cima. */
   toggleHeadingMode(): void {
     void this.requestOrientationPermission();
     this.headingMode.update((on) => !on);
-    this.applyMapRotation();
     this.applyHeadingToMarker();
-  }
-
-  /**
-   * Heading-up: gira o contêiner do mapa para o rumo apontar para
-   * cima, pelo caminho angular mais curto e com transição suave.
-   * O contêiner vira um quadrado com o lado da diagonal da área
-   * visível (centrado, recortado pelo wrap), então os tiles cobrem
-   * os cantos em qualquer ângulo sem escalar/borrar o mapa. Ao
-   * desligar o modo ou encerrar a rota, gira de volta ao norte e
-   * só então o contêiner volta ao tamanho normal. Controles ficam
-   * fora do contêiner girado (zoom/atribuição próprios no template).
-   */
-  private applyMapRotation(): void {
-    const element = this.mapEl()?.nativeElement;
-    const wrap = this.mapWrapEl()?.nativeElement;
-    if (!element || !wrap || !this.map || this.destroyed) return;
-    const heading = this.headingDeg();
-    const shouldRotate =
-      this.routeState() === 'active' && this.headingMode() && heading !== null;
-
-    if (shouldRotate) {
-      if (this.mapRotationReturnTimer) {
-        clearTimeout(this.mapRotationReturnTimer);
-        this.mapRotationReturnTimer = null;
-      }
-      if (this.mapRotationActivating) return;
-      if (!this.mapRotationApplied) {
-        this.mapRotationApplied = true;
-        this.mapRotationActivating = true;
-        this.mapHeadingUp.set(true);
-        this.setMapRotationVars(0);
-        this.updateMapRotationSize();
-        this.setLeafletGesturesEnabled(false);
-        this.refreshMapSizePreservingView();
-        // Espera a classe entrar no DOM com o ângulo atual antes de
-        // mirar o rumo, para a primeira rotação também ser animada
-        // (sem deslizar junto com o translate de centralização).
-        requestAnimationFrame(() => {
-          this.mapRotationActivating = false;
-          this.applyMapRotation();
-        });
-        return;
-      } else {
-        this.updateMapRotationSize();
-      }
-      const target = nearestEquivalentAngle(-heading, this.mapRotationAngle);
-      const diff = Math.abs(target - this.mapRotationAngle);
-      if (diff < 0.5) return;
-      this.mapRotationAngle = target;
-      this.setMapRotationVars(rotationDurationSeconds(diff));
-      return;
-    }
-
-    if (!this.mapRotationApplied) {
-      this.setCompassNeedle(0);
-      return;
-    }
-    if (this.mapRotationReturnTimer) return;
-    const target = nearestEquivalentAngle(0, this.mapRotationAngle);
-    const diff = Math.abs(target - this.mapRotationAngle);
-    const duration = rotationDurationSeconds(Math.max(diff, 45));
-    this.mapRotationAngle = target;
-    this.setMapRotationVars(duration);
-    this.mapRotationReturnTimer = setTimeout(() => {
-      this.mapRotationReturnTimer = null;
-      this.finishMapRotationReturn();
-    }, duration * 1000 + 60);
-  }
-
-  /** Fim da volta ao norte: contêiner normal e gestos do Leaflet de volta. */
-  private finishMapRotationReturn(): void {
-    const element = this.mapEl()?.nativeElement;
-    this.mapRotationApplied = false;
-    this.mapRotationAngle = 0;
-    this.mapHeadingUp.set(false);
-    this.headingPointers.clear();
-    this.pinchPendingZoom = null;
-    if (element) {
-      element.style.removeProperty('--map-rotate-size');
-      element.style.removeProperty('--map-rotation');
-      element.style.removeProperty('--map-counter-rotation');
-      element.style.removeProperty('--map-rotation-duration');
-    }
-    this.mapWrapEl()?.nativeElement.style.removeProperty('--map-rotation-duration');
-    this.setCompassNeedle(0);
-    this.setLeafletGesturesEnabled(true);
-    this.refreshMapSizePreservingView();
-    this.applyHeadingToMarker();
-  }
-
-  /** Variáveis CSS da rotação + agulha apontando o norte verdadeiro. */
-  private setMapRotationVars(durationSeconds: number): void {
-    const element = this.mapEl()?.nativeElement;
-    if (!element) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    element.style.setProperty('--map-rotation', `${this.mapRotationAngle}deg`);
-    element.style.setProperty('--map-counter-rotation', `${-this.mapRotationAngle}deg`);
-    element.style.setProperty(
-      '--map-rotation-duration',
-      `${reduced ? 0.01 : durationSeconds}s`,
-    );
-    // A agulha mora fora do contêiner girado: mesma duração nela.
-    this.mapWrapEl()?.nativeElement.style.setProperty(
-      '--map-rotation-duration',
-      `${reduced ? 0.01 : durationSeconds}s`,
-    );
-    this.setCompassNeedle(this.mapRotationAngle);
-    this.applyHeadingToMarker();
-  }
-
-  private setCompassNeedle(angle: number): void {
-    if (!this.compassNeedleEl?.isConnected) {
-      this.compassNeedleEl =
-        this.mapWrapEl()?.nativeElement.querySelector<HTMLElement>(
-          '.map-compass-needle',
-        ) ?? null;
-    }
-    if (this.compassNeedleEl) {
-      this.compassNeedleEl.style.transform = `rotate(${angle}deg)`;
-    }
-  }
-
-  /** Lado do quadrado girado = diagonal da área visível (+ folga). */
-  private updateMapRotationSize(): void {
-    const element = this.mapEl()?.nativeElement;
-    const wrap = this.mapWrapEl()?.nativeElement;
-    if (!element || !wrap || !this.mapRotationApplied) return;
-    const size = Math.ceil(Math.hypot(wrap.clientWidth, wrap.clientHeight)) + 4;
-    element.style.setProperty('--map-rotate-size', `${size}px`);
-  }
-
-  private refreshMapSizePreservingView(): void {
-    if (!this.map) return;
-    const center = this.map.getCenter();
-    const zoom = this.map.getZoom();
-    requestAnimationFrame(() => {
-      if (!this.map || this.destroyed) return;
-      this.map.invalidateSize();
-      this.map.setView(center, zoom, { animate: false });
-    });
-  }
-
-  /**
-   * Com o mapa girado, arrastar/pinçar do Leaflet andaria torto
-   * (ele não conhece a rotação): desliga os gestos dele e os
-   * próprios abaixo assumem, convertendo a tela para o mapa.
-   */
-  private setLeafletGesturesEnabled(enabled: boolean): void {
-    if (!this.map) return;
-    const handlers = [
-      this.map.dragging,
-      this.map.touchZoom,
-      this.map.doubleClickZoom,
-      this.map.boxZoom,
-      this.map.keyboard,
-    ];
-    for (const handler of handlers) {
-      if (enabled) handler.enable();
-      else handler.disable();
-    }
-  }
-
-  /** Vetor da tela → vetor nas coordenadas do mapa girado. */
-  private screenDeltaToMapDelta(dx: number, dy: number): { x: number; y: number } {
-    const radians = (-this.mapRotationAngle * Math.PI) / 180;
-    const cos = Math.cos(radians);
-    const sin = Math.sin(radians);
-    return { x: dx * cos - dy * sin, y: dx * sin + dy * cos };
-  }
-
-  private panByScreenDelta(dx: number, dy: number): void {
-    if (!this.map || (dx === 0 && dy === 0)) return;
-    const delta = this.screenDeltaToMapDelta(dx, dy);
-    this.map.panBy([-delta.x, -delta.y], { animate: false });
-  }
-
-  /** Ponto da tela → ponto do contêiner (quadrado girado) do Leaflet. */
-  private screenPointToContainerPoint(x: number, y: number): L.Point {
-    const wrap = this.mapWrapEl()?.nativeElement;
-    const size = this.map?.getSize() ?? L.point(0, 0);
-    if (!wrap) return size.divideBy(2);
-    const rect = wrap.getBoundingClientRect();
-    const delta = this.screenDeltaToMapDelta(
-      x - (rect.left + rect.width / 2),
-      y - (rect.top + rect.height / 2),
-    );
-    return L.point(size.x / 2 + delta.x, size.y / 2 + delta.y);
-  }
-
-  private readonly onMapPointerDown = (event: PointerEvent): void => {
-    if (!this.mapRotationApplied || event.button > 0) return;
-    this.headingPointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-      startX: event.clientX,
-      startY: event.clientY,
-    });
-    if (this.headingPointers.size === 1) this.headingGestureMoved = false;
-    if (this.headingPointers.size >= 2) {
-      this.headingGestureMoved = true;
-      this.following.set(false);
-    }
-  };
-
-  private readonly onMapPointerMove = (event: PointerEvent): void => {
-    if (!this.mapRotationApplied || !this.map) return;
-    const previous = this.headingPointers.get(event.pointerId);
-    if (!previous) return;
-    const before = [...this.headingPointers.values()];
-    this.headingPointers.set(event.pointerId, {
-      ...previous,
-      x: event.clientX,
-      y: event.clientY,
-    });
-    const after = [...this.headingPointers.values()];
-
-    if (after.length === 1) {
-      const fromStart = Math.hypot(
-        event.clientX - previous.startX,
-        event.clientY - previous.startY,
-      );
-      if (!this.headingGestureMoved && fromStart < 6) return;
-      if (!this.headingGestureMoved) {
-        this.headingGestureMoved = true;
-        this.following.set(false);
-        try {
-          this.mapEl()?.nativeElement.setPointerCapture(event.pointerId);
-        } catch {
-          // Sem captura o arrasto segue pelos eventos no contêiner.
-        }
-      }
-      this.panByScreenDelta(event.clientX - previous.x, event.clientY - previous.y);
-      return;
-    }
-
-    if (before.length >= 2 && after.length >= 2) {
-      event.preventDefault();
-      const midBefore = midpoint(before[0], before[1]);
-      const midAfter = midpoint(after[0], after[1]);
-      this.panByScreenDelta(midAfter.x - midBefore.x, midAfter.y - midBefore.y);
-      const distanceBefore = Math.hypot(before[0].x - before[1].x, before[0].y - before[1].y);
-      const distanceAfter = Math.hypot(after[0].x - after[1].x, after[0].y - after[1].y);
-      if (distanceBefore > 0 && distanceAfter > 0) {
-        const zoom = Math.min(
-          this.map.getMaxZoom(),
-          Math.max(
-            this.map.getMinZoom(),
-            this.map.getZoom() + Math.log2(distanceAfter / distanceBefore),
-          ),
-        );
-        // Confirma o zoom em degraus de 0,25 (zoomSnap) para não
-        // recarregar tiles a cada movimento da pinça; o resto do
-        // zoom pendente entra ao soltar os dedos.
-        this.pinchPendingZoom = { zoom, x: midAfter.x, y: midAfter.y };
-        if (Math.abs(zoom - this.map.getZoom()) >= 0.25) {
-          this.commitPinchZoom();
-        }
-      }
-    }
-  };
-
-  private commitPinchZoom(): void {
-    const pending = this.pinchPendingZoom;
-    this.pinchPendingZoom = null;
-    if (!pending || !this.map) return;
-    if (Math.abs(pending.zoom - this.map.getZoom()) <= 0.01) return;
-    this.map.setZoomAround(
-      this.screenPointToContainerPoint(pending.x, pending.y),
-      pending.zoom,
-      { animate: false },
-    );
-  }
-
-  private readonly onMapPointerUp = (event: PointerEvent): void => {
-    if (!this.headingPointers.has(event.pointerId)) return;
-    this.headingPointers.delete(event.pointerId);
-    if (this.headingPointers.size < 2) this.commitPinchZoom();
-    if (!this.mapRotationApplied) return;
-    if (this.headingGestureMoved) {
-      // Arrastou/pinçou: o clique que o navegador dispara em seguida
-      // não pode cair num pino sem querer.
-      this.suppressMapClickUntil = Date.now() + 350;
-      this.lastMapTap = null;
-      return;
-    }
-    // Toque duplo aproxima (o doubleClickZoom do Leaflet está desligado
-    // enquanto o mapa gira).
-    const now = Date.now();
-    const last = this.lastMapTap;
-    if (
-      last &&
-      now - last.time < 320 &&
-      Math.hypot(event.clientX - last.x, event.clientY - last.y) < 48 &&
-      this.map
-    ) {
-      this.lastMapTap = null;
-      this.suppressMapClickUntil = now + 350;
-      this.following.set(false);
-      this.map.setZoomAround(
-        this.screenPointToContainerPoint(event.clientX, event.clientY),
-        Math.min(this.map.getMaxZoom(), this.map.getZoom() + 1),
-      );
-    } else {
-      this.lastMapTap = { time: now, x: event.clientX, y: event.clientY };
-    }
-  };
-
-  private readonly onMapClickCapture = (event: MouseEvent): void => {
-    if (Date.now() < this.suppressMapClickUntil) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  };
-
-  /** Zoom pelos botões próprios (fora do contêiner girado). */
-  mapZoomIn(): void {
-    this.map?.zoomIn();
-  }
-
-  mapZoomOut(): void {
-    this.map?.zoomOut();
   }
 
   /** "Rumo NE" a partir dos graus; null sem rumo conhecido. */
@@ -1015,10 +666,6 @@ export class ParkingDetail implements OnInit, OnDestroy {
     if (this.orientationListening || typeof window === 'undefined') return;
     this.orientationHandler = (event: DeviceOrientationEvent) => {
       if (this.destroyed || this.routeState() !== 'active') return;
-      // Em velocidade de carro quem manda é o rumo do GPS (direção do
-      // deslocamento); o sensor mede para onde o aparelho aponta, que
-      // no suporte nem sempre é para frente — misturar os dois treme.
-      if (Date.now() - this.lastGpsHeadingAt < 3000) return;
       const webkitHeading = (
         event as DeviceOrientationEvent & { webkitCompassHeading?: number }
       ).webkitCompassHeading;
@@ -1070,7 +717,6 @@ export class ParkingDetail implements OnInit, OnDestroy {
           typeof speed === 'number' &&
           speed > 1
         ) {
-          if (speed > 2.5) this.lastGpsHeadingAt = Date.now();
           this.updateHeading(heading);
         }
         this.currentPosition.set(current);
@@ -1199,8 +845,6 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.routeGeometry = null;
     this.offRouteSince = null;
     if (this.recalcNoticeTimer) clearTimeout(this.recalcNoticeTimer);
-    // Saiu da rota: o mapa gira de volta ao norte pra cima.
-    this.applyMapRotation();
     const lot = this.lot();
     if (lot && this.map) {
       this.map.setView([lot.latitude, lot.longitude], 16);
@@ -1252,8 +896,6 @@ export class ParkingDetail implements OnInit, OnDestroy {
     const zoom = this.map?.getZoom();
     const refresh = () => {
       if (!this.map) return;
-      // Girado, o quadrado acompanha a nova diagonal (expandir/recolher).
-      this.updateMapRotationSize();
       this.map.invalidateSize();
       if (center && zoom !== undefined) {
         this.map.setView(center, zoom, { animate: false });
@@ -1266,13 +908,6 @@ export class ParkingDetail implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.mapExpanded()) this.setMapExpanded(false);
-  }
-
-  @HostListener('window:resize')
-  onWindowResize(): void {
-    if (!this.mapRotationApplied) return;
-    this.updateMapRotationSize();
-    this.refreshMapSizePreservingView();
   }
 
   private initTraffic(): void {
@@ -1327,18 +962,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.map = L.map(element, {
       // Sem zoom na roda do mouse: rolar a página não fica preso no mapa.
       scrollWheelZoom: false,
-      // Zoom e atribuição são próprios, fora do contêiner: quando o
-      // mapa gira pelo rumo eles continuam retos e tocáveis.
-      zoomControl: false,
-      attributionControl: false,
-      // Pinça do heading-up zooma em frações, sem degraus secos.
-      zoomSnap: 0.25,
     }).setView([lot.latitude, lot.longitude], 16);
-    element.addEventListener('pointerdown', this.onMapPointerDown);
-    element.addEventListener('pointermove', this.onMapPointerMove);
-    element.addEventListener('pointerup', this.onMapPointerUp);
-    element.addEventListener('pointercancel', this.onMapPointerUp);
-    element.addEventListener('click', this.onMapClickCapture, true);
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -1472,23 +1096,6 @@ export class ParkingDetail implements OnInit, OnDestroy {
     if (digits.length < 10) return null;
     return `tel:+${digits.length <= 11 ? `55${digits}` : digits}`;
   }
-}
-
-/** Ângulo equivalente ao alvo mais perto do atual (giro curto). */
-function nearestEquivalentAngle(target: number, current: number): number {
-  return target + 360 * Math.round((current - target) / 360);
-}
-
-/** Duração da rotação: suave em curva, sem arrastar em meia-volta. */
-function rotationDurationSeconds(diffDegrees: number): number {
-  return Math.min(0.9, Math.max(0.35, (diffDegrees / 180) * 0.9));
-}
-
-function midpoint(
-  a: { x: number; y: number },
-  b: { x: number; y: number },
-): { x: number; y: number } {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
 /** Distância em linha reta entre dois pontos, em km. */
