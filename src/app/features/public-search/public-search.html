@@ -352,6 +352,20 @@
           </svg>
           Alcance
         </button>
+        <button
+          type="button"
+          class="map-traffic-toggle"
+          [class.is-on]="heatOn()"
+          [attr.aria-pressed]="heatOn()"
+          [attr.aria-label]="heatOn() ? 'Desligar mapa de calor do movimento' : 'Ver mapa de calor do movimento'"
+          title="Movimento dos locais"
+          (click)="toggleHeat()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3c1 3-2 4.5-2 7a4.5 4.5 0 0 0 9 0c0-1.5-.5-2.8-1.5-4C16.8 7.6 16 9 15 9.5 14.6 7 13.5 4.8 12 3Z" />
+            <path d="M6.5 13.5A6 6 0 1 0 17.5 18" />
+          </svg>
+          Movimento
+        </button>
         @if (userLocation()) {
           <button
             type="button"
@@ -485,6 +499,17 @@
       </div>
       @if (pinsNotice(); as notice) {
         <p class="pins-capped muted small" aria-live="polite">{{ notice }}</p>
+      }
+      @if (heatLoading()) {
+        <p class="heat-notice muted small" role="status">Carregando o movimento…</p>
+      } @else if (heatMessage(); as heatNotice) {
+        <p class="heat-notice muted small" aria-live="polite">
+          @if (heatOn()) {
+            <span class="heat-scale" aria-hidden="true"></span>
+            <span>tranquilo → movimentado · </span>
+          }
+          {{ heatNotice }}
+        </p>
       }
       <ul class="map-legend" aria-label="Legenda dos pinos do mapa">
         @for (meta of placeTypes; track meta.type) {

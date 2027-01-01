@@ -4,6 +4,24 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { PublicCityResponse, PublicParkingLotResponse, PublicParkingSearchParams } from '../shared/models';
 
+/** Ponto do mapa de calor do movimento (GET /public/parking-lots/heatmap). */
+export interface HeatmapPoint {
+  latitude: number;
+  longitude: number;
+  /** 0.35 tranquilo · 0.65 moderado · 1.0 movimentado (relato do dono). */
+  intensity: number;
+  source: string;
+  liveStatus: string | null;
+  updatedAt: string | null;
+}
+
+export interface HeatmapResponse {
+  generatedAt: string;
+  maxAgeHours: number;
+  totalPoints: number;
+  points: HeatmapPoint[];
+}
+
 /** Busca pública de locais (sem login): GET /public/parking-lots. */
 @Injectable({ providedIn: 'root' })
 export class PublicParkingService {
@@ -49,6 +67,16 @@ export class PublicParkingService {
   /** Cidades com locais aprovados, para o seletor principal da busca. */
   cities(): Observable<PublicCityResponse[]> {
     return this.http.get<PublicCityResponse[]>(`${this.baseUrl}/cities`);
+  }
+
+  /**
+   * Mapa de calor do movimento relatado pelos donos na janela pedida.
+   * Hoje é esparso: a tela rotula a janela e o frescor, e vazio vira
+   * aviso discreto (nunca calor inventado).
+   */
+  heatmap(maxAgeHours: number): Observable<HeatmapResponse> {
+    const params = new HttpParams().set('maxAgeHours', maxAgeHours);
+    return this.http.get<HeatmapResponse>(`${this.baseUrl}/heatmap`, { params });
   }
 
   /** Detalhe público compartilhável (GET /public/parking-lots/{id}); 404 se inativo/inexistente. */

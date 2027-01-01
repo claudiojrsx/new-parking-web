@@ -15,7 +15,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
-import { PublicParkingService } from '../../core/public-parking.service';
+import { HeatmapPoint, PublicParkingService } from '../../core/public-parking.service';
 import { MetricsService } from '../../core/metrics.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { ReachableRange, TrafficService } from '../../core/traffic.service';
@@ -635,6 +635,15 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly reachNote = signal<string | null>(null);
   /** Origem do desenho atual: pessoa ou centro do mapa (aviso honesto). */
   readonly reachFromUser = signal(false);
+  /**
+   * Mapa de calor do movimento relatado pelos donos (canvas próprio,
+   * sem plugin). Janela de 72 h rotulada porque hoje o dado é
+   * esparso; a legenda diz quantos locais e o relato mais recente.
+   */
+  static readonly HEAT_WINDOW_HOURS = 72;
+  readonly heatOn = signal(false);
+  readonly heatLoading = signal(false);
+  readonly heatMessage = signal<string | null>(null);
   /** Mapa da home em tela cheia (mesmo padrão do detalhe). */
   readonly mapExpanded = signal(false);
   /** Rumo da pessoa em graus (0 = norte); null = sem sensor/GPS. */
@@ -661,6 +670,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private reachSubscription: Subscription | null = null;
   /** Polígonos de carro já buscados p/ esta origem (chip não refaz a chamada). */
   private reachCarCache: { key: string; ranges: ReachableRange[] } | null = null;
+  private heatCanvas: HTMLCanvasElement | null = null;
+  private heatPoints: HeatmapPoint[] = [];
+  private heatSubscription: Subscription | null = null;
+  private heatDrawQueued = false;
   private userMarker: L.Marker | null = null;
   private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
   private orientationListening = false;
@@ -874,6 +887,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // recorte ao terminar o movimento, com debounce curto.
     this.updateViewport();
     this.map.on('moveend', () => this.scheduleViewportUpdate());
+    // Calor acompanha arrastar/zoom/expandir (canvas redesenhado).
+    this.map.on('move zoom resize', () => {
+      if (this.heatOn()) this.scheduleHeatDraw();
+    });
     // Aba vinda da URL (?tipo=beleza) pode estar fora da vista no celular.
     this.scrollActiveTabIntoView();
     if (this.searched()) this.load(true);
@@ -894,6 +911,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.searchSubscription?.unsubscribe();
     this.trafficSubscription?.unsubscribe();
     this.reachSubscription?.unsubscribe();
+    this.heatSubscription?.unsubscribe();
     this.map?.remove();
     this.map = null;
   }
@@ -1598,6 +1616,116 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       const bounds = ordered[0].shape.getBounds();
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       this.map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15, animate: !reduced });
+    }
+  }
+
+  // ----- mapa de calor do movimento -----
+
+  toggleHeat(): void {
+    if (this.heatOn()) {
+      this.heatOn.set(false);
+      this.heatMessage.set(null);
+      this.heatSubscription?.unsubscribe();
+      this.clearHeatCanvas();
+      return;
+    }
+    this.heatOn.set(true);
+    this.heatLoading.set(true);
+    this.heatMessage.set(null);
+    this.heatSubscription?.unsubscribe();
+    this.heatSubscription = this.publicParking
+      .heatmap(PublicSearch.HEAT_WINDOW_HOURS)
+      .subscribe({
+        next: (response) => {
+          this.heatLoading.set(false);
+          this.heatPoints = (response?.points ?? []).filter(
+            (point) => Number.isFinite(point.latitude) && Number.isFinite(point.longitude),
+          );
+          if (this.heatPoints.length === 0) {
+            this.clearHeatCanvas();
+            this.heatMessage.set(
+              `Nenhum movimento relatado pelos donos nas últimas ${PublicSearch.HEAT_WINDOW_HOURS} h — o mapa de calor fica vazio por enquanto.`,
+            );
+            return;
+          }
+          const latest = this.heatPoints
+            .map((point) => point.updatedAt)
+            .filter((value): value is string => !!value)
+            .sort()
+            .at(-1);
+          const latestLabel = latest
+            ? ` · relato mais recente ${new Date(latest).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+            : '';
+          this.heatMessage.set(
+            `Movimento relatado pelos donos nas últimas ${PublicSearch.HEAT_WINDOW_HOURS} h · ${this.heatPoints.length} ${this.heatPoints.length === 1 ? 'local' : 'locais'}${latestLabel}.`,
+          );
+          this.scheduleHeatDraw();
+        },
+        error: () => {
+          this.heatLoading.set(false);
+          this.heatOn.set(false);
+          this.clearHeatCanvas();
+          this.heatMessage.set('Não consegui carregar o movimento agora. Tente de novo em instantes.');
+        },
+      });
+  }
+
+  private scheduleHeatDraw(): void {
+    if (this.heatDrawQueued) return;
+    this.heatDrawQueued = true;
+    requestAnimationFrame(() => {
+      this.heatDrawQueued = false;
+      this.drawHeat();
+    });
+  }
+
+  private clearHeatCanvas(): void {
+    const canvas = this.heatCanvas;
+    canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  /**
+   * Gradientes radiais em canvas sobre os tiles e abaixo dos pinos
+   * (z-index entre o overlay e os marcadores do Leaflet): champanhe
+   * tranquilo, laranja moderado, terracota movimentado.
+   */
+  private drawHeat(): void {
+    if (!this.map || !this.heatOn()) return;
+    if (!this.heatCanvas) {
+      this.heatCanvas = document.createElement('canvas');
+      this.heatCanvas.className = 'heat-canvas';
+      this.heatCanvas.setAttribute('aria-hidden', 'true');
+      this.map.getContainer().appendChild(this.heatCanvas);
+    }
+    const canvas = this.heatCanvas;
+    const size = this.map.getSize();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(size.x * dpr);
+    canvas.height = Math.round(size.y * dpr);
+    canvas.style.width = `${size.x}px`;
+    canvas.style.height = `${size.y}px`;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size.x, size.y);
+    const zoom = this.map.getZoom();
+    const radius = Math.min(84, Math.max(26, 44 * Math.pow(2, (zoom - 13) * 0.45)));
+    for (const point of this.heatPoints.slice(0, 600)) {
+      const at = this.map.latLngToContainerPoint([point.latitude, point.longitude]);
+      if (at.x < -radius || at.y < -radius || at.x > size.x + radius || at.y > size.y + radius) continue;
+      const rgb = point.intensity >= 0.9
+        ? '166,61,69'
+        : point.intensity >= 0.5
+          ? '217,123,79'
+          : '198,165,107';
+      const gradient = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, radius);
+      gradient.addColorStop(0, `rgba(${rgb},0.52)`);
+      gradient.addColorStop(0.55, `rgba(${rgb},0.26)`);
+      gradient.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, radius, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
