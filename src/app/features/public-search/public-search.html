@@ -201,6 +201,113 @@
   }
 
   @if (searched()) {
+  <section class="filters" [class.is-open]="filtersOpen()" aria-label="Filtros da busca">
+    <button type="button" class="filters-toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+      Filtros
+      @if (activeFiltersCount() > 0) { <span class="filters-count">{{ activeFiltersCount() }}</span> }
+      <span class="filters-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="filters-body">
+    <div class="filters-body-inner">
+    <!-- Refinos: selects alinhados em grade -->
+    <div class="filters-grid">
+      <label class="field">
+        <span>Bairro</span>
+        <select [value]="neighborhood()" (change)="onNeighborhoodChange($event)">
+          <option value="">Todos os bairros</option>
+          @for (name of neighborhoods(); track name) {
+            <option [value]="name">{{ name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Raio</span>
+        <select [value]="radiusKm() ?? ''" (change)="onRadiusChange($event)">
+          <option value="">Todos</option>
+          <option value="1">Até 1 km</option>
+          <option value="2">Até 2 km</option>
+          <option value="5">Até 5 km</option>
+          <option value="10">Até 10 km</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Nota mínima</span>
+        <select [value]="minRating() ?? ''" (change)="onMinRatingChange($event)">
+          <option value="">Qualquer nota</option>
+          <option value="4.5">4,5 ou mais</option>
+          <option value="4">4,0 ou mais</option>
+          <option value="3">3,0 ou mais</option>
+        </select>
+      </label>
+
+      <label class="field filter-sort">
+        <span>Ordenar por</span>
+        <select [value]="sort()" (change)="onSortChange($event)">
+          <option value="">Mais perto</option>
+          <option value="priceAsc">{{ priceSortLabels().asc }}</option>
+          <option value="priceDesc">{{ priceSortLabels().desc }}</option>
+          <option value="rating">Melhor avaliados</option>
+          <option value="name">Nome</option>
+        </select>
+      </label>
+    </div>
+
+    <!-- Atalhos liga/desliga + limpar -->
+    <div class="filters-toggles">
+      @if (tab() === 'parking') {
+        <label class="toggle">
+          <input type="checkbox" [checked]="onlyAvailable()" (change)="onOnlyAvailableChange($event)" />
+          <span>Só com vagas</span>
+        </label>
+      }
+
+      <label class="toggle">
+        <input type="checkbox" [checked]="onlyOpenNow()" (change)="onOnlyOpenNowChange($event)" />
+        <span>Só abertos agora</span>
+      </label>
+
+      <label class="toggle toggle-events">
+        <input type="checkbox" [checked]="onlyHappeningToday()" (change)="onOnlyHappeningTodayChange($event)" />
+        <span>Acontecendo hoje</span>
+      </label>
+
+      <label class="toggle toggle-coupon">
+        <input type="checkbox" [checked]="onlyWithCoupon()" (change)="onOnlyWithCouponChange($event)" />
+        <span>Só com cupom</span>
+      </label>
+
+      <label class="toggle toggle-favorites">
+        <input type="checkbox" [checked]="onlyFavorites()" (change)="onOnlyFavoritesChange($event)" />
+        <span>Só favoritos@if (favoritesCount() > 0) { ({{ favoritesCount() }}) }</span>
+      </label>
+
+      @if (activeFiltersCount() > 0) {
+        <button type="button" class="btn btn-ghost btn-clear-filters" (click)="clearFilters()">
+          Limpar filtros ({{ activeFiltersCount() }})
+        </button>
+      }
+    </div>
+
+    <!-- Comodidades em bloco próprio -->
+    <div class="filter-amenities">
+      <span class="filter-amenities-label" id="amenities-filter-label">Comodidades</span>
+      <app-amenity-chips
+        [selectable]="true"
+        [options]="amenityOptions()"
+        [amenities]="selectedAmenities()"
+        (toggle)="onAmenityToggle($event)"
+        aria-labelledby="amenities-filter-label"
+      />
+    </div>
+    </div>
+    </div>
+  </section>
+  }
+
+  @if (searched()) {
     <p class="reference-hint muted small">{{ referenceLabel() }}</p>
   }
   @if (locationError()) {
@@ -308,109 +415,6 @@
         </div>
       </section>
     } @else {
-  <section class="filters" [class.is-open]="filtersOpen()" aria-label="Filtros da busca">
-    <button type="button" class="filters-toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-      Filtros
-      @if (activeFiltersCount() > 0) { <span class="filters-count">{{ activeFiltersCount() }}</span> }
-      <span class="filters-chevron" aria-hidden="true">▾</span>
-    </button>
-    <div class="filters-body">
-    <!-- Refinos: selects alinhados em grade -->
-    <div class="filters-grid">
-      <label class="field">
-        <span>Bairro</span>
-        <select [value]="neighborhood()" (change)="onNeighborhoodChange($event)">
-          <option value="">Todos os bairros</option>
-          @for (name of neighborhoods(); track name) {
-            <option [value]="name">{{ name }}</option>
-          }
-        </select>
-      </label>
-
-      <label class="field">
-        <span>Raio</span>
-        <select [value]="radiusKm() ?? ''" (change)="onRadiusChange($event)">
-          <option value="">Todos</option>
-          <option value="1">Até 1 km</option>
-          <option value="2">Até 2 km</option>
-          <option value="5">Até 5 km</option>
-          <option value="10">Até 10 km</option>
-        </select>
-      </label>
-
-      <label class="field">
-        <span>Nota mínima</span>
-        <select [value]="minRating() ?? ''" (change)="onMinRatingChange($event)">
-          <option value="">Qualquer nota</option>
-          <option value="4.5">4,5 ou mais</option>
-          <option value="4">4,0 ou mais</option>
-          <option value="3">3,0 ou mais</option>
-        </select>
-      </label>
-
-      <label class="field filter-sort">
-        <span>Ordenar por</span>
-        <select [value]="sort()" (change)="onSortChange($event)">
-          <option value="">Mais perto</option>
-          <option value="priceAsc">{{ priceSortLabels().asc }}</option>
-          <option value="priceDesc">{{ priceSortLabels().desc }}</option>
-          <option value="rating">Melhor avaliados</option>
-          <option value="name">Nome</option>
-        </select>
-      </label>
-    </div>
-
-    <!-- Atalhos liga/desliga + limpar -->
-    <div class="filters-toggles">
-      @if (tab() === 'parking') {
-        <label class="toggle">
-          <input type="checkbox" [checked]="onlyAvailable()" (change)="onOnlyAvailableChange($event)" />
-          <span>Só com vagas</span>
-        </label>
-      }
-
-      <label class="toggle">
-        <input type="checkbox" [checked]="onlyOpenNow()" (change)="onOnlyOpenNowChange($event)" />
-        <span>Só abertos agora</span>
-      </label>
-
-      <label class="toggle toggle-events">
-        <input type="checkbox" [checked]="onlyHappeningToday()" (change)="onOnlyHappeningTodayChange($event)" />
-        <span>Acontecendo hoje</span>
-      </label>
-
-      <label class="toggle toggle-coupon">
-        <input type="checkbox" [checked]="onlyWithCoupon()" (change)="onOnlyWithCouponChange($event)" />
-        <span>Só com cupom</span>
-      </label>
-
-      <label class="toggle toggle-favorites">
-        <input type="checkbox" [checked]="onlyFavorites()" (change)="onOnlyFavoritesChange($event)" />
-        <span>Só favoritos@if (favoritesCount() > 0) { ({{ favoritesCount() }}) }</span>
-      </label>
-
-      @if (activeFiltersCount() > 0) {
-        <button type="button" class="btn btn-ghost btn-clear-filters" (click)="clearFilters()">
-          Limpar filtros ({{ activeFiltersCount() }})
-        </button>
-      }
-    </div>
-
-    <!-- Comodidades em bloco próprio -->
-    <div class="filter-amenities">
-      <span class="filter-amenities-label" id="amenities-filter-label">Comodidades</span>
-      <app-amenity-chips
-        [selectable]="true"
-        [options]="amenityOptions()"
-        [amenities]="selectedAmenities()"
-        (toggle)="onAmenityToggle($event)"
-        aria-labelledby="amenities-filter-label"
-      />
-    </div>
-    </div>
-  </section>
-
     <section class="results-col" aria-label="Resultados da busca">
       <div class="results-head">
         <h2>

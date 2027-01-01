@@ -391,6 +391,9 @@
   to { transform: rotate(360deg); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .filters-body,
+  .filters-body-inner,
+  .filters-chevron { transition: none; }
   .search-loading-overlay { animation: none; }
   .dharma-wheel { animation: dharma-pulse 1.6s ease-in-out infinite; }
   @keyframes dharma-pulse {
@@ -456,7 +459,11 @@
 }
 .filters-body {
   display: grid;
+}
+.filters-body-inner {
+  display: grid;
   gap: 1rem;
+  min-height: 0;
 }
 .filters-toggle {
   display: none;
@@ -467,7 +474,7 @@
     align-items: end;
   }
   .layout {
-    grid-template-columns: minmax(330px, 36%) 232px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
     align-items: start;
   }
   .map-col {
@@ -477,28 +484,6 @@
   .map {
     height: calc(100dvh - 170px);
     min-height: 460px;
-  }
-  .filters {
-    position: sticky;
-    top: 84px;
-    max-height: calc(100dvh - 104px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    padding: 1rem;
-  }
-  .filters-grid {
-    grid-template-columns: 1fr;
-  }
-  .filters-toggles {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .filters-toggles .toggle {
-    justify-content: flex-start;
-  }
-  .btn-clear-filters {
-    margin-left: 0;
   }
   .lot-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -520,6 +505,7 @@
 @media (max-width: 1099px) {
   .filters {
     padding: 0.6rem;
+    gap: 0;
   }
   .filters-toggle {
     display: flex;
@@ -555,11 +541,30 @@
     transform: rotate(180deg);
   }
   .filters-body {
-    display: none;
-    padding: 0.6rem 0.5rem 0.5rem;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      grid-template-rows 0.32s ease,
+      opacity 0.25s ease,
+      visibility 0s linear 0.32s;
+  }
+  .filters-body-inner {
+    overflow: hidden;
+    padding: 0 0.5rem;
+    transition: padding 0.32s ease;
   }
   .filters.is-open .filters-body {
-    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows 0.32s ease,
+      opacity 0.25s ease,
+      visibility 0s;
+  }
+  .filters.is-open .filters-body-inner {
+    padding: 0.6rem 0.5rem 0.5rem;
   }
 }
 @media (max-width: 560px) {
