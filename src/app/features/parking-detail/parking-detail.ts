@@ -17,7 +17,7 @@ import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
 import { PublicParkingService } from '../../core/public-parking.service';
 import { MetricsService } from '../../core/metrics.service';
-import { DriveTimeResponse, TrafficService, UserPosition } from '../../core/traffic.service';
+import { DriveTimeResponse, RouteResponse, TrafficService, UserPosition } from '../../core/traffic.service';
 import { ParkingLotEventType } from '../../shared/models';
 import { PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips } from '../../shared/amenities';
@@ -71,6 +71,11 @@ export class ParkingDetail implements OnInit, OnDestroy {
   private map: L.Map | null = null;
   private subscription: Subscription | null = null;
   private driveTimeSubscription: Subscription | null = null;
+  private routeSubscription: Subscription | null = null;
+  private routeLine: L.Polyline | null = null;
+  private routeCasing: L.Polyline | null = null;
+  private userMarker: L.Marker | null = null;
+  private watchId: number | null = null;
   private destroyed = false;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -84,6 +89,19 @@ export class ParkingDetail implements OnInit, OnDestroy {
    * posição conhecida/permitida ou falha na consulta.
    */
   readonly driveTime = signal<DriveTimeResponse | null>(null);
+  /**
+   * Rota dentro da Maré (v1): linha no mapa + tempo/distância +
+   * acompanhamento da posição. Sem voz nem passo a passo — quem
+   * quiser isso usa o "Abrir no Maps".
+   */
+  readonly routeState = signal<'idle' | 'loading' | 'active' | 'error'>('idle');
+  readonly routeInfo = signal<RouteResponse | null>(null);
+  readonly routeError = signal<string | null>(null);
+  /** Distância em linha reta até o local, atualizada ao se mover. */
+  readonly remainingKm = signal<number | null>(null);
+  readonly arrived = signal(false);
+  /** Mapa seguindo a pessoa; arrastar o mapa pausa até recentralizar. */
+  readonly following = signal(true);
   readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
   /** Selo/rótulo do tipo do local carregado. */
@@ -162,6 +180,8 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.destroyed = true;
     this.subscription?.unsubscribe();
     this.driveTimeSubscription?.unsubscribe();
+    this.stopWatching();
+    this.routeSubscription?.unsubscribe();
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.map?.remove();
     this.map = null;
@@ -294,6 +314,230 @@ export class ParkingDetail implements OnInit, OnDestroy {
     if (typeof km !== 'number' || !Number.isFinite(km) || km <= 0) return null;
     if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`;
     return `${km.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+  }
+
+  // ----- rota dentro da Maré -----
+
+  /**
+   * "Como chegar" sem sair da Maré: pede a posição (clique explícito,
+   * então o pedido de permissão é esperado), traça a rota via API
+   * (TomTom no servidor) e desenha no mapa do detalhe, acompanhando
+   * o deslocamento. Negou a localização ou a rota falhou: mensagem
+   * honesta e o "Abrir no Maps" continua ali.
+   */
+  startRoute(): void {
+    const lot = this.lot();
+    if (!lot || this.routeState() === 'loading') return;
+    if (this.routeState() === 'active') {
+      this.scrollToMap();
+      return;
+    }
+    this.trackClick('directionsClick');
+    this.routeError.set(null);
+    if (!navigator.geolocation) {
+      this.routeState.set('error');
+      this.routeError.set(
+        'Este aparelho não informou a localização. Use o "Abrir no Maps" para traçar a rota.',
+      );
+      return;
+    }
+    this.routeState.set('loading');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (this.destroyed) return;
+        const from = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        };
+        this.traffic.rememberPosition(from);
+        this.fetchRoute(lot, from);
+      },
+      (error) => {
+        if (this.destroyed) return;
+        this.routeState.set('error');
+        this.routeError.set(
+          error.code === error.PERMISSION_DENIED
+            ? 'Sem acesso à sua localização não dá para traçar a rota aqui. Libere a localização do site ou use o "Abrir no Maps".'
+            : 'Não consegui obter sua localização agora. Tente de novo ou use o "Abrir no Maps".',
+        );
+      },
+      { timeout: 12000, maximumAge: 60000, enableHighAccuracy: true },
+    );
+  }
+
+  private fetchRoute(lot: PublicParkingLotResponse, from: UserPosition): void {
+    this.routeSubscription?.unsubscribe();
+    this.routeSubscription = this.traffic
+      .route(from, { latitude: lot.latitude, longitude: lot.longitude })
+      .subscribe({
+        next: (route) => {
+          if (this.destroyed || this.lot()?.id !== lot.id) return;
+          const points = (route?.points ?? []).filter(
+            (point) =>
+              Array.isArray(point) &&
+              Number.isFinite(point[0]) &&
+              Number.isFinite(point[1]),
+          ) as [number, number][];
+          if (points.length < 2) {
+            this.routeState.set('error');
+            this.routeError.set(
+              'Não consegui traçar a rota agora. Use o "Abrir no Maps" ou tente de novo em instantes.',
+            );
+            return;
+          }
+          this.routeInfo.set({ ...route, points });
+          this.driveTime.set(route);
+          this.routeState.set('active');
+          this.arrived.set(false);
+          this.following.set(true);
+          this.drawRoute(lot, from, points);
+          this.watchPosition(lot);
+          this.scrollToMap();
+        },
+        error: () => {
+          if (this.destroyed) return;
+          this.routeState.set('error');
+          this.routeError.set(
+            'Rota indisponível no momento. Use o "Abrir no Maps" ou tente de novo em instantes.',
+          );
+        },
+      });
+  }
+
+  private drawRoute(
+    lot: PublicParkingLotResponse,
+    from: UserPosition,
+    points: [number, number][],
+  ): void {
+    if (!this.map) return;
+    this.clearRouteLayers();
+    const latLngs: L.LatLngExpression[] = [
+      [from.latitude, from.longitude],
+      ...points,
+      [lot.latitude, lot.longitude],
+    ];
+    this.routeCasing = L.polyline(latLngs, {
+      color: '#ffffff',
+      weight: 9,
+      opacity: 0.9,
+      lineCap: 'round',
+      lineJoin: 'round',
+    }).addTo(this.map);
+    this.routeLine = L.polyline(latLngs, {
+      color: '#0e7490',
+      weight: 5,
+      opacity: 0.95,
+      lineCap: 'round',
+      lineJoin: 'round',
+    }).addTo(this.map);
+    this.placeUserMarker(from);
+    this.updateRemaining(lot, from);
+    this.map.fitBounds(L.latLngBounds(latLngs), { padding: [36, 36] });
+  }
+
+  private placeUserMarker(position: UserPosition): void {
+    if (!this.map) return;
+    const latLng: L.LatLngExpression = [position.latitude, position.longitude];
+    if (this.userMarker) {
+      this.userMarker.setLatLng(latLng);
+      return;
+    }
+    this.userMarker = L.marker(latLng, {
+      title: 'Você está aqui',
+      icon: L.divIcon({
+        className: 'user-location-wrap',
+        html: '<span class="user-location-dot"></span>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      }),
+    }).addTo(this.map);
+  }
+
+  private watchPosition(lot: PublicParkingLotResponse): void {
+    this.stopWatching();
+    if (!navigator.geolocation) return;
+    this.watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        if (this.destroyed || this.routeState() !== 'active') return;
+        const current = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        };
+        this.traffic.rememberPosition(current);
+        this.placeUserMarker(current);
+        this.updateRemaining(lot, current);
+        if (this.following() && this.map) {
+          this.map.panTo([current.latitude, current.longitude], { animate: true });
+        }
+      },
+      () => {
+        // Perdeu o sinal no caminho: a linha continua no mapa.
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+    );
+  }
+
+  private updateRemaining(lot: PublicParkingLotResponse, from: UserPosition): void {
+    const km = haversineKm(from, { latitude: lot.latitude, longitude: lot.longitude });
+    this.remainingKm.set(km);
+    if (km < 0.08) this.arrived.set(true);
+  }
+
+  /** "Faltam 3,2 km" / "Faltam 450 m" (linha reta até o local). */
+  remainingLabel(): string | null {
+    const km = this.remainingKm();
+    if (km === null || !Number.isFinite(km)) return null;
+    if (km < 1) return `Faltam ${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`;
+    return `Faltam ${km.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+  }
+
+  recenterOnMe(): void {
+    this.following.set(true);
+    const known = this.traffic.lastKnownPosition();
+    if (known && this.map) {
+      this.map.panTo([known.latitude, known.longitude], { animate: true });
+    }
+  }
+
+  stopRoute(): void {
+    this.stopWatching();
+    this.routeSubscription?.unsubscribe();
+    this.clearRouteLayers();
+    this.routeState.set('idle');
+    this.routeInfo.set(null);
+    this.remainingKm.set(null);
+    this.arrived.set(false);
+    const lot = this.lot();
+    if (lot && this.map) {
+      this.map.setView([lot.latitude, lot.longitude], 16);
+    }
+  }
+
+  private stopWatching(): void {
+    if (this.watchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(this.watchId);
+    }
+    this.watchId = null;
+  }
+
+  private clearRouteLayers(): void {
+    this.routeLine?.remove();
+    this.routeCasing?.remove();
+    this.userMarker?.remove();
+    this.routeLine = null;
+    this.routeCasing = null;
+    this.userMarker = null;
+  }
+
+  private scrollToMap(): void {
+    this.mapEl()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Arrastar o mapa pausa o acompanhamento da rota (botão
+    // "Centralizar em mim" retoma).
+    this.map?.on('dragstart', () => {
+      if (this.routeState() === 'active') this.following.set(false);
+    });
+
+    requestAnimationFrame(() => this.map?.invalidateSize());
   }
 
   private initMap(element: HTMLDivElement, lot: PublicParkingLotResponse): void {
@@ -433,4 +677,18 @@ export class ParkingDetail implements OnInit, OnDestroy {
     if (digits.length < 10) return null;
     return `tel:+${digits.length <= 11 ? `55${digits}` : digits}`;
   }
+}
+
+/** Distância em linha reta entre dois pontos, em km. */
+function haversineKm(from: UserPosition, to: UserPosition): number {
+  const earthRadiusKm = 6371;
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const deltaLatitude = toRadians(to.latitude - from.latitude);
+  const deltaLongitude = toRadians(to.longitude - from.longitude);
+  const a =
+    Math.sin(deltaLatitude / 2) ** 2 +
+    Math.cos(toRadians(from.latitude)) *
+      Math.cos(toRadians(to.latitude)) *
+      Math.sin(deltaLongitude / 2) ** 2;
+  return 2 * earthRadiusKm * Math.asin(Math.min(1, Math.sqrt(a)));
 }

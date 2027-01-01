@@ -513,3 +513,72 @@
     flex: 1 1 auto;
   }
 }
+
+/* rota dentro da Maré */
+.route-error {
+  margin: 0 0 0.8rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: 0.88rem;
+}
+
+.detail-map.is-routing {
+  height: 380px;
+}
+
+.route-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-top: 0.7rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--accent-soft), var(--surface) 80%);
+}
+
+.route-panel-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.45rem;
+  color: var(--text-2);
+  font-size: 0.92rem;
+}
+
+.route-panel-info strong {
+  color: var(--heading);
+  font-size: 1rem;
+}
+
+.route-arrived {
+  font-weight: 700;
+  color: var(--success);
+}
+
+.route-panel-note {
+  flex-basis: 100%;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.route-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .detail-map.is-routing {
+    height: 340px;
+  }
+
+  .route-panel-actions .btn {
+    flex: 1 1 auto;
+  }
+}

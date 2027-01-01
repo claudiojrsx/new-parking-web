@@ -18,6 +18,12 @@ export interface DriveTimeResponse {
   distanceKm: number;
 }
 
+/** Resposta de GET /public/traffic/route (resumo + linha da rota). */
+export interface RouteResponse extends DriveTimeResponse {
+  /** Linha da rota como pares [latitude, longitude]. */
+  points: [number, number][];
+}
+
 export interface UserPosition {
   latitude: number;
   longitude: number;
@@ -96,6 +102,18 @@ export class TrafficService {
     return this.http
       .get<DriveTimeResponse>(`${environment.apiUrl}/public/traffic/drive-time`, { params })
       .pipe(timeout(10000));
+  }
+
+  /** Rota de carro com trânsito (resumo + geometria) até o local. */
+  route(from: UserPosition, to: UserPosition): Observable<RouteResponse> {
+    const params = new HttpParams()
+      .set('fromLat', String(from.latitude))
+      .set('fromLng', String(from.longitude))
+      .set('toLat', String(to.latitude))
+      .set('toLng', String(to.longitude));
+    return this.http
+      .get<RouteResponse>(`${environment.apiUrl}/public/traffic/route`, { params })
+      .pipe(timeout(15000));
   }
 
   // ----- preferência da camada (localStorage do aparelho) -----

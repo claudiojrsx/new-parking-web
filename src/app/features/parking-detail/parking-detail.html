@@ -115,12 +115,16 @@
         <!-- Ações: Como chegar em destaque, contato ao lado,
              favorito e compartilhar como secundários -->
         <div class="detail-actions">
-          <a class="btn btn-primary detail-action-main" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">
+          <button type="button" class="btn btn-primary detail-action-main" (click)="startRoute()" [disabled]="routeState() === 'loading'">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m3 11 19-8-8 19-2.5-8.5L3 11Z" />
             </svg>
-            Como chegar
-          </a>
+            @switch (routeState()) {
+              @case ('loading') { Traçando rota… }
+              @case ('active') { Ver rota no mapa }
+              @default { Como chegar }
+            }
+          </button>
           @if (whatsAppUrl(lot); as whatsApp) {
             <a class="btn btn-secondary" [href]="whatsApp" target="_blank" rel="noopener" (click)="trackClick('whatsAppClick')">WhatsApp</a>
           }
@@ -128,7 +132,11 @@
             <a class="btn btn-ghost" [href]="phone" (click)="trackClick('callClick')">Ligar</a>
           }
         </div>
+        @if (routeError(); as routeError) {
+          <p class="route-error" role="alert">{{ routeError }}</p>
+        }
         <div class="detail-actions-secondary">
+          <a class="btn btn-ghost" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">Abrir no Maps</a>
           <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
           <button type="button" class="btn btn-ghost" (click)="share()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -204,8 +212,33 @@
           <section class="detail-section" aria-label="Localização">
             <h2>Localização</h2>
             <div class="map-wrap">
-              <div #mapEl class="detail-map" role="application" aria-label="Mapa com a localização do local"></div>
+              <div #mapEl class="detail-map" [class.is-routing]="routeState() === 'active'" role="application" aria-label="Mapa com a localização do local"></div>
             </div>
+            @if (routeState() === 'active' && routeInfo(); as route) {
+              <div class="route-panel" aria-live="polite">
+                <div class="route-panel-info">
+                  <strong>{{ driveTimeLabel(route) }}</strong>
+                  @if (driveDistanceLabel(route); as distance) {
+                    <span>· {{ distance }} de rota</span>
+                  }
+                  @if (driveDelayLabel(route); as delay) {
+                    <span class="detail-drive-delay">({{ delay }})</span>
+                  }
+                  @if (arrived()) {
+                    <span class="route-arrived">Você chegou! 🎉</span>
+                  } @else if (remainingLabel(); as remaining) {
+                    <span>· {{ remaining }}</span>
+                  }
+                  <span class="route-panel-note">Rota: TomTom · sem voz/passo a passo nesta versão</span>
+                </div>
+                <div class="route-panel-actions">
+                  @if (!following()) {
+                    <button type="button" class="btn btn-secondary" (click)="recenterOnMe()">Centralizar em mim</button>
+                  }
+                  <button type="button" class="btn btn-ghost" (click)="stopRoute()">Encerrar rota</button>
+                </div>
+              </div>
+            }
           </section>
 
           @if (weekHours().length > 0) {
