@@ -309,7 +309,7 @@ export interface TransferPlaceResponse {
 export interface ParkingLotResponse {
   id: string;
   ownerId: string;
-  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria, estúdio de beleza ou perfumaria. */
+  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria, churrascaria, estúdio de beleza ou perfumaria. */
   type: PlaceType;
   name: string;
   address: string;
@@ -399,7 +399,7 @@ export interface ParkingLotResponse {
 /** Visão pública de um local (GET /public/parking-lots) — sem dados do dono. */
 export interface PublicParkingLotResponse {
   id: string;
-  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria, estúdio de beleza ou perfumaria. */
+  /** Tipo do local: estacionamento, quiosque, bar, pizzaria, café, sorveteria, padaria, churrascaria, estúdio de beleza ou perfumaria. */
   type: PlaceType;
   name: string;
   address: string;
@@ -484,7 +484,7 @@ export interface PublicParkingLotResponse {
 export interface PublicParkingSearchParams {
   /**
    * Tipo do local, ou lista de tipos separada por vírgula
-   * (grupo "Comer e beber": "bar,pizzeria,cafe,iceCreamShop,bakery";
+   * (grupo "Comer e beber": "bar,pizzeria,cafe,iceCreamShop,bakery,steakhouse";
    * grupo "Beleza": "beautyStudio,perfumery");
    * omitido = todos.
    */

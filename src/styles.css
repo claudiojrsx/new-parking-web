@@ -118,6 +118,9 @@
   --type-perfumery-bg: #f3eaf6;
   --type-perfumery-border: #d9c2e0;
   --type-perfumery-ink: #5d3563;
+  --type-steakhouse-bg: #f6e9e7;
+  --type-steakhouse-border: #dfc0ba;
+  --type-steakhouse-ink: #6e2434;
 }
 
 /* ============================================================
@@ -212,6 +215,9 @@
   --type-perfumery-bg: #2a1e33;
   --type-perfumery-border: #4e3860;
   --type-perfumery-ink: #e2c6ee;
+  --type-steakhouse-bg: #331a1e;
+  --type-steakhouse-border: #5e323c;
+  --type-steakhouse-ink: #f0c4c9;
 }
 
 * {
@@ -1072,8 +1078,8 @@ input[type="number"] {
 
 /* pinos por tipo: estacionamento petróleo, quiosque champanhe escuro,
    bar azul-marinho, pizzaria terracota, café marrom, sorveteria rosa
-   framboesa, padaria trigo dourado, estúdio ameixa, perfumaria lilás
-   (legenda sob o mapa) */
+   framboesa, padaria trigo dourado, estúdio ameixa, perfumaria lilás,
+   churrascaria vinho escuro (legenda sob o mapa) */
 .parking-pin.is-kiosk {
   background: #8a6a33;
 }
@@ -1106,10 +1112,15 @@ input[type="number"] {
   background: #7a4a7e;
 }
 
-/* "Pz"/"Pa"/"Pe": duas letras no mesmo pino, um degrau menor */
+.parking-pin.is-steakhouse {
+  background: #6e2434;
+}
+
+/* "Pz"/"Pa"/"Pe"/"Ch": duas letras no mesmo pino, um degrau menor */
 .parking-pin.is-pizzeria > span,
 .parking-pin.is-bakery > span,
-.parking-pin.is-perfumery > span {
+.parking-pin.is-perfumery > span,
+.parking-pin.is-steakhouse > span {
   font-size: 0.82rem;
   letter-spacing: -0.02em;
 }
@@ -1123,7 +1134,8 @@ input[type="number"] {
 .map-legend .legend-pin.is-bakery{background:#a86f1c}
 .map-legend .legend-pin.is-beauty{background:#7a4a63}
 .map-legend .legend-pin.is-perfumery{background:#7a4a7e}
-.map-legend .legend-pin.is-pizzeria>span,.map-legend .legend-pin.is-bakery>span,.map-legend .legend-pin.is-perfumery>span{font-size:.58rem;letter-spacing:-.02em}
+.map-legend .legend-pin.is-steakhouse{background:#6e2434}
+.map-legend .legend-pin.is-pizzeria>span,.map-legend .legend-pin.is-bakery>span,.map-legend .legend-pin.is-perfumery>span,.map-legend .legend-pin.is-steakhouse>span{font-size:.58rem;letter-spacing:-.02em}
 
 .parking-pin.is-selected {
   background: var(--primary-dark);
@@ -1308,6 +1320,7 @@ input[type="number"] {
 .type-card-icon.is-bakery{background:var(--type-bakery-bg);color:var(--type-bakery-ink)}
 .type-card-icon.is-beauty{background:var(--type-beauty-bg);color:var(--type-beauty-ink)}
 .type-card-icon.is-perfumery{background:var(--type-perfumery-bg);color:var(--type-perfumery-ink)}
+.type-card-icon.is-steakhouse{background:var(--type-steakhouse-bg);color:var(--type-steakhouse-ink)}
 .type-card-label{font-size:1.05rem;font-weight:700;letter-spacing:-.02em;color:var(--heading)}
 .type-card-hint{font-size:.9rem;line-height:1.5}
 .type-chooser-note{margin:0}

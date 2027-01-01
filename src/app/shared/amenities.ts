@@ -31,7 +31,9 @@ export type AmenityCode =
   | 'breakfast'
   | 'customOrders'
   | 'samples'
-  | 'giftWrap';
+  | 'giftWrap'
+  | 'saladBar'
+  | 'airConditioning';
 
 export interface AmenityOption {
   code: AmenityCode;
@@ -68,6 +70,8 @@ export const AMENITIES: AmenityOption[] = [
   { code: 'customOrders', label: 'Encomendas' },
   { code: 'samples', label: 'Amostras/tester' },
   { code: 'giftWrap', label: 'Embalagem para presente' },
+  { code: 'saladBar', label: 'Buffet de saladas' },
+  { code: 'airConditioning', label: 'Ar-condicionado' },
 ];
 
 /** Códigos de comodidade que cada tipo de local pode oferecer (espelha a API). */
@@ -81,6 +85,7 @@ export const AMENITY_CODES_BY_TYPE: Record<PlaceType, AmenityCode[]> = {
   bakery: ['breakfast', 'customOrders', 'delivery', 'wifi', 'outdoorArea', 'petFriendly', 'kidsArea', 'accessible', 'pix', 'creditCard'],
   beautyStudio: ['onlineBooking', 'onSiteParking', 'accessible', 'wifi', 'pix', 'creditCard'],
   perfumery: ['samples', 'giftWrap', 'customOrders', 'accessible', 'wifi', 'pix', 'creditCard'],
+  steakhouse: ['allYouCanEat', 'saladBar', 'airConditioning', 'outdoorArea', 'onSiteParking', 'accessible', 'wifi', 'liveMusic', 'petFriendly', 'kidsArea', 'pix', 'creditCard'],
 };
 
 /**
@@ -263,6 +268,16 @@ export function amenityLabel(code: string): string {
             <path d="M10.5 6.5V4h4" />
             <rect x="8.5" y="9" width="7" height="11.5" rx="2" />
             <path d="M17.5 3.5v.01M19.5 6v.01" />
+          }
+          @case ('saladBar') {
+            <path d="M3.5 13.5h17a8.5 8.5 0 0 1-17 0Z" />
+            <path d="M8 13.5c-1.6-1.2-1.8-3.4-.6-5 1.6.2 2.8 1.4 3 3" />
+            <path d="M13.5 11c.2-2 1.6-3.6 3.6-4 .4 2-.8 3.8-2.6 4.4" />
+          }
+          @case ('airConditioning') {
+            <rect x="3" y="5" width="18" height="7" rx="2" />
+            <path d="M6.5 9h11" />
+            <path d="M7 15.5c0 1.4-1.2 1.8-1.2 3.2M12 15.5c0 1.4-1.2 1.8-1.2 3.2M17 15.5c0 1.4-1.2 1.8-1.2 3.2" />
           }
           @case ('giftWrap') {
             <rect x="4" y="10" width="16" height="10.5" rx="1" />

@@ -44,6 +44,7 @@ const TYPE_LABELS = {
   iceCreamShop: 'Sorveteria',
   bakery: 'Padaria',
   perfumery: 'Perfumaria',
+  steakhouse: 'Churrascaria',
 };
 
 /** Cidade a partir do endereço ("..., Guilhermina, Praia Grande/SP"). */

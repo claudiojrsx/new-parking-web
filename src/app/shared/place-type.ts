@@ -3,8 +3,9 @@ import { Component, computed, input } from '@angular/core';
 /**
  * Tipos de local da plataforma (espelha o `type` da API). O nome Parking
  * continua sendo a marca; o local pode ser estacionamento, quiosque de
- * praia, bar, pizzaria, café, sorveteria, padaria, estúdio de beleza
- * ou perfumaria. O tipo é escolhido no cadastro e não muda na edição.
+ * praia, bar, pizzaria, café, sorveteria, padaria, churrascaria,
+ * estúdio de beleza ou perfumaria. O tipo é escolhido no cadastro e
+ * não muda na edição.
  * Só o estacionamento tem vagas e preço por hora; os demais têm
  * descrição, faixa de preço, movimento agora, cardápio (no estúdio,
  * "Serviços"; na perfumaria, "Produtos"), agenda e cupons. Reserva é
@@ -18,13 +19,16 @@ export type PlaceType =
   | 'cafe'
   | 'iceCreamShop'
   | 'bakery'
+  | 'steakhouse'
   | 'beautyStudio'
   | 'perfumery';
 
 /**
- * Grupo "Comer e beber" da busca: bar, pizzaria, café, sorveteria e
- * padaria dividem uma aba, com chips de subfiltro. Na API, o grupo
- * inteiro é `type=bar,pizzeria,cafe,iceCreamShop,bakery` (lista por vírgula).
+ * Grupo "Comer e beber" da busca: bar, pizzaria, café, sorveteria,
+ * padaria e churrascaria dividem uma aba, com chips de subfiltro. Na
+ * API, o grupo inteiro é
+ * `type=bar,pizzeria,cafe,iceCreamShop,bakery,steakhouse` (lista por
+ * vírgula).
  */
 export const FOOD_AND_DRINK_TYPES: PlaceType[] = [
   'bar',
@@ -32,6 +36,7 @@ export const FOOD_AND_DRINK_TYPES: PlaceType[] = [
   'cafe',
   'iceCreamShop',
   'bakery',
+  'steakhouse',
 ];
 
 /** Grupo "Beleza" da busca: estúdio de beleza e perfumaria dividem a aba. */
@@ -131,6 +136,15 @@ export const PLACE_TYPES: PlaceTypeMeta[] = [
     pinClass: 'is-bakery',
     hint: 'Faixa de preço, movimento agora, café da manhã, encomendas e cardápio.',
     namePlaceholder: 'Ex.: Padaria Pão da Orla',
+  },
+  {
+    type: 'steakhouse',
+    label: 'Churrascaria',
+    plural: 'Churrascarias',
+    pinLetter: 'Ch',
+    pinClass: 'is-steakhouse',
+    hint: 'Faixa de preço, movimento agora, rodízio, cardápio e reserva de mesa.',
+    namePlaceholder: 'Ex.: Churrascaria Brasa Viva',
   },
   {
     type: 'beautyStudio',
@@ -307,6 +321,10 @@ export function timeLabelSaoPaulo(isoDate: string | null | undefined): string | 
           <path d="M4 10.5a5.5 4.5 0 0 1 5.5-4.2c.8-.5 1.7-.8 2.5-.8s1.7.3 2.5.8A5.5 4.5 0 0 1 20 10.5c0 1.7-1 2.7-2.4 3.1L17 20H7l-.6-6.4C5 13.2 4 12.2 4 10.5Z" />
           <path d="M9 9.5c.8.7 1.2 1.6 1.2 2.7M14.5 9.5c.8.7 1.2 1.6 1.2 2.7" />
         }
+        @case ('steakhouse') {
+          <path d="M3.5 20.5 9 15M15 9l5.5-5.5" />
+          <circle cx="10.5" cy="13.5" r="3.1" /><circle cx="14.8" cy="9.2" r="2.7" />
+        }
         @case ('beautyStudio') {
           <circle cx="6" cy="7" r="2.6" /><circle cx="6" cy="17" r="2.6" />
           <path d="M8.2 8.8 20 19M8.2 15.2 20 5" />
@@ -412,6 +430,12 @@ export class PlaceTypeIcon {
       background: var(--type-beauty-bg);
       border-color: var(--type-beauty-border);
       color: var(--type-beauty-ink);
+    }
+
+    .type-badge.is-steakhouse {
+      background: var(--type-steakhouse-bg);
+      border-color: var(--type-steakhouse-border);
+      color: var(--type-steakhouse-ink);
     }
 
     .type-badge.is-perfumery {

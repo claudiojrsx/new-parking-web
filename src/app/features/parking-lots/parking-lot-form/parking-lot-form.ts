@@ -211,7 +211,7 @@ export class ParkingLotForm implements OnInit, OnDestroy {
 
   /**
    * Tipo do local. Cadastro novo começa sem tipo: a tela abre nos
-   * cartões de escolha (9 tipos) e o formulário adapta ao tipo. Na
+   * cartões de escolha (10 tipos) e o formulário adapta ao tipo. Na
    * edição o tipo vem do cadastro e fica travado (imutável na API).
    */
   readonly placeType = signal<PlaceType | null>(null);
@@ -220,7 +220,7 @@ export class ParkingLotForm implements OnInit, OnDestroy {
   readonly isParking = computed(() => this.placeType() === 'parking');
   /** "Novo estacionamento" × "Nova perfumaria" (gênero do rótulo). */
   readonly newPlaceTitle = computed(() => {
-    const feminine: PlaceType[] = ['pizzeria', 'iceCreamShop', 'bakery', 'perfumery'];
+    const feminine: PlaceType[] = ['pizzeria', 'iceCreamShop', 'bakery', 'perfumery', 'steakhouse'];
     const article = feminine.includes(this.placeType() ?? 'parking') ? 'Nova' : 'Novo';
     return `${article} ${this.typeMeta().label.toLowerCase()}`;
   });
@@ -235,6 +235,8 @@ export class ParkingLotForm implements OnInit, OnDestroy {
         return 'self-service, açaí, casquinha artesanal';
       case 'bakery':
         return 'café da manhã, pão artesanal, encomendas';
+      case 'steakhouse':
+        return 'rodízio, buffet de saladas, espaço kids';
       case 'beautyStudio':
         return 'corte, coloração, unhas em gel';
       case 'perfumery':

@@ -114,6 +114,8 @@ export class MenuEditor implements OnInit, OnDestroy {
         return 'Ex.: Casquinha de pistache';
       case 'bakery':
         return 'Ex.: Pão de fermentação natural';
+      case 'steakhouse':
+        return 'Ex.: Rodízio completo (por pessoa)';
       case 'beautyStudio':
         return 'Ex.: Corte feminino';
       case 'perfumery':
@@ -170,6 +172,8 @@ export class MenuEditor implements OnInit, OnDestroy {
         return ['Sabores', 'Casquinhas e potes', 'Açaí', 'Milk-shakes', 'Adicionais'];
       case 'bakery':
         return ['Pães', 'Café da manhã', 'Salgados', 'Doces e bolos', 'Encomendas'];
+      case 'steakhouse':
+        return ['Rodízio', 'Cortes e grelhados', 'Buffet e acompanhamentos', 'Bebidas', 'Sobremesas'];
       case 'beautyStudio':
         return ['Cabelo', 'Unhas', 'Sobrancelha e cílios', 'Depilação', 'Estética'];
       case 'perfumery':

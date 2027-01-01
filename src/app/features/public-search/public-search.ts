@@ -82,7 +82,8 @@ interface PinCluster {
 
 /**
  * Abas da busca: Todos · Estacionamentos · Quiosques ·
- * Comer e beber (bar/pizzaria/café/sorveteria/padaria, com chips de
+ * Comer e beber (bar/pizzaria/café/sorveteria/padaria/churrascaria,
+ * com chips de
  * subfiltro) · Beleza (estúdio de beleza/perfumaria, idem).
  */
 type SearchTab = 'todos' | 'parking' | 'beachKiosk' | 'food' | 'beauty';
@@ -106,7 +107,7 @@ function tabElementId(tab: SearchTab): string {
  * Estado das abas a partir de ?tipo= na URL:
  * - sem parâmetro (ou inválido) = Todos;
  * - comer-e-beber = grupo inteiro (chip Todos);
- * - bar|pizzeria|cafe|iceCreamShop|bakery = grupo + chip do tipo
+ * - bar|pizzeria|cafe|iceCreamShop|bakery|steakhouse = grupo + chip do tipo
  *   (link antigo ?tipo=bar cai nesse estado);
  * - beleza = grupo Beleza inteiro (chip Todos);
  * - beautyStudio|perfumery = Beleza + chip do tipo
@@ -267,7 +268,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       return {
         title: 'Comer e beber perto de você',
         subtitle:
-          'Bares, pizzarias, cafés, sorveterias e padarias com faixa de preço, movimento agora e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+          'Bares, pizzarias, cafés, sorveterias, padarias e churrascarias com faixa de preço, movimento agora e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
       };
     }
     if (tab === 'beauty' && !this.beautyType()) {
@@ -320,6 +321,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           subtitle:
             'Faixa de preço, movimento agora, café da manhã, encomendas e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
+      case 'steakhouse':
+        return {
+          title: 'Churrascarias perto de você',
+          subtitle:
+            'Faixa de preço, movimento agora, rodízio, cardápio e horário atualizados pelo dono, direto no mapa — sem precisar de conta.',
+        };
       case 'beautyStudio':
         return {
           title: 'Estúdios de beleza perto de você',
@@ -336,7 +343,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return {
           title: 'O que você procura perto de você?',
           subtitle:
-            'Estacionamentos, quiosques, bares, pizzarias, cafés, sorveterias, padarias, estúdios de beleza e perfumarias com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
+            'Estacionamentos, quiosques, bares, pizzarias, cafés, sorveterias, padarias, churrascarias, estúdios de beleza e perfumarias com vagas, preços e movimento atualizados pelo dono, direto no mapa — sem precisar de conta.',
         };
     }
   });
@@ -360,6 +367,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         return count === 1 ? 'sorveteria' : 'sorveterias';
       case 'bakery':
         return count === 1 ? 'padaria' : 'padarias';
+      case 'steakhouse':
+        return count === 1 ? 'churrascaria' : 'churrascarias';
       case 'beautyStudio':
         return count === 1 ? 'estúdio de beleza' : 'estúdios de beleza';
       case 'perfumery':

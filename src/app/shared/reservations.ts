@@ -2,7 +2,7 @@ import { PlaceType, ReservationResponse, ReservationStatus } from './models';
 
 /**
  * Peças compartilhadas da reserva de mesa, vaga e horário: rótulos por
- * tipo de local (mesa em quiosque/bar/pizzaria/café/sorveteria/padaria, vaga em
+ * tipo de local (mesa em quiosque/bar/pizzaria/café/sorveteria/padaria/churrascaria, vaga em
  * estacionamento, horário no estúdio de beleza), selos de status
  * em pt-BR e formatação de data/hora no fuso America/Sao_Paulo (o
  * mesmo fuso do "aberto agora" e das métricas).
