@@ -639,12 +639,19 @@
   line-height: 1;
 }
 
-/* Abrir no Maps logo embaixo do mini-mapa */
-.detail-map-maps {
+/* Como chegar + Abrir no Maps lado a lado, os dois azuis,
+   logo embaixo do mini-mapa (mesmo par das ações principais) */
+.detail-map-actions {
   display: flex;
-  justify-content: center;
+  gap: 0.5rem;
   margin-top: 0.7rem;
-  width: 100%;
+}
+
+.detail-map-actions .btn {
+  flex: 1 1 0;
+  min-height: 42px;
+  padding-inline: 0.7rem;
+  font-weight: 700;
 }
 
 /* expandir mini-mapa + trânsito TomTom (igual ao botão da home) */
