@@ -1920,3 +1920,25 @@ button,
 .pin-cluster:hover{transform:scale(1.08)}
 .pin-cluster-wrap:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:50%}
 .map-legend .legend-cluster{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--primary);border:1.5px solid #fff;box-shadow:0 0 0 2px var(--accent);color:#fff;font-size:.62rem;font-weight:800}
+
+/* Painel do raio de alcance (home): canto superior esquerdo, abaixo
+   do zoom, sem cobrir controles (direita) nem o card do celular. */
+.map-reach-panel{position:absolute;top:5.6rem;left:.7rem;z-index:700;width:min(300px,calc(100% - 8.5rem));display:grid;gap:.55rem;padding:.8rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);box-shadow:var(--shadow-float)}
+.map-reach-head{display:flex;align-items:center;justify-content:space-between}
+.map-reach-head strong{color:var(--heading)}
+.map-reach-close{width:28px;height:28px;border:1px solid var(--border);border-radius:50%;background:var(--surface-2);color:var(--text-2);font-size:1rem;line-height:1;cursor:pointer}
+.map-reach-modes{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;padding:.3rem;border:1px solid var(--border);border-radius:999px;background:var(--surface-2)}
+.map-reach-modes button{min-height:34px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--text-2);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+.map-reach-modes button.is-active{background:var(--primary);border-color:var(--primary-ink);color:#fff}
+.map-reach-minutes{display:flex;gap:.4rem}
+.map-reach-chip{flex:1;min-height:34px;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text-2);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+.map-reach-chip.is-active{background:var(--primary-soft);border-color:var(--primary-ink);color:var(--heading)}
+.map-reach-note{margin:0;font-size:.84rem;color:var(--muted)}
+.map-reach-note.is-error{color:var(--danger)}
+.map-reach-locate{padding:0;border:0;background:none;color:var(--primary-ink);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.map-reach-source{margin:0;padding-top:.5rem;border-top:1px dashed var(--border-strong);font-size:.78rem;color:var(--faint)}
+.map-reach-panel button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:860px){.map-reach-panel{top:5.2rem;left:.55rem;width:min(280px,calc(100% - 7.5rem))}}
+/* Rótulo "5 min" no contorno do alcance (tooltip permanente do Leaflet). */
+.leaflet-tooltip.reach-label{background:var(--surface);border:1px solid var(--border-strong);border-radius:999px;color:var(--heading);font:inherit;font-size:.72rem;font-weight:800;padding:.08rem .45rem;box-shadow:var(--shadow)}
+.leaflet-tooltip.reach-label::before{display:none}

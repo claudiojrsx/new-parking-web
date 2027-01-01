@@ -337,6 +337,21 @@
             Trânsito
           </button>
         }
+        <button
+          type="button"
+          class="map-traffic-toggle"
+          [class.is-on]="reachOpen()"
+          [attr.aria-pressed]="reachOpen()"
+          [attr.aria-label]="reachOpen() ? 'Fechar raio de alcance' : 'Ver raio de alcance de 5, 10 e 15 minutos'"
+          title="Raio de alcance"
+          (click)="toggleReach()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+            <circle cx="12" cy="12" r="6" />
+            <circle cx="12" cy="12" r="10" stroke-dasharray="3 3" />
+          </svg>
+          Alcance
+        </button>
         @if (userLocation()) {
           <button
             type="button"
@@ -371,6 +386,50 @@
           }
         </button>
         </div>
+        @if (reachOpen()) {
+          <section class="map-reach-panel" aria-label="Raio de alcance">
+            <div class="map-reach-head">
+              <strong>Alcance</strong>
+              <button type="button" class="map-reach-close" aria-label="Fechar alcance" (click)="toggleReach()">×</button>
+            </div>
+            <div class="map-reach-modes" role="group" aria-label="Como você vai">
+              <button type="button" [class.is-active]="reachMode() === 'car'"
+                [attr.aria-pressed]="reachMode() === 'car'" (click)="setReachMode('car')">De carro</button>
+              <button type="button" [class.is-active]="reachMode() === 'walk'"
+                [attr.aria-pressed]="reachMode() === 'walk'" (click)="setReachMode('walk')">A pé</button>
+            </div>
+            <div class="map-reach-minutes" role="group" aria-label="Faixas em minutos">
+              @for (minutes of [5, 10, 15]; track minutes) {
+                <button type="button" class="map-reach-chip"
+                  [class.is-active]="reachMinutes().includes(minutes)"
+                  [attr.aria-pressed]="reachMinutes().includes(minutes)"
+                  (click)="toggleReachMinute(minutes)">{{ minutes }} min</button>
+              }
+            </div>
+            @if (reachLoading()) {
+              <p class="map-reach-note" role="status">Calculando o alcance…</p>
+            }
+            @if (reachError()) {
+              <p class="map-reach-note is-error" role="alert">{{ reachError() }}</p>
+            }
+            @if (reachFromUser()) {
+              <p class="map-reach-note">A partir da sua localização.</p>
+            } @else {
+              <p class="map-reach-note">
+                Sem a sua localização: a partir do centro do mapa.
+                <button type="button" class="map-reach-locate" (click)="locateForReach()">Usar minha localização</button>
+              </p>
+            }
+            @if (reachNote()) {
+              <p class="map-reach-note">{{ reachNote() }}</p>
+            }
+            @if (reachMode() === 'car') {
+              <p class="map-reach-source">Alcance aproximado de carro, com o trânsito de agora · TomTom</p>
+            } @else {
+              <p class="map-reach-source">Estimativa a pé em linha reta (~5 km/h) — não é trajeto nem considera as ruas.</p>
+            }
+          </section>
+        }
         @if (!searched()) {
           <p class="map-hint">Pesquise, escolha um tipo ou use sua localização para ver os locais no mapa.</p>
         }

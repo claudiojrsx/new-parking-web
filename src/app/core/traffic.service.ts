@@ -66,6 +66,21 @@ export interface RouteResponse extends DriveTimeResponse {
   steps?: RouteStep[] | null;
 }
 
+/** Uma faixa do alcance de carro (polígono TomTom). */
+export interface ReachableRange {
+  minutes: number;
+  /** Contorno como pares [latitude, longitude]. */
+  boundary: [number, number][];
+}
+
+/** Resposta de GET /public/traffic/reachable-range (mode=car). */
+export interface ReachableRangeResponse {
+  mode: string;
+  center: [number, number];
+  /** Pode vir parcial (só algumas faixas) — a tela avisa. */
+  ranges: ReachableRange[];
+}
+
 export interface UserPosition {
   latitude: number;
   longitude: number;
@@ -93,6 +108,10 @@ const SESSION_POSITION_MAX_AGE_MS = 30 * 60 * 1000;
  *   -> { minutes, delayMinutes?, distanceKm }
  * - GET {apiUrl}/public/traffic/route?fromLat&fromLng&toLat&toLng
  *   -> resumo + points (linha) + steps (passo a passo pt-BR ou null)
+ * - GET {apiUrl}/public/traffic/reachable-range?lat&lng&minutes=5,10,15&mode=car
+ *   -> { mode, center, ranges: [{ minutes, boundary }] } (parcial
+ *   possível; 503 sem chave). A pé NÃO existe na TomTom (400): a tela
+ *   desenha círculo de estimativa rotulado, sem chamar o endpoint.
  *
  * Sem chave no backend, config vem enabled=false (ou a rota nem existe
  * numa API antiga) e a interface some gracioso: sem botão no mapa, sem
@@ -157,6 +176,18 @@ export class TrafficService {
       .set('toLng', String(to.longitude));
     return this.http
       .get<RouteResponse>(`${environment.apiUrl}/public/traffic/route`, { params })
+      .pipe(timeout(15000));
+  }
+
+  /** Alcance de carro (5/10/15 min) a partir de um ponto, via TomTom. */
+  reachableRange(from: UserPosition, minutes: number[]): Observable<ReachableRangeResponse> {
+    const params = new HttpParams()
+      .set('lat', String(from.latitude))
+      .set('lng', String(from.longitude))
+      .set('minutes', minutes.join(','))
+      .set('mode', 'car');
+    return this.http
+      .get<ReachableRangeResponse>(`${environment.apiUrl}/public/traffic/reachable-range`, { params })
       .pipe(timeout(15000));
   }
 

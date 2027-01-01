@@ -18,7 +18,7 @@ import { apiErrorMessage } from '../../core/api-error';
 import { PublicParkingService } from '../../core/public-parking.service';
 import { MetricsService } from '../../core/metrics.service';
 import { FavoritesService } from '../../core/favorites.service';
-import { TrafficService } from '../../core/traffic.service';
+import { ReachableRange, TrafficService } from '../../core/traffic.service';
 import { PublicCityResponse, PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips, AmenityCode, amenityOptionsFor } from '../../shared/amenities';
 import {
@@ -622,6 +622,19 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    */
   readonly trafficAvailable = signal(false);
   readonly trafficOn = signal(false);
+  /**
+   * Raio de alcance: painel 5/10/15 min. Carro = polígonos TomTom via
+   * API; a pé = círculos de estimativa (~5 km/h em linha reta, sem
+   * chamar endpoint — a TomTom não oferece a pé neste contrato).
+   */
+  readonly reachOpen = signal(false);
+  readonly reachMode = signal<'car' | 'walk'>('car');
+  readonly reachMinutes = signal<number[]>([5, 10, 15]);
+  readonly reachLoading = signal(false);
+  readonly reachError = signal<string | null>(null);
+  readonly reachNote = signal<string | null>(null);
+  /** Origem do desenho atual: pessoa ou centro do mapa (aviso honesto). */
+  readonly reachFromUser = signal(false);
   /** Mapa da home em tela cheia (mesmo padrão do detalhe). */
   readonly mapExpanded = signal(false);
   /** Rumo da pessoa em graus (0 = norte); null = sem sensor/GPS. */
@@ -644,6 +657,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private trafficFlowLayer: L.TileLayer | null = null;
   private trafficIncidentsLayer: L.TileLayer | null = null;
   private trafficSubscription: Subscription | null = null;
+  private reachLayer: L.LayerGroup | null = null;
+  private reachSubscription: Subscription | null = null;
+  /** Polígonos de carro já buscados p/ esta origem (chip não refaz a chamada). */
+  private reachCarCache: { key: string; ranges: ReachableRange[] } | null = null;
   private userMarker: L.Marker | null = null;
   private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
   private orientationListening = false;
@@ -876,6 +893,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (this.dharmaHideTimer) clearTimeout(this.dharmaHideTimer);
     this.searchSubscription?.unsubscribe();
     this.trafficSubscription?.unsubscribe();
+    this.reachSubscription?.unsubscribe();
     this.map?.remove();
     this.map = null;
   }
@@ -1232,6 +1250,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       (position) => {
         this.userLocation.set({ latitude: position.coords.latitude, longitude: position.coords.longitude });
         this.traffic.rememberPosition(this.userLocation()!);
+        if (this.reachOpen()) this.drawReach(false);
         this.captureGpsHeading(position);
         this.renderUserMarker();
         if (this.selectedCitySlug()) {
@@ -1410,6 +1429,178 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     }
   }
 
+  // ----- raio de alcance (carro TomTom / a pé estimativa) -----
+
+  toggleReach(): void {
+    const open = !this.reachOpen();
+    this.reachOpen.set(open);
+    if (open) this.drawReach(true);
+    else this.clearReachShapes();
+  }
+
+  setReachMode(mode: 'car' | 'walk'): void {
+    if (mode === this.reachMode()) return;
+    this.reachMode.set(mode);
+    this.reachError.set(null);
+    this.drawReach(true);
+  }
+
+  toggleReachMinute(minutes: number): void {
+    const current = this.reachMinutes();
+    if (current.includes(minutes)) {
+      if (current.length === 1) return; // pelo menos uma faixa visível
+      this.reachMinutes.set(current.filter((item) => item !== minutes));
+    } else {
+      this.reachMinutes.set([...current, minutes].sort((a, b) => a - b));
+    }
+    this.drawReach(false);
+  }
+
+  /** Localização só para o alcance: não dispara busca nem rola a página. */
+  locateForReach(): void {
+    if (!navigator.geolocation) {
+      this.reachError.set('Seu navegador não oferece localização — o alcance segue a partir do centro do mapa.');
+      return;
+    }
+    this.reachLoading.set(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        this.reachLoading.set(false);
+        this.userLocation.set({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        this.traffic.rememberPosition(this.userLocation()!);
+        this.captureGpsHeading(position);
+        this.renderUserMarker();
+        this.reachError.set(null);
+        this.drawReach(true);
+      },
+      () => {
+        this.reachLoading.set(false);
+        this.reachError.set('Não consegui obter sua localização — o alcance segue a partir do centro do mapa.');
+      },
+      { timeout: 10000, maximumAge: 60000 },
+    );
+  }
+
+  private clearReachShapes(): void {
+    this.reachSubscription?.unsubscribe();
+    this.reachLayer?.clearLayers();
+    this.reachLoading.set(false);
+  }
+
+  /**
+   * Desenha as faixas a partir da localização da pessoa; sem ela, do
+   * centro atual do mapa (o painel avisa). Carro busca na API uma vez
+   * por origem; a pé é círculo local de estimativa, sem endpoint.
+   */
+  private drawReach(fit: boolean): void {
+    if (!this.map || !this.reachOpen()) return;
+    const location = this.userLocation();
+    const center = this.map.getCenter();
+    const origin = location ?? { latitude: center.lat, longitude: center.lng };
+    this.reachFromUser.set(!!location);
+    if (!this.reachLayer) this.reachLayer = L.layerGroup().addTo(this.map);
+    if (this.reachMode() === 'walk') {
+      this.reachSubscription?.unsubscribe();
+      this.reachLoading.set(false);
+      this.reachError.set(null);
+      this.reachNote.set(null);
+      // ~5 km/h em linha reta: 5 min ≈ 420 m, 10 ≈ 830 m, 15 ≈ 1.250 m.
+      const ranges = this.reachMinutes().map((minutes) => ({
+        minutes,
+        shape: L.circle([origin.latitude, origin.longitude], {
+          radius: (minutes / 60) * 5000,
+          color: '#7c5f2c',
+          weight: 2,
+          dashArray: '6 6',
+          fillColor: '#c6a56b',
+          fillOpacity: minutes === 5 ? 0.22 : minutes === 10 ? 0.15 : 0.1,
+          interactive: false,
+        }),
+      }));
+      this.renderReachShapes(ranges, fit);
+      return;
+    }
+    const key = `${origin.latitude.toFixed(4)},${origin.longitude.toFixed(4)}`;
+    if (this.reachCarCache?.key === key) {
+      this.renderCarRanges(this.reachCarCache.ranges, fit);
+      return;
+    }
+    this.reachLoading.set(true);
+    this.reachError.set(null);
+    this.reachSubscription?.unsubscribe();
+    this.reachSubscription = this.traffic.reachableRange(origin, [5, 10, 15]).subscribe({
+      next: (response) => {
+        this.reachLoading.set(false);
+        const ranges = (response?.ranges ?? []).filter(
+          (range) => Array.isArray(range.boundary) && range.boundary.length > 2,
+        );
+        this.reachCarCache = { key, ranges };
+        if (ranges.length === 0) {
+          this.clearReachShapes();
+          this.reachError.set('A TomTom não devolveu o alcance agora. Tente de novo ou veja a estimativa a pé.');
+          return;
+        }
+        this.renderCarRanges(ranges, fit);
+      },
+      error: () => {
+        this.reachLoading.set(false);
+        this.clearReachShapes();
+        this.reachError.set('Alcance de carro indisponível agora (TomTom). A estimativa a pé continua funcionando.');
+      },
+    });
+  }
+
+  private renderCarRanges(ranges: ReachableRange[], fit: boolean): void {
+    const available = ranges.map((range) => range.minutes);
+    const missing = [5, 10, 15].filter((minutes) => !available.includes(minutes));
+    this.reachNote.set(
+      missing.length > 0
+        ? `A TomTom devolveu só ${available.join(', ')} min agora.`
+        : null,
+    );
+    const shapes = ranges
+      .filter((range) => this.reachMinutes().includes(range.minutes))
+      .map((range) => ({
+        minutes: range.minutes,
+        shape: L.polygon(range.boundary, {
+          color: '#24506b',
+          weight: 2,
+          fillColor: '#24506b',
+          fillOpacity: range.minutes === 5 ? 0.22 : range.minutes === 10 ? 0.15 : 0.1,
+          interactive: false,
+        }),
+      }));
+    this.renderReachShapes(shapes, fit);
+  }
+
+  /** Maior faixa primeiro (menores por cima) + rótulo "5 min" no topo de cada contorno. */
+  private renderReachShapes(
+    shapes: { minutes: number; shape: L.Polygon | L.Circle }[],
+    fit: boolean,
+  ): void {
+    if (!this.map || !this.reachLayer) return;
+    this.reachLayer.clearLayers();
+    const ordered = [...shapes].sort((a, b) => b.minutes - a.minutes);
+    for (const { minutes, shape } of ordered) {
+      shape.addTo(this.reachLayer);
+      const bounds = shape.getBounds();
+      L.tooltip({
+        permanent: true,
+        direction: 'top',
+        className: 'reach-label',
+        offset: [0, -2],
+      })
+        .setLatLng([bounds.getNorth(), bounds.getCenter().lng])
+        .setContent(`${minutes} min`)
+        .addTo(this.reachLayer);
+    }
+    if (fit && ordered.length > 0) {
+      const bounds = ordered[0].shape.getBounds();
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      this.map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15, animate: !reduced });
+    }
+  }
+
   useMyLocation(): void {
     void this.requestOrientationPermission();
     if (!navigator.geolocation) {
@@ -1428,6 +1619,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           longitude: position.coords.longitude,
         });
         this.traffic.rememberPosition(this.userLocation()!);
+        if (this.reachOpen()) this.drawReach(false);
         this.captureGpsHeading(position);
         this.renderUserMarker();
         // "Usar minha localização" volta a ser perto de mim.
