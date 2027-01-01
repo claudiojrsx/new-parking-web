@@ -76,6 +76,8 @@ export class ParkingDetail implements OnInit, OnDestroy {
   private routeCasing: L.Polyline | null = null;
   private userMarker: L.Marker | null = null;
   private watchId: number | null = null;
+  private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
+  private orientationListening = false;
   private destroyed = false;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -102,6 +104,17 @@ export class ParkingDetail implements OnInit, OnDestroy {
   readonly arrived = signal(false);
   /** Mapa seguindo a pessoa; arrastar o mapa pausa até recentralizar. */
   readonly following = signal(true);
+  /**
+   * Bússola da rota: rumo atual em graus (0 = norte), do sensor de
+   * orientação do aparelho ou do rumo do GPS em movimento. Null =
+   * sem sensor/sem movimento, e nada gira à toa. O mapa do Leaflet
+   * não rotaciona (girar o contêiner quebraria tiles e arrastar);
+   * quem gira é a seta no marcador e a agulha da bússola, que
+   * aponta o norte verdadeiro.
+   */
+  readonly headingDeg = signal<number | null>(null);
+  /** Seguir rumo ligado (seta visível) ou norte pra cima (seta some). */
+  readonly headingMode = signal(true);
   readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
   /** Selo/rótulo do tipo do local carregado. */
@@ -181,6 +194,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.subscription?.unsubscribe();
     this.driveTimeSubscription?.unsubscribe();
     this.stopWatching();
+    this.stopCompass();
     this.routeSubscription?.unsubscribe();
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.map?.remove();
@@ -333,6 +347,9 @@ export class ParkingDetail implements OnInit, OnDestroy {
       return;
     }
     this.trackClick('directionsClick');
+    // iOS exige gesto do usuário para liberar o sensor de orientação
+    // (bússola); o clique em "Como chegar" é esse gesto.
+    void this.requestOrientationPermission();
     this.routeError.set(null);
     if (!navigator.geolocation) {
       this.routeState.set('error');
@@ -392,6 +409,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
           this.following.set(true);
           this.drawRoute(lot, from, points);
           this.watchPosition(lot);
+          this.startCompass();
           this.scrollToMap();
         },
         error: () => {
@@ -446,11 +464,113 @@ export class ParkingDetail implements OnInit, OnDestroy {
       title: 'Você está aqui',
       icon: L.divIcon({
         className: 'user-location-wrap',
-        html: '<span class="user-location-dot"></span>',
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
+        // Seta de rumo (gira com a bússola/GPS) + ponto da posição.
+        html: '<span class="user-heading"><span class="user-heading-arrow"></span><span class="user-location-dot"></span></span>',
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
       }),
     }).addTo(this.map);
+    this.applyHeadingToMarker();
+  }
+
+  /** Gira a seta do marcador para o rumo atual (ou esconde sem rumo). */
+  private applyHeadingToMarker(): void {
+    const arrow = this.userMarker
+      ?.getElement()
+      ?.querySelector<HTMLElement>('.user-heading-arrow');
+    if (!arrow) return;
+    const heading = this.headingDeg();
+    if (heading === null || !this.headingMode()) {
+      arrow.style.opacity = '0';
+      return;
+    }
+    arrow.style.opacity = '1';
+    arrow.style.transform = `rotate(${heading}deg)`;
+  }
+
+  /**
+   * Novo rumo (sensor ou GPS): ignora tremida menor que 3° para a
+   * seta não ficar girando à toa com a pessoa parada.
+   */
+  private updateHeading(degrees: number): void {
+    if (!Number.isFinite(degrees)) return;
+    const normalized = ((degrees % 360) + 360) % 360;
+    const current = this.headingDeg();
+    if (current !== null) {
+      const diff = Math.abs(normalized - current) % 360;
+      if (Math.min(diff, 360 - diff) < 3) return;
+    }
+    this.headingDeg.set(Math.round(normalized));
+    this.applyHeadingToMarker();
+  }
+
+  /** Botão bússola: alterna seguir rumo / norte pra cima. */
+  toggleHeadingMode(): void {
+    void this.requestOrientationPermission();
+    this.headingMode.update((on) => !on);
+    this.applyHeadingToMarker();
+  }
+
+  /** "Rumo NE" a partir dos graus; null sem rumo conhecido. */
+  headingLabel(): string | null {
+    const heading = this.headingDeg();
+    if (heading === null) return null;
+    const points = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'];
+    return `Rumo ${points[Math.round(heading / 45) % 8]}`;
+  }
+
+  /**
+   * iOS 13+: o sensor de orientação só libera com permissão pedida
+   * num gesto do usuário. Sem permissão/sensor, a bússola usa só o
+   * rumo do GPS em movimento — sem erro na tela.
+   */
+  private async requestOrientationPermission(): Promise<void> {
+    const orientation = window.DeviceOrientationEvent as
+      | (typeof DeviceOrientationEvent & {
+          requestPermission?: () => Promise<string>;
+        })
+      | undefined;
+    if (!orientation?.requestPermission) return;
+    try {
+      await orientation.requestPermission();
+    } catch {
+      // Negou: segue só com o GPS.
+    }
+  }
+
+  private startCompass(): void {
+    if (this.orientationListening || typeof window === 'undefined') return;
+    this.orientationHandler = (event: DeviceOrientationEvent) => {
+      if (this.destroyed || this.routeState() !== 'active') return;
+      const webkitHeading = (
+        event as DeviceOrientationEvent & { webkitCompassHeading?: number }
+      ).webkitCompassHeading;
+      if (typeof webkitHeading === 'number' && Number.isFinite(webkitHeading)) {
+        this.updateHeading(webkitHeading);
+        return;
+      }
+      // alpha só vira rumo se for absoluto (referenciado ao norte);
+      // alpha relativo giraria para qualquer lado.
+      if (event.absolute && typeof event.alpha === 'number') {
+        const screenAngle = window.screen?.orientation?.angle ?? 0;
+        this.updateHeading(360 - event.alpha + screenAngle);
+      }
+    };
+    // Android expõe o evento absoluto; iOS usa o comum com
+    // webkitCompassHeading. Escuta os dois, o handler filtra.
+    window.addEventListener('deviceorientationabsolute', this.orientationHandler);
+    window.addEventListener('deviceorientation', this.orientationHandler);
+    this.orientationListening = true;
+  }
+
+  private stopCompass(): void {
+    if (this.orientationHandler) {
+      window.removeEventListener('deviceorientationabsolute', this.orientationHandler);
+      window.removeEventListener('deviceorientation', this.orientationHandler);
+    }
+    this.orientationHandler = null;
+    this.orientationListening = false;
+    this.headingDeg.set(null);
   }
 
   private watchPosition(lot: PublicParkingLotResponse): void {
@@ -464,6 +584,17 @@ export class ParkingDetail implements OnInit, OnDestroy {
           longitude: position.coords.longitude,
         };
         this.traffic.rememberPosition(current);
+        // Rumo do GPS só vale em movimento; parado ele vem null ou
+        // tremendo, e aí quem manda é o sensor de orientação.
+        const { heading, speed } = position.coords;
+        if (
+          typeof heading === 'number' &&
+          Number.isFinite(heading) &&
+          typeof speed === 'number' &&
+          speed > 1
+        ) {
+          this.updateHeading(heading);
+        }
         this.placeUserMarker(current);
         this.updateRemaining(lot, current);
         if (this.following() && this.map) {
@@ -501,6 +632,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
 
   stopRoute(): void {
     this.stopWatching();
+    this.stopCompass();
     this.routeSubscription?.unsubscribe();
     this.clearRouteLayers();
     this.routeState.set('idle');

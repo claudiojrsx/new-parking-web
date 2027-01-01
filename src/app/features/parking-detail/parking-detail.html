@@ -213,7 +213,28 @@
             <h2>Localização</h2>
             <div class="map-wrap">
               <div #mapEl class="detail-map" [class.is-routing]="routeState() === 'active'" role="application" aria-label="Mapa com a localização do local"></div>
+              @if (routeState() === 'active') {
+                <button
+                  type="button"
+                  class="map-compass"
+                  [class.is-off]="!headingMode()"
+                  (click)="toggleHeadingMode()"
+                  [attr.aria-pressed]="headingMode()"
+                  [title]="headingMode() ? 'Seguindo seu rumo — toque para norte pra cima' : 'Norte pra cima — toque para seguir seu rumo'"
+                  [attr.aria-label]="headingMode() ? 'Bússola seguindo seu rumo. Toque para norte pra cima' : 'Bússola com norte pra cima. Toque para seguir seu rumo'">
+                  <span
+                    class="map-compass-needle"
+                    [style.transform]="'rotate(' + (headingMode() && headingDeg() !== null ? -headingDeg()! : 0) + 'deg)'">
+                    <span class="map-compass-north">N</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 2 L15 12 L12 10 L9 12 Z" fill="currentColor" />
+                      <path d="M12 22 L9 12 L12 14 L15 12 Z" fill="currentColor" opacity="0.35" />
+                    </svg>
+                  </span>
+                </button>
+              }
             </div>
+            <a class="btn btn-primary detail-map-maps" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">Abrir no Maps</a>
             @if (routeState() === 'active' && routeInfo(); as route) {
               <div class="route-panel" aria-live="polite">
                 <div class="route-panel-info">
@@ -229,7 +250,10 @@
                   } @else if (remainingLabel(); as remaining) {
                     <span>· {{ remaining }}</span>
                   }
-                  <span class="route-panel-note">Rota: TomTom · sem voz/passo a passo nesta versão</span>
+                  @if (headingMode() && headingLabel(); as heading) {
+                    <span>· {{ heading }}</span>
+                  }
+                  <span class="route-panel-note">Rota: TomTom · bússola no mapa mostra seu rumo · sem voz/passo a passo nesta versão</span>
                 </div>
                 <div class="route-panel-actions">
                   @if (!following()) {

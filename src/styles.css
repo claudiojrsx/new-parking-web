@@ -1848,3 +1848,33 @@ button,
     padding: 0 2.3rem 0 2.6rem;
   }
 }
+
+/* marcador da pessoa na rota: ponto + seta de rumo que gira com a
+   bússola/GPS (escondida sem rumo conhecido) */
+.user-heading {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.user-heading-arrow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.user-heading-arrow::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  transform: translateX(-50%);
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 15px solid var(--primary);
+  filter: drop-shadow(0 1px 2px rgb(19 40 58 / 0.35));
+}
