@@ -257,7 +257,10 @@
               }
             </div>
             <!-- Como chegar (rota na Maré) e Abrir no Maps lado a lado,
-                 os dois azuis, logo embaixo do mini-mapa -->
+                 os dois azuis, logo embaixo do mini-mapa. Com rota ativa,
+                 o par some daqui: fica só o do painel da rota logo abaixo,
+                 sem duplicar os mesmos botões. -->
+            @if (!(routeState() === 'active' && routeInfo())) {
             <div class="detail-map-actions">
               <button type="button" class="btn btn-primary" (click)="startRoute()" [disabled]="routeState() === 'loading'">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -271,6 +274,7 @@
               </button>
               <a class="btn btn-primary" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">Abrir no Maps</a>
             </div>
+            }
             @if (routeState() === 'active' && routeInfo(); as route) {
               <div class="route-panel" aria-live="polite">
                 <div class="route-panel-info">
