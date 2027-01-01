@@ -2003,6 +2003,33 @@ button,
   filter: drop-shadow(0 1px 2px rgb(19 40 58 / 0.35));
 }
 
+/* Heading-up da rota (detalhe): o contêiner do mapa vira um quadrado
+   com o lado da diagonal da área visível e gira pelo rumo, recortado
+   pelo wrap — tiles cobrem os cantos em qualquer ângulo, sem escalar.
+   Zoom/atribuição/bússola ficam fora do contêiner, retos e tocáveis.
+   O pino do destino contra-gira em torno da ponta (letra legível,
+   ponta no lugar) e a seta da pessoa aponta para cima da tela. */
+.map-wrap.is-heading-up{height:58dvh;min-height:380px;max-height:560px}
+.map-wrap.is-heading-up.is-routing{min-height:420px;max-height:600px}
+@media(max-width:480px){.map-wrap.is-heading-up.is-routing{min-height:400px}}
+@media(min-width:760px){.map-wrap.is-heading-up{height:480px;max-height:none}.map-wrap.is-heading-up.is-routing{height:520px}}
+.map-wrap.is-expanded.is-heading-up{height:100dvh;min-height:0;max-height:none}
+.map-wrap .detail-map.is-heading-up{position:absolute;left:50%;top:50%;width:var(--map-rotate-size,100%);height:var(--map-rotate-size,100%);min-height:0;max-height:none;transform:translate(-50%,-50%) rotate(var(--map-rotation,0deg));transform-origin:center;transition:transform var(--map-rotation-duration,.45s) cubic-bezier(.22,.61,.36,1);touch-action:none;will-change:transform}
+.map-wrap .detail-map.is-heading-up .parking-pin{transform:rotate(calc(-45deg + var(--map-counter-rotation,0deg)));transform-origin:0 100%;transition:transform var(--map-rotation-duration,.45s) cubic-bezier(.22,.61,.36,1),box-shadow .18s ease,background-color .18s ease}
+.map-wrap .detail-map.is-heading-up .parking-pin.is-selected{transform:rotate(calc(-45deg + var(--map-counter-rotation,0deg))) scale(1.16)}
+.map-wrap .detail-map.is-heading-up .user-heading-arrow{transition-duration:var(--map-rotation-duration,.45s),.25s}
+.map-wrap.is-heading-up .map-compass-needle{transition-duration:var(--map-rotation-duration,.45s)}
+.map-zoom-controls{position:absolute;top:.6rem;left:.6rem;z-index:800;display:grid;border:1px solid var(--border-strong);border-radius:var(--radius-sm);overflow:hidden;box-shadow:var(--shadow);background:var(--surface)}
+.map-zoom-controls button{width:38px;height:38px;display:grid;place-items:center;border:0;background:var(--surface);color:var(--heading);font:inherit;font-size:1.15rem;font-weight:700;line-height:1;cursor:pointer}
+.map-zoom-controls button+button{border-top:1px solid var(--border)}
+.map-zoom-controls button:hover{background:var(--primary-soft)}
+.map-zoom-controls button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.map-attribution-custom{position:absolute;left:.45rem;bottom:.45rem;z-index:790;padding:.08rem .4rem;border-radius:6px;background:var(--map-attribution-bg);color:var(--muted);font-size:10px;line-height:1.5}
+.map-attribution-custom a{color:var(--primary-ink)}
+.map-wrap.is-expanded .map-zoom-controls{top:calc(.6rem + env(safe-area-inset-top));left:calc(.6rem + env(safe-area-inset-left))}
+.map-wrap.is-expanded .map-attribution-custom{left:calc(.45rem + env(safe-area-inset-left));bottom:calc(.45rem + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:reduce){.map-wrap .detail-map.is-heading-up,.map-wrap .detail-map.is-heading-up .parking-pin,.map-wrap.is-heading-up .map-compass-needle{transition:none}}
+
 /* Bolinha de pinos agrupados (cluster no zoom afastado, home):
    petróleo com anel champanhe e contagem branca; tamanho cresce
    com a quantidade. Tocar aproxima e o grupo abre em pinos. */
