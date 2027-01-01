@@ -284,6 +284,7 @@ export function amenityLabel(code: string): string {
       display: inline-flex;
       align-items: center;
       gap: 0.38rem;
+      max-width: 100%;
       padding: 0.22rem 0.7rem;
       border-radius: 999px;
       background: var(--surface-2);
@@ -291,7 +292,8 @@ export function amenityLabel(code: string): string {
       color: var(--text-2);
       font-size: 0.83rem;
       font-weight: 600;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
+      text-align: left;
     }
 
     .amenity-chip svg {
@@ -304,7 +306,7 @@ export function amenityLabel(code: string): string {
     }
 
     button.amenity-chip.is-toggle {
-      min-height: 38px;
+      min-height: 42px;
       padding: 0.4rem 0.85rem;
       font: inherit;
       font-size: 0.88rem;

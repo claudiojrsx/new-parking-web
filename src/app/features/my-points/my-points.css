@@ -53,3 +53,9 @@
 .transaction-main span { display: block; }
 .transaction-description { color: var(--heading); font-weight: 600; overflow-wrap: anywhere; }
 .transaction-points { flex: none; font-size: 1.08rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 480px) {
+  .exchanged-body { min-width: min(200px, 100%); }
+  .balance-card { padding: 1rem; }
+  .state-card, .empty { padding: 2rem 1rem; }
+}

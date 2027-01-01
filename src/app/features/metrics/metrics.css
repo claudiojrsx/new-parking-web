@@ -279,3 +279,20 @@
     font-size: 0.6rem;
   }
 }
+
+/* Responsivo (auditoria 01/01/2027): 30 rótulos do gráfico não se
+   sobrepõem no celular (mostra 1 a cada 5 + o último). */
+@media (max-width: 860px) {
+  .chart:has(> .chart-col:nth-child(15))
+    .chart-col:not(:nth-child(5n + 1)):not(:last-child) .chart-label {
+    visibility: hidden;
+  }
+}
+@media (max-width: 480px) {
+  .period-toggle { width: 100%; }
+  .period-toggle button { flex: 1 1 0; padding-inline: 0.5rem; }
+  .lot-select { max-width: none; }
+  .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-card, .chart-card { padding: var(--space-4); }
+  .metric-label { overflow-wrap: anywhere; }
+}

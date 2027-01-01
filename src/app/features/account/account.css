@@ -321,3 +321,10 @@
     font-size: 1.7rem;
   }
 }
+
+@media (max-width: 480px) {
+  .account-card { padding: 1.05rem 1rem; }
+  .shortcut { padding: 0.9rem 1rem; }
+  .profile-photo { gap: 0.85rem; }
+  .profile-photo-actions .btn, .owner-form-actions .btn { flex: 1 1 auto; }
+}

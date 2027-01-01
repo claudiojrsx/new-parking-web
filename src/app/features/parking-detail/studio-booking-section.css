@@ -154,3 +154,9 @@
 }
 .service-total strong { color: var(--primary-ink); font-variant-numeric: tabular-nums; }
 .summary-services { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.15rem; }
+
+@media (max-width: 480px) {
+  .booking-summary dt { width: 84px; }
+  .booking-invite-actions .btn, .booking-sent-actions .btn,
+  .booking-unavailable-actions .btn { flex: 1 1 auto; }
+}

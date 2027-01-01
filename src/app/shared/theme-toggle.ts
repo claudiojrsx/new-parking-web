@@ -45,6 +45,7 @@ import { ThemePreference, ThemeService } from '../core/theme.service';
     }
     .theme-toggle-options {
       display: inline-flex;
+      max-width: 100%;
       gap: 2px;
       padding: 2px;
       border: 1px solid var(--border-strong);
@@ -58,7 +59,8 @@ import { ThemePreference, ThemeService } from '../core/theme.service';
       font: inherit;
       font-size: 0.84rem;
       font-weight: 600;
-      padding: 0.32rem 0.7rem;
+      min-height: 36px;
+      padding: 0.45rem 0.75rem;
       border-radius: 999px;
       cursor: pointer;
       touch-action: manipulation;

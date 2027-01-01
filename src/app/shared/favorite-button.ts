@@ -121,7 +121,7 @@ import { MetricsService } from '../core/metrics.service';
     /* Variante com rótulo (detalhe): pílula na altura dos demais botões. */
     .favorite-button.with-label {
       width: auto;
-      min-height: 38px;
+      min-height: 42px;
       height: auto;
       padding: 0.45rem 1rem;
       font: inherit;

@@ -117,3 +117,10 @@
   background: var(--surface); color: var(--muted);
   font-size: 0.78rem; font-weight: 700; white-space: nowrap;
 }
+
+@media (max-width: 480px) {
+  .coupon-main { min-width: min(220px, 100%); }
+  .coupon-qr-wrap { margin-inline: auto; }
+  .coupon-actions .btn { flex: 1 1 auto; }
+  .empty { padding: 2rem 1rem; }
+}

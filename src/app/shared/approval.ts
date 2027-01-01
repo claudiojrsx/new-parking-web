@@ -142,9 +142,10 @@ export class ApprovalBadge {
     </span>
   `,
   styles: `
-    :host { display: inline-flex; }
+    :host { display: inline-flex; max-width: 100%; min-width: 0; }
     .verified-badge {
       display: inline-flex; align-items: center; gap: 0.35rem;
+      max-width: 100%;
       padding: 0.22rem 0.7rem; border-radius: 999px;
       font-size: 0.83rem; font-weight: 700; white-space: nowrap;
       background: var(--primary-soft); color: var(--primary-ink);

@@ -168,24 +168,6 @@
   }
 }
 
-.share-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.85rem 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 1.25rem;
-}
-
-.share-label {
-  font-weight: 700;
-  font-size: 0.85rem;
-  color: var(--text-2);
-  margin-right: 0.2rem;
-}
-
 .link-copied {
   font-weight: 700;
   font-size: 0.88rem;
@@ -663,3 +645,13 @@
 .map-wrap.is-expanded .map-traffic-toggle{top:calc(.7rem + env(safe-area-inset-top))}
 .map-wrap.is-expanded .map-compass{top:calc(3.7rem + env(safe-area-inset-top))}
 .map-wrap.is-expanded .map-expand-toggle{bottom:calc(.8rem + env(safe-area-inset-bottom));right:calc(.8rem + env(safe-area-inset-right))}
+
+/* responsivo: textos longos, ações e controles do mini-mapa */
+.detail-body h1,.detail-description,.detail-address span{overflow-wrap:anywhere}
+.detail-address span{min-width:0}
+.week-hours-label{min-width:0;text-align:right}
+:host ::ng-deep .detail-map .leaflet-control-attribution{margin-right:3.85rem;margin-bottom:.45rem;border-radius:6px}
+@media(max-width:640px){:host ::ng-deep .detail-map .leaflet-bar a{width:38px;height:38px;line-height:38px}}
+@media(max-width:480px){
+.detail-actions .detail-action-main,.detail-actions .detail-action-maps,.detail-map-actions .btn{padding-inline:.45rem;font-size:.92rem}
+.detail-actions-secondary .btn{flex:1 1 auto}}

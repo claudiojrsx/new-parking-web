@@ -65,3 +65,12 @@
 .table-rename input{flex:1;min-width:140px;min-height:38px;padding:.45rem .7rem;font:inherit;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text)}
 .confirm-inline{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-weight:600}
 @media (max-width:560px){.table-card{flex-direction:column}.table-qr{align-self:center}.date-row{width:100%}.order-actions .btn{flex:1}}
+
+@media (max-width:560px){
+  .head-actions,.head-actions .btn{flex:1 1 auto}
+  .card-actions .btn,.table-actions .btn{flex:1 1 auto}
+  .manager-card{padding:1rem}
+  .state-card{padding:2rem 1rem}
+}
+.table-create .field{min-width:min(200px,100%)}
+.date-field input{max-width:100%}

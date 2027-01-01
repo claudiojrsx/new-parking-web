@@ -111,17 +111,21 @@ export class EventCategoryIcon {
       } @else {
         <app-event-category-icon [category]="event().category" [size]="13" />
       }
-      {{ label() }}
+      <span class="today-event-label">{{ label() }}</span>
     </span>
   `,
   styles: `
-    :host { display: inline-flex; }
+    :host { display: inline-flex; max-width: 100%; min-width: 0; }
     .today-event-badge {
       display: inline-flex; align-items: center; gap: 0.38rem;
+      max-width: 100%;
       padding: 0.22rem 0.7rem; border-radius: 999px;
       font-size: 0.83rem; font-weight: 700; white-space: nowrap;
       background: var(--accent-soft); color: var(--accent-ink);
       border: 1px solid var(--accent-border); font-variant-numeric: tabular-nums;
+    }
+    .today-event-label {
+      min-width: 0; overflow: hidden; text-overflow: ellipsis;
     }
     .today-event-badge.is-ongoing {
       background: var(--success-soft); color: var(--success);

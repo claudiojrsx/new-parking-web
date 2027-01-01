@@ -1,7 +1,4 @@
 
-.public-page {
-  max-width: 1180px;
-}
 .filters {
   display: grid;
   gap: 1rem;
@@ -13,6 +10,7 @@
 }
 .filters .field {
   margin: 0;
+  min-width: 0;
 }
 .filters-main {
   display: grid;
@@ -38,7 +36,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 38px;
+  min-height: 42px;
+  max-width: 100%;
   padding: 0.4rem 0.85rem;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -76,11 +75,13 @@
 }
 .btn-clear-filters {
   margin-left: auto;
-  min-height: 38px;
+  min-height: 42px;
+  white-space: normal;
   color: var(--danger);
 }
 .reference-hint {
   margin: 0.65rem 0.2rem 0;
+  overflow-wrap: anywhere;
 }
 .layout {
   display: grid;
@@ -111,13 +112,16 @@
   margin: 0.2rem 0 0.85rem;
 }
 .results-head h2 {
+  min-width: 0;
   margin: 0;
   font-size: 1.12rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .lot-list {
   display: grid;
   gap: 0.85rem;
+  min-width: 0;
 }
 .skeleton-card {
   height: 118px;
@@ -133,6 +137,7 @@
 .state-card p {
   margin: 0 auto 0.9rem;
   max-width: 44ch;
+  overflow-wrap: anywhere;
 }
 @media (min-width: 640px) {
   .filters-main {
@@ -183,8 +188,9 @@
   display: flex;
   gap: 0.35rem;
   margin-bottom: 0.9rem;
-  padding: 0.35rem 0.9rem;
-  scroll-padding-inline: 0.9rem;
+  padding: 0.35rem 1.05rem;
+  scroll-padding-inline: 1.05rem;
+  overscroll-behavior-x: contain;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
@@ -201,7 +207,7 @@
   justify-content: center;
   gap: 0.42rem;
   flex: 1 1 auto;
-  min-height: 38px;
+  min-height: 42px;
   padding: 0.4rem 0.9rem;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -234,8 +240,9 @@
   display: flex;
   gap: 0.45rem;
   margin: -0.25rem 0 0.9rem;
-  padding: 0.15rem 0.9rem;
-  scroll-padding-inline: 0.9rem;
+  padding: 0.15rem 1.05rem;
+  scroll-padding-inline: 1.05rem;
+  overscroll-behavior-x: contain;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -248,7 +255,7 @@
   justify-content: center;
   gap: 0.38rem;
   flex: 0 0 auto;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0.35rem 0.85rem;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
@@ -292,10 +299,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
+  min-width: 0;
 }
 .legend-pin {
   display: grid;
   place-items: center;
+  flex: none;
   width: 20px;
   height: 20px;
   border-radius: 50% 50% 50% 0;
@@ -340,20 +349,6 @@
   -webkit-backdrop-filter: blur(3px) saturate(0.85);
   pointer-events: none;
   animation: search-loading-in 0.25s ease both;
-}
-.search-loading {
-  display: grid;
-  justify-items: center;
-  gap: 0.8rem;
-  padding: 1.4rem 1.8rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow);
-  font-size: 1rem;
-  font-weight: 600;
-  text-align: center;
 }
 @keyframes search-loading-in {
   from { opacity: 0; }
@@ -424,25 +419,32 @@
     linear-gradient(135deg, var(--primary-soft), var(--surface) 62%);
   box-shadow: var(--shadow);
 }
+.search-hero-text {
+  min-width: 0;
+}
 .search-hero h1 {
   margin: 0.15rem 0 0.4rem;
   font-size: clamp(1.7rem, 3.6vw, 2.5rem);
   line-height: 1.12;
+  overflow-wrap: anywhere;
 }
 .search-hero p {
   margin: 0;
   max-width: 68ch;
+  overflow-wrap: anywhere;
 }
 .hero-search {
   display: grid;
   gap: 0.7rem;
   align-items: stretch;
+  min-width: 0;
 }
 .hero-search .filter-search {
   margin: 0;
   display: flex;
 }
 .hero-search .filter-search input {
+  min-width: 0;
   height: 46px;
   min-height: 46px;
   font-size: 1rem;
@@ -485,15 +487,17 @@
     height: calc(100dvh - 170px);
     min-height: 460px;
   }
-  .lot-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
   .skeleton-card {
     height: 320px;
   }
 }
-@media (min-width: 700px) and (max-width: 1099px) {
+@media (min-width: 1280px) {
+  .lot-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (min-width: 700px) and (max-width: 979px) {
   .lot-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
@@ -512,7 +516,7 @@
     align-items: center;
     gap: 0.5rem;
     width: 100%;
-    min-height: 42px;
+    min-height: 44px;
     padding: 0.45rem 0.7rem;
     border: 0;
     border-radius: var(--radius);
@@ -603,4 +607,5 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
 

@@ -46,3 +46,10 @@
 .dialog-text { margin: 0 0 0.7rem; font-weight: 600; }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
 .reservation-service{margin:.45rem 0 0;font-weight:700;color:var(--primary-ink);overflow-wrap:anywhere}
+
+@media (max-width: 560px) {
+  .head-actions, .head-actions .btn { flex: 1 1 auto; }
+  .settings-save { justify-self: stretch; }
+  .dialog-actions .btn { flex: 1 1 auto; }
+  .state-card { padding: 2rem 1rem; }
+}

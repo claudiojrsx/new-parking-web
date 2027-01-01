@@ -53,3 +53,8 @@
   display: flex; align-items: center; gap: 0.45rem;
   font-weight: 700; color: var(--success);
 }
+
+@media (max-width: 480px) {
+  .reservation-invite-actions .btn, .reservation-sent-actions .btn { flex: 1 1 auto; }
+  .reservation-submit { width: 100%; }
+}

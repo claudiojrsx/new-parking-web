@@ -244,3 +244,12 @@
 }
 .menu-badge.is-duration{background:var(--primary-soft);border:1px solid var(--primary-border);color:var(--primary-ink);text-transform:none;letter-spacing:0}
 
+/* Responsivo: folha de montagem e barra do pedido respeitam a
+   área segura inferior (home indicator). */
+:host .builder-sheet { padding-bottom: calc(1.15rem + env(safe-area-inset-bottom)); }
+:host .cart-bar { bottom: calc(0.8rem + env(safe-area-inset-bottom)); }
+@media (max-width: 480px) {
+  :host .cart-bar { bottom: calc(0.6rem + env(safe-area-inset-bottom)); }
+  .menu-thumb { width: 54px; height: 54px; }
+  .menu-thumb.is-large { width: 64px; height: 64px; }
+}

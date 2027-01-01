@@ -166,3 +166,8 @@
   .head-actions { flex-wrap: wrap; }
   .head-actions, .head-actions .btn { flex: 1 1 auto; }
 }
+
+@media (max-width: 560px) {
+  .state-actions { flex-wrap: wrap; }
+  .camera-form-actions .btn, .consent-bar-actions .btn { flex: 1 1 auto; }
+}

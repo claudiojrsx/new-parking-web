@@ -223,7 +223,6 @@ html {
      escala em rem a aplicação inteira de forma proporcional,
      respeitando o tamanho de fonte do navegador do usuário. */
   font-size: 84.375%;
-  min-width: 320px;
   scroll-behavior: smooth;
   background: var(--bg);
 }
@@ -231,6 +230,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
+  overflow-x: clip;
   font-family: var(--font);
   background: var(--bg);
   color: var(--text);
@@ -576,6 +576,7 @@ input[type="number"] {
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
+  overflow-wrap: anywhere;
   border-radius: var(--radius-sm);
   padding: 0.8rem 1rem;
   margin: 0 0 1rem;
@@ -749,8 +750,8 @@ input[type="number"] {
   flex: none;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   margin: -0.25rem -0.15rem -0.25rem 0.1rem;
   padding: 0;
   border: 0;
@@ -1647,7 +1648,7 @@ button,
 /* Abas/chips roláveis: respiro lateral + fade nas bordas indicando
    que o trilho continua (pedido do Claudio, foto mobile 30/12/2026).
    O padding mantém a primeira/última pílula fora do fade em repouso. */
-.type-tabs,.food-chips{-webkit-mask-image:linear-gradient(90deg,transparent,#000 1.6rem,#000 calc(100% - 1.6rem),transparent);mask-image:linear-gradient(90deg,transparent,#000 1.6rem,#000 calc(100% - 1.6rem),transparent)}
+.type-tabs,.food-chips{-webkit-mask-image:linear-gradient(90deg,transparent,#000 1rem,#000 calc(100% - 1rem),transparent);mask-image:linear-gradient(90deg,transparent,#000 1rem,#000 calc(100% - 1rem),transparent)}
 
 /* Listagem gradativa da busca (30/12/2026): contador + sentinela +
    botão "Mostrar mais". No CSS global porque o do componente está
@@ -1667,6 +1668,40 @@ button,
 
 .results-more p {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+.results-more .btn {
+  min-height: 42px;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Responsivo da home (01/01/2027): regras da busca no global para o
+   CSS do componente não estourar o budget, como o resto da home. */
+.lot-list > * { min-width: 0; }
+.state-card .btn { min-height: 42px; max-width: 100%; white-space: normal; }
+.search-invite-actions .btn { flex: 1 1 9rem; min-height: 42px; white-space: normal; }
+.filters .field select { text-overflow: ellipsis; }
+.toggle > span { min-width: 0; overflow-wrap: anywhere; }
+.search-loading {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  max-width: calc(100vw - 2rem);
+  overflow-wrap: anywhere;
+  padding: 1.4rem 1.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+/* busca do hero em 16px no celular: iOS não dá zoom ao focar */
+@media (max-width: 860px) {
+  .hero-search .filter-search input { font-size: 16px; }
 }
 
 .results-sentinel {
@@ -1696,7 +1731,8 @@ button,
 .hero-weather-wrap { position: absolute; top: 0.9rem; right: 0.9rem; z-index: 3; }
 .hero-weather {
   display: inline-flex; align-items: center; gap: 0.4rem;
-  min-height: 38px; padding: 0.35rem 0.8rem; border-radius: 999px;
+  max-width: 100%;
+  min-height: 42px; padding: 0.35rem 0.8rem; border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   background: linear-gradient(120deg,
     color-mix(in srgb, var(--primary) 16%, transparent),
@@ -1712,18 +1748,25 @@ button,
 .hero-weather-temp { font-weight: 800; font-size: 1.05rem; line-height: 1; }
 .hero-weather-city { color: var(--muted); font-size: 0.82rem; font-weight: 600; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero-weather-detail {
-  position: absolute; top: calc(100% + 0.45rem); right: 0; min-width: 12.5rem;
+  position: absolute; top: calc(100% + 0.45rem); right: 0;
+  width: max-content; max-width: min(17rem, calc(100vw - 4rem));
+  min-width: min(12.5rem, calc(100vw - 4rem));
   display: grid; gap: 0.2rem; padding: 0.75rem 0.9rem;
   border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); color: var(--text); box-shadow: var(--shadow-float, var(--shadow));
   font-size: 0.88rem;
 }
 .hero-weather-detail small { color: var(--muted); }
+@media (min-width: 641px) and (max-width: 1099px) {
+  .search-hero:has(.hero-weather-wrap) .search-hero-text { padding-right: 11rem; }
+}
 @media (max-width: 640px) {
-  .hero-weather-wrap { top: 0.65rem; right: 0.65rem; }
-  .hero-weather { min-height: 34px; padding: 0.25rem 0.65rem; }
-  .hero-weather-city { max-width: 6.5rem; }
-  .search-hero .eyebrow { padding-right: 8.5rem; }
+  .hero-weather-wrap {
+    position: relative; top: auto; right: auto;
+    justify-self: end; max-width: 100%; margin-bottom: -0.25rem;
+  }
+  .hero-weather { min-height: 40px; padding: 0.3rem 0.7rem; }
+  .hero-weather-city { max-width: 7.5rem; }
 }
 
 /* Card sobreposto do mapa: tocar no corpo voa até o local. */
@@ -1829,8 +1872,11 @@ button,
   width: 100%;
   height: 48px;
   min-height: 48px;
-  padding-inline: 1.1rem;
+  padding-inline: 0.75rem;
   font-size: 0.84rem;
+  line-height: 1.15;
+  white-space: normal;
+  text-align: center;
 }
 .hero-search .btn-location svg {
   flex: none;
@@ -1849,10 +1895,12 @@ button,
 }
 .hero-city select {
   width: 100%;
+  min-width: 0;
   height: 48px;
   min-height: 48px;
   border-radius: 999px;
   padding: 0 2.45rem 0 2.75rem;
+  text-overflow: ellipsis;
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--text);
@@ -1870,15 +1918,21 @@ button,
     gap: 0.55rem;
   }
   .hero-search .btn-location {
-    padding-inline: 0.9rem;
-    font-size: 0.78rem;
+    padding-inline: 0.55rem;
+    font-size: 0.8rem;
+  }
+  .hero-search .btn-location svg {
+    width: 18px;
+    height: 18px;
   }
   .hero-city svg {
-    left: 0.95rem;
+    left: 0.85rem;
+    width: 18px;
+    height: 18px;
   }
   .hero-city select {
-    font-size: 0.78rem;
-    padding: 0 2.3rem 0 2.6rem;
+    font-size: 0.8rem;
+    padding: 0 2rem 0 2.35rem;
   }
 }
 
@@ -1919,7 +1973,7 @@ button,
 .pin-cluster{display:grid;place-items:center;border-radius:50%;background:var(--primary);border:2px solid #fff;box-shadow:0 0 0 3px var(--accent),0 6px 16px -6px rgb(19 40 58 / .4);color:#fff;font-weight:800;font-size:.95rem;cursor:pointer;transition:transform .15s ease}
 .pin-cluster:hover{transform:scale(1.08)}
 .pin-cluster-wrap:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:50%}
-.map-legend .legend-cluster{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--primary);border:1.5px solid #fff;box-shadow:0 0 0 2px var(--accent);color:#fff;font-size:.62rem;font-weight:800}
+.map-legend .legend-cluster{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--primary);border:1.5px solid #fff;box-shadow:0 0 0 2px var(--accent);color:#fff;font-size:.62rem;font-weight:800}
 
 /* Painel do raio de alcance (home): canto superior esquerdo, abaixo
    do zoom, sem cobrir controles (direita) nem o card do celular. */
@@ -1951,9 +2005,9 @@ button,
 
 /* Offline honesto (home): aviso da última busca salva + nota do
    limite dos tiles com botão de limpar o cache do aparelho. */
-.offline-banner{margin:.55rem 0 0;padding:.6rem .85rem;border:1px solid var(--accent-border);border-radius:var(--radius);background:var(--accent-soft);color:var(--accent-ink-strong);font-size:.88rem;font-weight:600}
-.offline-note{margin:.55rem .2rem 0;line-height:1.45}
-.offline-clear{padding:0;border:0;background:none;color:var(--primary-ink);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.offline-banner{margin:.55rem 0 0;padding:.6rem .85rem;overflow-wrap:anywhere;border:1px solid var(--accent-border);border-radius:var(--radius);background:var(--accent-soft);color:var(--accent-ink-strong);font-size:.88rem;font-weight:600}
+.offline-note{margin:.55rem .2rem 0;line-height:1.45;overflow-wrap:anywhere}
+.offline-clear{display:inline-block;padding:.4rem .25rem;margin:-.4rem -.25rem;border:0;background:none;color:var(--primary-ink);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .offline-clear:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 
 /* Responsivo do mapa da home (01/01/2027, foto do Claudio): os
@@ -1976,3 +2030,8 @@ button,
 .map-wrap.is-expanded .map-selected-photo{height:92px;align-self:start;aspect-ratio:1}
 .map-wrap.is-expanded .map-selected-top{padding-right:2.5rem}
 .map-wrap.is-expanded .map-selected-close{top:.45rem;right:.45rem;z-index:2;width:36px;height:36px}
+
+/* Campos em 16px no celular: iOS Safari não dá zoom automático ao focar. */
+@media (max-width: 860px) {
+  input, select, textarea { font-size: 16px; }
+}

@@ -210,3 +210,9 @@
   .head-actions, .head-actions .btn { flex: 1 1 auto; }
   .validate-actions, .validate-actions .btn { flex: 1 1 auto; }
 }
+
+@media (max-width: 560px) {
+  .state-actions { flex-wrap: wrap; }
+  .coupon-form-actions .btn { flex: 1 1 auto; }
+  .campaign-head { flex-wrap: wrap; }
+}

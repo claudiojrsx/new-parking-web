@@ -216,3 +216,19 @@
   bottom: calc(0.6rem + env(safe-area-inset-bottom));
   max-height: calc(100% - 1.2rem - env(safe-area-inset-bottom));
 }
+
+/* Responsivo (auditoria 01/01/2027): cartão acima da atribuição do
+   mapa; em 360px o botão "Passo a passo" desce para a própria linha
+   em vez de espremer a instrução. */
+.route-guidance { bottom: calc(0.6rem + 1.1rem); }
+.route-guidance-instruction, .route-step-instruction { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .route-guidance { bottom: calc(0.5rem + 1.1rem); }
+  .route-guidance-head { flex-wrap: wrap; }
+  .route-guidance-text { flex: 1 1 calc(100% - 3.4rem); }
+  .route-guidance-toggle { margin-left: auto; }
+}
+:host-context(.map-wrap.is-expanded) .route-guidance {
+  bottom: calc(0.6rem + 1.1rem + env(safe-area-inset-bottom));
+  max-height: calc(100% - 2.3rem - env(safe-area-inset-bottom));
+}

@@ -169,10 +169,12 @@ import { chipPrices, spotsState } from './parking-info';
     }
 
     .lot-name {
+      min-width: 0;
       font-weight: 700;
       font-size: 1.05rem;
       letter-spacing: -0.02em;
       color: var(--heading);
+      overflow-wrap: anywhere;
     }
 
     .distance-badge {
@@ -185,11 +187,13 @@ import { chipPrices, spotsState } from './parking-info';
       font-weight: 700;
       font-size: 0.82rem;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .lot-address {
       font-size: 0.92rem;
       line-height: 1.45;
+      overflow-wrap: anywhere;
     }
 
     .lot-meta {
@@ -197,15 +201,24 @@ import { chipPrices, spotsState } from './parking-info';
       flex-wrap: wrap;
       gap: 0.45rem;
       margin-top: 0.3rem;
+      min-width: 0;
+    }
+
+    /* selo nenhum passa da largura do card (nome de evento longo etc.) */
+    .lot-meta > * {
+      max-width: 100%;
+      min-width: 0;
     }
 
     .spots-chip,
     .price-chip {
+      max-width: 100%;
       padding: 0.22rem 0.7rem;
       border-radius: 999px;
       font-size: 0.83rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
 
     .spots-chip {
@@ -234,6 +247,7 @@ import { chipPrices, spotsState } from './parking-info';
 
     .lot-hours {
       margin-top: 0.15rem;
+      overflow-wrap: anywhere;
     }
 
     /* foto de capa do card (+ coração e selo com a quantidade da galeria) */
@@ -260,6 +274,7 @@ import { chipPrices, spotsState } from './parking-info';
       top: 0.7rem;
       left: 0.7rem;
       z-index: 1;
+      max-width: calc(100% - 4.8rem);
     }
 
     .lot-description {
@@ -269,6 +284,7 @@ import { chipPrices, spotsState } from './parking-info';
       overflow: hidden;
       font-size: 0.92rem;
       line-height: 1.45;
+      overflow-wrap: anywhere;
     }
 
     .price-chip.is-muted {
@@ -290,7 +306,8 @@ import { chipPrices, spotsState } from './parking-info';
       color: var(--accent-ink-strong);
       border: 1px solid var(--accent-border);
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
 
     .lot-tags {

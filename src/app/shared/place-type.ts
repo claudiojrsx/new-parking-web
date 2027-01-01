@@ -351,17 +351,22 @@ export class PlaceTypeIcon {
   styles: `
     :host {
       display: inline-flex;
+      max-width: 100%;
+      min-width: 0;
     }
 
     .type-badge {
       display: inline-flex;
       align-items: center;
       gap: 0.38rem;
+      max-width: 100%;
       padding: 0.22rem 0.7rem;
       border-radius: 999px;
       font-size: 0.83rem;
       font-weight: 700;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       background: var(--primary-soft);
       border: 1px solid var(--primary-border);
       color: var(--primary-ink);
@@ -441,18 +446,21 @@ export class PlaceTypeBadge {
   styles: `
     :host {
       display: inline-flex;
+      max-width: 100%;
+      min-width: 0;
     }
 
     .live-chip {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
+      max-width: 100%;
       padding: 0.22rem 0.7rem;
       border-radius: 999px;
       font-size: 0.83rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
 
     .live-dot {
@@ -516,6 +524,7 @@ export class LiveStatusChip {
     .tag-chip {
       display: inline-flex;
       align-items: center;
+      max-width: 100%;
       padding: 0.22rem 0.7rem;
       border-radius: 999px;
       background: var(--surface);
@@ -523,7 +532,7 @@ export class LiveStatusChip {
       color: var(--text-2);
       font-size: 0.83rem;
       font-weight: 600;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
 
     .tag-more {

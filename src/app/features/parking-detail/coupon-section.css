@@ -111,3 +111,8 @@ a.btn-claim { display: flex; align-items: center; justify-content: center; text-
   background: var(--accent-soft); color: var(--accent-ink-strong); font-size: 0.9rem;
 }
 .account-invite a { font-weight: 700; }
+
+@media (max-width: 480px) {
+  .my-coupon-body { min-width: min(170px, 100%); }
+  .my-coupon { justify-content: center; }
+}

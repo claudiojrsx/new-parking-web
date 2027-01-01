@@ -24,12 +24,15 @@ export const SNAPSHOT_REFRESH_MS = 10_000;
   styles: `
     :host {
       display: inline-flex;
+      max-width: 100%;
+      min-width: 0;
     }
 
     .live-badge {
       display: inline-flex;
       align-items: center;
       gap: 0.42rem;
+      max-width: 100%;
       padding: 0.22rem 0.7rem;
       border-radius: 999px;
       background: var(--danger-soft);

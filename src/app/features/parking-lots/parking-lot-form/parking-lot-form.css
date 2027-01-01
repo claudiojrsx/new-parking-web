@@ -548,3 +548,12 @@ legend + * {
 /* aprovação no formulário (recusado/pendente/suspenso) */
 .resubmit-check{display:flex;align-items:center;gap:.5rem;margin-top:.6rem;font-weight:600;cursor:pointer}
 .resubmit-check input{width:18px;height:18px;accent-color:var(--primary-ink)}
+
+/* Responsivo: itens de grade/formulário nunca forçam largura. */
+.grid-2 > *, .hours-group > * { min-width: 0; }
+.hours-time input { min-width: min(104px, 100%); }
+.cep-input { flex-basis: min(190px, 100%); }
+@media (max-width: 480px) {
+  .photo-grid { grid-template-columns: repeat(auto-fill, minmax(min(118px, 100%), 1fr)); }
+  .cep-search { flex: 1 1 auto; }
+}

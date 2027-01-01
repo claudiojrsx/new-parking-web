@@ -317,3 +317,12 @@
     border-radius: 12px;
   }
 }
+
+@media (max-width: 480px) {
+  .visitor-strip { padding: 0.85rem 0.95rem; }
+  .plan-card { padding: 1.15rem 1rem 1.1rem; }
+  .plan-badge { max-width: calc(100% - 2rem); text-align: center; }
+  .plans-final-actions .btn { flex: 1 1 auto; }
+  .plans-table { font-size: 0.82rem; }
+  .plans-table th, .plans-table td { padding: 0.45rem 0.28rem; }
+}

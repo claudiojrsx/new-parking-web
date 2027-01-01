@@ -223,3 +223,8 @@
     flex: 1 1 auto;
   }
 }
+
+@media (max-width: 480px) {
+  .response-actions .btn { flex: 1 1 auto; }
+  .state-card, .empty { padding: 2rem 1rem; }
+}

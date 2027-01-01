@@ -44,3 +44,12 @@
 .dialog-box { margin-top: 0.85rem; padding: 0.9rem 0.95rem; border: 1px solid var(--danger-border); border-radius: var(--radius-sm); background: var(--danger-soft); }
 .dialog-text { margin: 0 0 0.7rem; font-weight: 600; overflow-wrap: anywhere; }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+
+@media (max-width: 480px) {
+  .counters { gap: 0.5rem; }
+  .counter { padding: 0.75rem 0.7rem; }
+  .counter-label { font-size: 0.8rem; }
+  .period-tab { flex: 1 1 auto; padding-inline: 0.6rem; }
+  .reservation-actions .btn, .dialog-actions .btn { flex: 1 1 auto; }
+  .state-card { padding: 2rem 1rem; }
+}

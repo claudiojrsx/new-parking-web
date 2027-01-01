@@ -563,3 +563,10 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+@media (max-width: 480px) {
+  .page-head-actions { width: 100%; }
+  .page-head-actions .btn { flex: 1 1 auto; }
+  .confirm-bar .btn { flex: 1 1 auto; }
+  .empty { padding: 2.4rem 1rem; }
+}

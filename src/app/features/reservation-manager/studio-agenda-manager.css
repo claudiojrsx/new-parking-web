@@ -122,3 +122,12 @@
 @media (prefers-reduced-motion: reduce) {
   .toggle-chip { transition: none; }
 }
+
+@media (max-width: 560px) {
+  .hours-day > * { min-width: 0; }
+  .hours-time input { width: 118px; max-width: 100%; }
+  .hours-mode select { max-width: 100%; }
+  .form-actions .btn, .agenda-item-actions .btn,
+  .professional-actions .btn { flex: 1 1 auto; }
+  .confirm-bar span { min-width: min(180px, 100%); }
+}

@@ -42,3 +42,9 @@
 }
 .confirm-bar span { flex: 1; min-width: 200px; font-weight: 600; }
 .reservation-service{margin:.45rem 0 0;font-weight:700;color:var(--primary-ink);overflow-wrap:anywhere}
+
+@media (max-width: 480px) {
+  .confirm-bar span { min-width: min(200px, 100%); }
+  .confirm-bar .btn { flex: 1 1 auto; }
+  .state-card, .empty { padding: 2rem 1rem; }
+}

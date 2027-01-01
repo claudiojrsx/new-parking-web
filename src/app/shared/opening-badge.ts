@@ -18,18 +18,21 @@ import { Component, input } from '@angular/core';
   styles: `
     :host {
       display: inline-flex;
+      max-width: 100%;
+      min-width: 0;
     }
 
     .opening-badge {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
+      max-width: 100%;
       padding: 0.22rem 0.7rem;
       border-radius: 999px;
       font-size: 0.83rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
 
     .opening-dot {

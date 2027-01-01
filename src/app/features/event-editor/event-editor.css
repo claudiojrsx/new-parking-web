@@ -180,3 +180,8 @@
   .head-actions { flex-wrap: wrap; }
   .head-actions, .head-actions .btn { flex: 1 1 auto; }
 }
+
+@media (max-width: 560px) {
+  .state-actions { flex-wrap: wrap; }
+  .event-form-actions .btn { flex: 1 1 auto; }
+}
