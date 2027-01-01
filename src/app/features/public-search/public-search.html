@@ -316,8 +316,9 @@
 
   <div class="layout scroll-anchor" [class.is-initial]="!searched()" #resultsAnchor>
     <section class="map-col" aria-label="Mapa de locais">
-      <div class="map-wrap">
+      <div #mapWrap class="map-wrap" [class.is-expanded]="mapExpanded()" [class.has-traffic]="trafficAvailable()">
         <div #mapEl class="map" role="application" aria-label="Mapa com os locais encontrados"></div>
+        <div class="map-controls">
         @if (trafficAvailable()) {
           <button
             type="button"
@@ -336,6 +337,40 @@
             Trânsito
           </button>
         }
+        @if (userLocation()) {
+          <button
+            type="button"
+            class="map-compass"
+            [class.is-off]="!headingMode()"
+            (click)="toggleHeadingMode()"
+            [attr.aria-pressed]="headingMode()"
+            [title]="headingMode() ? 'Seguindo seu rumo — toque para norte pra cima' : 'Norte pra cima — toque para seguir seu rumo'"
+            [attr.aria-label]="headingMode() ? 'Bússola seguindo seu rumo. Toque para norte pra cima' : 'Bússola com norte pra cima. Toque para seguir seu rumo'">
+            <span
+              class="map-compass-needle"
+              [style.transform]="'rotate(' + (headingMode() && headingDeg() !== null ? -headingDeg()! : 0) + 'deg)'">
+              <span class="map-compass-north">N</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2 L15 12 L12 10 L9 12 Z" fill="currentColor" />
+                <path d="M12 22 L9 12 L12 14 L15 12 Z" fill="currentColor" opacity="0.35" />
+              </svg>
+            </span>
+          </button>
+        }
+        <button
+          type="button"
+          class="map-expand-toggle"
+          (click)="toggleMapExpanded()"
+          [attr.aria-pressed]="mapExpanded()"
+          [attr.aria-label]="mapExpanded() ? 'Recolher mapa' : 'Expandir mapa'"
+          [title]="mapExpanded() ? 'Recolher mapa' : 'Expandir mapa'">
+          @if (mapExpanded()) {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5" /></svg>
+          } @else {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+          }
+        </button>
+        </div>
         @if (!searched()) {
           <p class="map-hint">Pesquise, escolha um tipo ou use sua localização para ver os locais no mapa.</p>
         }

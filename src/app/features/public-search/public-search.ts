@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   ViewChild,
   computed,
@@ -144,6 +145,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
 
   @ViewChild('mapEl', { static: true }) private mapEl!: ElementRef<HTMLDivElement>;
+  @ViewChild('mapWrap', { static: true }) private mapWrapEl!: ElementRef<HTMLDivElement>;
+  /** Lugar original do mapa enquanto expandido (ele vai pro body). */
+  private mapPlaceholder: Comment | null = null;
+  private destroyed = false;
   /**
    * Sentinela no fim da grade: quando entra na vista (com folga), o
    * próximo lote de cards é revelado. O setter acompanha o elemento
@@ -564,6 +569,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    */
   readonly trafficAvailable = signal(false);
   readonly trafficOn = signal(false);
+  /** Mapa da home em tela cheia (mesmo padrão do detalhe). */
+  readonly mapExpanded = signal(false);
+  /** Rumo da pessoa em graus (0 = norte); null = sem sensor/GPS. */
+  readonly headingDeg = signal<number | null>(null);
+  /** Bússola: seguir o rumo (seta gira) ou norte pra cima. */
+  readonly headingMode = signal(true);
   /** Clima sutil no canto do hero (Open-Meteo, direto do front). */
   readonly heroWeather = signal<HeroWeather | null>(null);
   readonly weatherOpen = signal(false);
@@ -581,6 +592,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private trafficIncidentsLayer: L.TileLayer | null = null;
   private trafficSubscription: Subscription | null = null;
   private userMarker: L.Marker | null = null;
+  private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
+  private orientationListening = false;
   private readonly markerById = new Map<string, L.Marker>();
   private searchSubscription: Subscription | null = null;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -793,6 +806,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.stopCompass();
+    if (this.mapExpanded()) this.setMapExpanded(false);
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
     if (this.revealTimer) clearTimeout(this.revealTimer);
     this.sentinelObserver?.disconnect();
@@ -1158,6 +1174,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       (position) => {
         this.userLocation.set({ latitude: position.coords.latitude, longitude: position.coords.longitude });
         this.traffic.rememberPosition(this.userLocation()!);
+        this.captureGpsHeading(position);
         this.renderUserMarker();
         if (this.selectedCitySlug()) {
           // Link ?cidade=: mapa e clima são da cidade; a posição da
@@ -1336,6 +1353,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   }
 
   useMyLocation(): void {
+    void this.requestOrientationPermission();
     if (!navigator.geolocation) {
       this.locationError.set('Seu navegador não oferece localização. A busca continua a partir do centro do mapa.');
       return;
@@ -1352,6 +1370,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           longitude: position.coords.longitude,
         });
         this.traffic.rememberPosition(this.userLocation()!);
+        this.captureGpsHeading(position);
         this.renderUserMarker();
         // "Usar minha localização" volta a ser perto de mim.
         if (this.selectedCitySlug()) {
@@ -1787,14 +1806,169 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (this.userMarker) this.userMarker.remove();
     this.userMarker = L.marker([location.latitude, location.longitude], {
       icon: L.divIcon({
-        className: 'parking-pin-wrap',
-        html: '<span class="user-location-dot"></span>',
-        iconSize: [18, 18],
-        iconAnchor: [9, 9],
+        className: 'user-location-wrap',
+        // Seta de rumo (gira com a bússola/GPS) + ponto da posição,
+        // igual ao marcador da rota no detalhe.
+        html: '<span class="user-heading"><span class="user-heading-arrow"></span><span class="user-location-dot"></span></span>',
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
       }),
       title: 'Você está aqui',
       interactive: false,
     }).addTo(this.map);
+    this.startCompass();
+    this.applyHeadingToMarker();
+  }
+
+  // ----- expandir mapa + bússola (mesmo padrão do detalhe) -----
+
+  toggleMapExpanded(): void {
+    this.setMapExpanded(!this.mapExpanded());
+  }
+
+  private setMapExpanded(expanded: boolean): void {
+    const wrap = this.mapWrapEl?.nativeElement;
+    if (expanded && wrap && !this.mapPlaceholder) {
+      // Ancestrais com overflow/transform/sticky podem prender ou
+      // clipar um position:fixed no celular e a tela expandida abre
+      // em branco (foi o defeito do detalhe). Expandido, o mapa mora
+      // direto no body; ao recolher, volta pro lugar exato.
+      this.mapPlaceholder = document.createComment('map-wrap');
+      wrap.parentNode?.insertBefore(this.mapPlaceholder, wrap);
+      document.body.appendChild(wrap);
+    } else if (!expanded && wrap && this.mapPlaceholder) {
+      this.mapPlaceholder.parentNode?.insertBefore(wrap, this.mapPlaceholder);
+      this.mapPlaceholder.remove();
+      this.mapPlaceholder = null;
+    }
+    this.mapExpanded.set(expanded);
+    document.body.style.overflow = expanded ? 'hidden' : '';
+    // Recalcular depois que o layout novo assentou (classe + portal),
+    // preservando centro/zoom — sem isso o Leaflet mantém a área de
+    // tiles do tamanho antigo e o resto fica em branco. Pinos do
+    // recorte acompanham o novo tamanho.
+    const center = this.map?.getCenter();
+    const zoom = this.map?.getZoom();
+    const refresh = () => {
+      if (!this.map || this.destroyed) return;
+      this.map.invalidateSize();
+      if (center && zoom !== undefined) {
+        this.map.setView(center, zoom, { animate: false });
+      }
+      this.scheduleViewportUpdate();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(refresh));
+    setTimeout(refresh, 350);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.mapExpanded()) this.setMapExpanded(false);
+  }
+
+  /** Gira a seta do marcador para o rumo atual (ou esconde sem rumo). */
+  private applyHeadingToMarker(): void {
+    const arrow = this.userMarker
+      ?.getElement()
+      ?.querySelector<HTMLElement>('.user-heading-arrow');
+    if (!arrow) return;
+    const heading = this.headingDeg();
+    if (heading === null || !this.headingMode()) {
+      arrow.style.opacity = '0';
+      return;
+    }
+    arrow.style.opacity = '1';
+    arrow.style.transform = `rotate(${heading}deg)`;
+  }
+
+  /**
+   * Novo rumo (sensor ou GPS): ignora tremida menor que 3° para a
+   * seta não ficar girando à toa com a pessoa parada.
+   */
+  private updateHeading(degrees: number): void {
+    if (!Number.isFinite(degrees)) return;
+    const normalized = ((degrees % 360) + 360) % 360;
+    const current = this.headingDeg();
+    if (current !== null) {
+      const diff = Math.abs(normalized - current) % 360;
+      if (Math.min(diff, 360 - diff) < 3) return;
+    }
+    this.headingDeg.set(Math.round(normalized));
+    this.applyHeadingToMarker();
+  }
+
+  /** Rumo do GPS só vale em movimento (parado ele vem nulo/errado). */
+  private captureGpsHeading(position: GeolocationPosition): void {
+    const { heading, speed } = position.coords;
+    if (
+      typeof heading === 'number' &&
+      Number.isFinite(heading) &&
+      typeof speed === 'number' &&
+      speed > 0.5
+    ) {
+      this.updateHeading(heading);
+    }
+  }
+
+  /** Botão bússola: alterna seguir rumo / norte pra cima. */
+  toggleHeadingMode(): void {
+    void this.requestOrientationPermission();
+    this.headingMode.update((on) => !on);
+    this.applyHeadingToMarker();
+  }
+
+  /**
+   * iOS 13+: o sensor de orientação só libera com permissão pedida
+   * num gesto do usuário. Sem permissão/sensor, a bússola usa só o
+   * rumo do GPS em movimento — sem erro na tela.
+   */
+  private async requestOrientationPermission(): Promise<void> {
+    const orientation = window.DeviceOrientationEvent as
+      | (typeof DeviceOrientationEvent & {
+          requestPermission?: () => Promise<string>;
+        })
+      | undefined;
+    if (!orientation?.requestPermission) return;
+    try {
+      await orientation.requestPermission();
+    } catch {
+      // Negou: segue só com o GPS.
+    }
+  }
+
+  private startCompass(): void {
+    if (this.orientationListening || typeof window === 'undefined') return;
+    this.orientationHandler = (event: DeviceOrientationEvent) => {
+      if (this.destroyed) return;
+      const webkitHeading = (
+        event as DeviceOrientationEvent & { webkitCompassHeading?: number }
+      ).webkitCompassHeading;
+      if (typeof webkitHeading === 'number' && Number.isFinite(webkitHeading)) {
+        this.updateHeading(webkitHeading);
+        return;
+      }
+      // alpha só vira rumo se for absoluto (referenciado ao norte);
+      // alpha relativo giraria para qualquer lado.
+      if (event.absolute && typeof event.alpha === 'number') {
+        const screenAngle = window.screen?.orientation?.angle ?? 0;
+        this.updateHeading(360 - event.alpha + screenAngle);
+      }
+    };
+    // Android expõe o evento absoluto; iOS usa o comum com
+    // webkitCompassHeading. Escuta os dois, o handler filtra.
+    window.addEventListener('deviceorientationabsolute', this.orientationHandler);
+    window.addEventListener('deviceorientation', this.orientationHandler);
+    this.orientationListening = true;
+  }
+
+  private stopCompass(): void {
+    if (this.orientationHandler) {
+      window.removeEventListener('deviceorientationabsolute', this.orientationHandler);
+      window.removeEventListener('deviceorientation', this.orientationHandler);
+    }
+    this.orientationHandler = null;
+    this.orientationListening = false;
+    this.headingDeg.set(null);
   }
 
   private formatMoney(value: number): string {

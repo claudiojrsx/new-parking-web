@@ -1781,6 +1781,39 @@ button,
 .map-traffic-toggle.is-on{border-color:var(--primary);background:var(--primary);color:#fff}
 @media(max-width:860px){.map-traffic-toggle{top:.55rem;right:.55rem;min-height:40px;padding:.42rem .7rem;font-size:.84rem}}
 
+/* Controles do mapa da home (trânsito + bússola + expandir) em
+   coluna no canto superior direito — não cobrem o card do local
+   selecionado embaixo. Bússola/expandir iguais aos do detalhe. */
+.map-controls{position:absolute;top:.7rem;right:.7rem;z-index:800;display:flex;flex-direction:column;align-items:flex-end;gap:.5rem}
+.map-controls .map-traffic-toggle{position:static}
+.map-compass{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--primary);box-shadow:var(--shadow-hover);cursor:pointer}
+.map-compass.is-off{color:var(--muted);opacity:.75}
+.map-compass:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.map-compass-needle{position:relative;display:grid;place-items:center;transition:transform .25s ease}
+.map-compass-north{position:absolute;top:-.72rem;font-size:.58rem;font-weight:800;line-height:1}
+.map-expand-toggle{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--primary);box-shadow:var(--shadow-hover);cursor:pointer}
+.map-expand-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:860px){.map-controls{top:.55rem;right:.55rem}}
+/* Mapa da home expandido: o wrap vai pro body (portal) e ocupa a
+   tela toda; sem isto o Leaflet mantém os tiles do tamanho antigo
+   e o resto abre em branco. */
+.map-wrap.is-expanded{position:fixed;inset:0;z-index:2000;width:100dvw;height:100dvh;border:0;border-radius:0}
+.map-wrap.is-expanded .map{width:100%;height:100%}
+.map-wrap.is-expanded .map-controls{top:calc(.7rem + env(safe-area-inset-top));right:calc(.7rem + env(safe-area-inset-right))}
+@media(max-width:860px){
+  /* Expandido (no body), o card do local perde o escopo .public-page:
+     repete o posicionamento mobile pra ele seguir sobre o mapa. */
+  .map-wrap.is-expanded .map-selected-card{position:absolute;left:.7rem;right:.7rem;bottom:calc(.7rem + env(safe-area-inset-bottom));z-index:650;display:grid;grid-template-columns:92px minmax(0,1fr);gap:.8rem;padding:.7rem;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);box-shadow:var(--shadow-float)}
+  .map-wrap.is-expanded .map-selected-photo{width:92px;height:100%;min-height:92px;border-radius:var(--radius);overflow:hidden}
+  .map-wrap.is-expanded .map-selected-body{display:grid;gap:.25rem;align-content:start;min-width:0}
+  .map-wrap.is-expanded .map-selected-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+  .map-wrap.is-expanded .map-selected-top strong{font-size:1.02rem;line-height:1.2}
+  .map-wrap.is-expanded .map-selected-meta,.map-wrap.is-expanded .map-selected-open{margin:0;font-size:.88rem;color:var(--muted)}
+  .map-wrap.is-expanded .map-selected-open.is-open{color:var(--success);font-weight:700}
+  .map-wrap.is-expanded .btn-map-details{justify-self:start;min-height:36px;margin-top:.3rem;border-radius:999px}
+  .map-wrap.is-expanded .map-selected-close{position:absolute;top:-.55rem;right:-.35rem;z-index:1;width:30px;height:30px;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--text-2);font-size:1.05rem;line-height:1;cursor:pointer;box-shadow:var(--shadow)}
+}
+
 /* Seletor de cidade ao lado de "Usar minha localização" (hero):
    os dois do mesmo tamanho — colunas iguais, mesma altura e fonte. */
 .hero-actions {
