@@ -66,6 +66,13 @@ interface ReferencePoint {
 }
 
 /** Grupo de pinos próximos no zoom afastado (bolinha com contagem). */
+/** Última busca salva neste aparelho (offline honesto, rotulado). */
+interface LastSearchCache {
+  at: number;
+  label: string;
+  lots: PublicParkingLotResponse[];
+}
+
 interface PinCluster {
   key: string;
   lots: PublicParkingLotResponse[];
@@ -644,6 +651,15 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly heatOn = signal(false);
   readonly heatLoading = signal(false);
   readonly heatMessage = signal<string | null>(null);
+  /**
+   * Offline: app já fica no PWA; aqui guardamos a última busca e as
+   * cidades neste aparelho e contamos os tiles já vistos que o
+   * service worker guardou (dataGroup map-tiles, teto 300/7 dias —
+   * baixar área em massa é proibido pelo provedor de tiles).
+   */
+  readonly isOnline = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
+  readonly offlineMessage = signal<string | null>(null);
+  readonly tileCacheCount = signal<number | null>(null);
   /** Mapa da home em tela cheia (mesmo padrão do detalhe). */
   readonly mapExpanded = signal(false);
   /** Rumo da pessoa em graus (0 = norte); null = sem sensor/GPS. */
@@ -674,6 +690,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private heatPoints: HeatmapPoint[] = [];
   private heatSubscription: Subscription | null = null;
   private heatDrawQueued = false;
+  private readonly onlineHandler = () => {
+    this.isOnline.set(navigator.onLine);
+    if (navigator.onLine) void this.refreshTileCacheCount();
+  };
   private userMarker: L.Marker | null = null;
   private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
   private orientationListening = false;
@@ -882,6 +902,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     }).addTo(this.map);
     this.markersLayer = L.layerGroup().addTo(this.map);
     this.initTraffic();
+    window.addEventListener('online', this.onlineHandler);
+    window.addEventListener('offline', this.onlineHandler);
+    void this.refreshTileCacheCount();
     this.loadCities();
     // Arrastar/zoom (manual ou programático) atualiza os pinos do
     // recorte ao terminar o movimento, com debounce curto.
@@ -899,6 +922,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    window.removeEventListener('online', this.onlineHandler);
+    window.removeEventListener('offline', this.onlineHandler);
     this.stopCompass();
     if (this.mapExpanded()) this.setMapExpanded(false);
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
@@ -1027,6 +1052,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.publicParking.cities().subscribe({
       next: (cities) => {
         this.cities.set(cities);
+        try { localStorage.setItem('mare.cities.v1', JSON.stringify(cities)); } catch { /* opcional */ }
         // Link ?cidade= válido: centra mapa e clima nela assim que a
         // lista chega (o slug sozinho não traz coordenadas).
         const city = this.selectedCity();
@@ -1044,7 +1070,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           });
         }
       },
-      error: () => { /* sem lista, o seletor não aparece */ },
+      error: () => {
+        // Offline: cidades da última visita mantêm o seletor de pé.
+        try {
+          const cached = JSON.parse(localStorage.getItem('mare.cities.v1') ?? 'null') as PublicCityResponse[] | null;
+          if (Array.isArray(cached) && cached.length > 0) this.cities.set(cached);
+        } catch { /* sem cache, o seletor não aparece */ }
+      },
     });
   }
 
@@ -1812,6 +1844,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private load(centerAfter: boolean): void {
     // Nova busca/filtro/ordenação: listagem volta ao primeiro lote.
     this.resetVisibleBatch();
+    // Sem conexão, nem espera o timeout: última busca salva, rotulada.
+    if (!navigator.onLine && this.useLastSearchCache(centerAfter)) return;
     const reference = this.selectedCity() ?? this.userLocation() ?? SANTOS_CENTER;
     this.loading.set(true);
     if (this.searched()) this.beginDharma('search', 'Buscando lugares…');
@@ -1836,7 +1870,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       })
       .subscribe({
         next: (lots) => {
+          this.offlineMessage.set(null);
           this.results.set(lots);
+          if (this.searched()) this.saveLastSearchCache(lots);
           // Métrica: impressões só dos cards renderizados (primeiro
           // lote; os próximos contam ao serem revelados na rolagem).
           if (this.searched()) this.recordImpressions(this.visibleResults());
@@ -1865,6 +1901,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           this.consumePendingResultsScroll();
         },
         error: (err: unknown) => {
+          // Falha de rede com busca salva: mostra a salva, rotulada,
+          // em vez de tela de erro vazia.
+          if (this.useLastSearchCache(centerAfter)) return;
           this.endDharma('search');
           this.loading.set(false);
           this.hasLoaded.set(true);
@@ -1888,6 +1927,103 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     const finish = () => { if (!done) { done = true; this.endDharma('search'); } };
     this.map!.once('moveend', finish);
     setTimeout(finish, 1100);
+  }
+
+  // ----- offline (última busca + tiles já vistos) -----
+
+  private lastSearchLabel(): string {
+    const parts: string[] = [];
+    const city = this.selectedCity();
+    if (city) parts.push(city.name);
+    if (this.searchText().trim()) parts.push(`“${this.searchText().trim()}”`);
+    if (this.tab() !== 'todos') parts.push(this.heading().title.replace(/ perto de você$|\?$/, '').toLowerCase());
+    return parts.length > 0 ? parts.join(' · ') : 'busca geral';
+  }
+
+  private saveLastSearchCache(lots: PublicParkingLotResponse[]): void {
+    const payload = (slice: number): LastSearchCache => ({
+      at: Date.now(),
+      label: this.lastSearchLabel(),
+      lots: lots.slice(0, slice),
+    });
+    try {
+      localStorage.setItem('mare.lastSearch.v1', JSON.stringify(payload(150)));
+    } catch {
+      try {
+        localStorage.setItem('mare.lastSearch.v1', JSON.stringify(payload(60)));
+      } catch { /* aparelho sem espaço: offline de dados fica sem */ }
+    }
+    void this.refreshTileCacheCount();
+  }
+
+  /** Mostra a última busca salva; false = não há nada salvo. */
+  private useLastSearchCache(centerAfter: boolean): boolean {
+    let cached: LastSearchCache | null = null;
+    try {
+      cached = JSON.parse(localStorage.getItem('mare.lastSearch.v1') ?? 'null') as LastSearchCache | null;
+    } catch { /* retrato ilegível */ }
+    if (!cached || !Array.isArray(cached.lots) || cached.lots.length === 0) return false;
+    this.searchSubscription?.unsubscribe();
+    this.results.set(cached.lots);
+    this.loading.set(false);
+    this.hasLoaded.set(true);
+    this.error.set(null);
+    this.accumulateNeighborhoods(cached.lots);
+    const when = new Date(cached.at).toLocaleString('pt-BR', {
+      timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+    });
+    this.offlineMessage.set(
+      `${navigator.onLine ? 'Não consegui atualizar agora' : 'Sem conexão agora'} — mostrando a última busca salva neste aparelho (${cached.label}, ${when}). Preços, vagas e movimento podem ter mudado.`,
+    );
+    if (centerAfter) this.centerMapOnReference();
+    this.endDharma('search');
+    if (
+      this.pinsVisible() && this.isMobileViewport() && !this.selectedId() &&
+      this.displayedResults().length > 0
+    ) {
+      this.selectedId.set(this.displayedResults()[0].id);
+    }
+    this.consumePendingResultsScroll();
+    return true;
+  }
+
+  /** Quantos tiles já vistos o service worker guardou (dataGroup map-tiles). */
+  private async refreshTileCacheCount(): Promise<void> {
+    if (!('caches' in window)) return;
+    try {
+      const names = (await caches.keys()).filter(
+        (name) => name.includes('map-tiles') && name.endsWith(':cache'),
+      );
+      let count = 0;
+      for (const name of names) {
+        count += (await (await caches.open(name)).keys()).length;
+      }
+      this.tileCacheCount.set(count);
+    } catch { /* contagem é só informação */ }
+  }
+
+  /** Limpa tiles já vistos + última busca/cidades salvas neste aparelho. */
+  async clearOfflineCache(): Promise<void> {
+    try {
+      localStorage.removeItem('mare.lastSearch.v1');
+      localStorage.removeItem('mare.cities.v1');
+    } catch { /* segue para os tiles */ }
+    if ('caches' in window) {
+      try {
+        const names = (await caches.keys()).filter(
+          (name) => name.includes('map-tiles') && name.endsWith(':cache'),
+        );
+        for (const name of names) {
+          const cache = await caches.open(name);
+          // Apaga entrada a entrada (não o cache inteiro): os
+          // metadados do ngsw seguem coerentes e ele trata a falta
+          // como cache miss na próxima visita.
+          for (const request of await cache.keys()) await cache.delete(request);
+        }
+      } catch { /* limpeza é best-effort */ }
+    }
+    this.tileCacheCount.set(0);
+    this.offlineMessage.set('Cache offline limpo: tiles já vistos e última busca apagados deste aparelho.');
   }
 
   private recordImpressions(lots: PublicParkingLotResponse[]): void {

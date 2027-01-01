@@ -497,6 +497,11 @@
           </article>
         }
       </div>
+      @if (offlineMessage(); as offlineNotice) {
+        <p class="offline-banner" role="status">{{ offlineNotice }}</p>
+      } @else if (!isOnline()) {
+        <p class="offline-banner" role="status">Você está sem conexão — o app e as áreas do mapa já vistas seguem neste aparelho.</p>
+      }
       @if (pinsNotice(); as notice) {
         <p class="pins-capped muted small" aria-live="polite">{{ notice }}</p>
       }
@@ -523,6 +528,14 @@
           Agrupados — toque para aproximar
         </li>
       </ul>
+      @if (searched() || tileCacheCount() || !isOnline()) {
+        <p class="offline-note muted small">
+          Offline neste aparelho: o app e a última busca ficam salvos e o mapa mostra só as áreas já vistas
+          @if (tileCacheCount()) { ({{ tileCacheCount() }} pedaços de mapa guardados, até 300) }
+          — os tiles do OpenStreetMap não podem ser baixados em massa para uso offline.
+          <button type="button" class="offline-clear" (click)="clearOfflineCache()">Limpar cache offline</button>
+        </p>
+      }
     </section>
 
     @if (!searched()) {

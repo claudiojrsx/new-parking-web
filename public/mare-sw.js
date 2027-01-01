@@ -29,6 +29,17 @@
  * do app, via SwPush em src/app/core/push.service.ts — service worker
  * não tem o token da conta e não fala com a API.
  *
+ * Tiles do mapa offline: quem guarda é o ngsw, pelo dataGroup
+ * "map-tiles" do ngsw-config.json (cache-first, teto de 300 tiles,
+ * 7 dias). Só entra tile que a pessoa viu de verdade no mapa —
+ * baixar área/zoom em massa para uso offline é PROIBIDO pela
+ * política do provedor (tile.openstreetmap.org, Tile Usage Policy:
+ * sem bulk download/prefetch; cache local do já visto, respeitando
+ * os cabeçalhos ou no mínimo 7 dias, é o permitido/pedido). Por
+ * isso não há botão "baixar área": offline, o mapa mostra só as
+ * áreas já vistas. Tiles de trânsito (proxy da API) não casam com o
+ * padrão e nunca são cacheados — é dado do momento.
+ *
  * Este arquivo é servido como está (public/ -> raiz do build), sem
  * hash no nome, e NUNCA pode ficar preso em cache HTTP: as regras de
  * no-cache estão em public/_headers (Cloudflare), nginx.conf (VPS) e
