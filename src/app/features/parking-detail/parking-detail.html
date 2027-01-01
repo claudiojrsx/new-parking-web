@@ -211,8 +211,21 @@
         <div class="detail-grid">
           <section class="detail-section" aria-label="Localização">
             <h2>Localização</h2>
-            <div class="map-wrap">
+            <div class="map-wrap" [class.is-expanded]="mapExpanded()" [class.has-traffic]="trafficAvailable()">
               <div #mapEl class="detail-map" [class.is-routing]="routeState() === 'active'" role="application" aria-label="Mapa com a localização do local"></div>
+              @if (trafficAvailable()) {
+                <button type="button" class="map-traffic-toggle" [class.is-on]="trafficOn()" [attr.aria-pressed]="trafficOn()" [attr.aria-label]="trafficOn() ? 'Desligar trânsito no mapa' : 'Ligar trânsito no mapa'" [title]="trafficOn() ? 'Desligar trânsito' : 'Ver trânsito agora'" (click)="toggleTraffic()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16 6.6 8.8A2 2 0 0 1 8.6 7.2h6.8a2 2 0 0 1 2 1.6L19 16" /><path d="M4 16h16v3h-2.2M4 19h2.2" /><circle cx="7.5" cy="16.5" r="0.6" fill="currentColor" /><circle cx="16.5" cy="16.5" r="0.6" fill="currentColor" /></svg>
+                  Trânsito
+                </button>
+              }
+              <button type="button" class="map-expand-toggle" (click)="toggleMapExpanded()" [attr.aria-pressed]="mapExpanded()" [attr.aria-label]="mapExpanded() ? 'Recolher mapa' : 'Expandir mapa'" [title]="mapExpanded() ? 'Recolher mapa' : 'Expandir mapa'">
+                @if (mapExpanded()) {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5" /></svg>
+                } @else {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                }
+              </button>
               @if (routeState() === 'active') {
                 <button
                   type="button"

@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   computed,
@@ -72,6 +73,9 @@ export class ParkingDetail implements OnInit, OnDestroy {
   private subscription: Subscription | null = null;
   private driveTimeSubscription: Subscription | null = null;
   private routeSubscription: Subscription | null = null;
+  private trafficSubscription: Subscription | null = null;
+  private trafficFlowLayer: L.TileLayer | null = null;
+  private trafficIncidentsLayer: L.TileLayer | null = null;
   private routeLine: L.Polyline | null = null;
   private routeCasing: L.Polyline | null = null;
   private userMarker: L.Marker | null = null;
@@ -115,6 +119,11 @@ export class ParkingDetail implements OnInit, OnDestroy {
   readonly headingDeg = signal<number | null>(null);
   /** Seguir rumo ligado (seta visível) ou norte pra cima (seta some). */
   readonly headingMode = signal(true);
+  /** Mini-mapa expandido em tela cheia (mesmo mapa, rota/bússola intactas). */
+  readonly mapExpanded = signal(false);
+  /** Trânsito TomTom no mapa do detalhe, igual ao da home. */
+  readonly trafficAvailable = signal(false);
+  readonly trafficOn = signal(false);
   readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
   /** Selo/rótulo do tipo do local carregado. */
@@ -187,6 +196,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
       return;
     }
     this.load(id);
+    this.initTraffic();
   }
 
   ngOnDestroy(): void {
@@ -196,6 +206,8 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.stopWatching();
     this.stopCompass();
     this.routeSubscription?.unsubscribe();
+    this.trafficSubscription?.unsubscribe();
+    this.setMapExpanded(false);
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.map?.remove();
     this.map = null;
@@ -661,6 +673,60 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.userMarker = null;
   }
 
+  /** Expande/recolhe o mini-mapa sem recriar: rota, bússola e pinos ficam. */
+  toggleMapExpanded(): void {
+    this.setMapExpanded(!this.mapExpanded());
+  }
+
+  private setMapExpanded(expanded: boolean): void {
+    this.mapExpanded.set(expanded);
+    document.body.style.overflow = expanded ? 'hidden' : '';
+    requestAnimationFrame(() => this.map?.invalidateSize());
+    setTimeout(() => this.map?.invalidateSize(), 80);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.mapExpanded()) this.setMapExpanded(false);
+  }
+
+  private initTraffic(): void {
+    this.trafficSubscription = this.traffic.isEnabled().subscribe({
+      next: (enabled) => {
+        if (!enabled) return;
+        this.trafficAvailable.set(true);
+        if (this.traffic.layerPreference()) {
+          this.trafficOn.set(true);
+          this.applyTrafficLayers();
+        }
+      },
+      error: () => {},
+    });
+  }
+
+  toggleTraffic(): void {
+    const on = !this.trafficOn();
+    this.trafficOn.set(on);
+    this.traffic.saveLayerPreference(on);
+    this.applyTrafficLayers();
+  }
+
+  private applyTrafficLayers(): void {
+    if (!this.map) return;
+    if (!this.trafficFlowLayer || !this.trafficIncidentsLayer) {
+      const options: L.TileLayerOptions = { maxZoom: 19, attribution: '&copy; TomTom' };
+      this.trafficFlowLayer = L.tileLayer(this.traffic.flowTileUrl(), { ...options, opacity: 0.85, zIndex: 2 });
+      this.trafficIncidentsLayer = L.tileLayer(this.traffic.incidentsTileUrl(), { ...options, zIndex: 3 });
+    }
+    if (this.trafficOn()) {
+      this.trafficFlowLayer.addTo(this.map);
+      this.trafficIncidentsLayer.addTo(this.map);
+    } else {
+      this.trafficFlowLayer.removeFrom(this.map);
+      this.trafficIncidentsLayer.removeFrom(this.map);
+    }
+  }
+
   private scrollToMap(): void {
     this.mapEl()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
     // Arrastar o mapa pausa o acompanhamento da rota (botão
@@ -697,6 +763,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
       }),
     }).addTo(this.map);
 
+    if (this.trafficOn()) this.applyTrafficLayers();
     requestAnimationFrame(() => this.map?.invalidateSize());
   }
 
