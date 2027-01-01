@@ -95,14 +95,11 @@
     }, 12000);
   </script>
   <!-- Cloudflare Web Analytics (visitantes, sem cookies).
-       PARA ATIVAR: troque TOKEN_DO_SITE abaixo pelo token do site
-       (Cloudflare → Analytics & Logs → Web Analytics →
-       marecidade.com.br → trecho de código, valor de "token").
-       Enquanto estiver TOKEN_DO_SITE, nada é carregado. -->
+       Token público do site marecidade.com.br (JS Snippet). -->
   <script>
     (function () {
-      var token = 'TOKEN_DO_SITE';
-      if (!/^[A-Za-z0-9_-]{16,}$/.test(token) || token === 'TOKEN_DO_SITE') return;
+      var token = '927aeb6b0aae44ba8cd68d4876752578';
+      if (!/^[A-Za-z0-9_-]{16,}$/.test(token)) return;
       var s = document.createElement('script');
       s.defer = true;
       s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
