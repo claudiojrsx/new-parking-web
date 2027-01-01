@@ -20,7 +20,7 @@
     "@angular/service-worker": "^21.2.28",
     "@microsoft/signalr": "^11.0.0",
     "hls.js": "^1.7.5",
-    "leaflet": "^1.9.4",
+    "leaflet": "npm:leaflet-rotate-map@0.4.1",
     "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

@@ -102,6 +102,8 @@ export class ParkingDetail implements OnInit, OnDestroy {
   private offRouteSince: number | null = null;
   private recalcNoticeTimer: ReturnType<typeof setTimeout> | null = null;
   private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
+  /** Animação do bearing do mapa (rAF); null = parado. */
+  private bearingFrame: number | null = null;
   private orientationListening = false;
   private destroyed = false;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -162,10 +164,11 @@ export class ParkingDetail implements OnInit, OnDestroy {
   /**
    * Bússola da rota: rumo atual em graus (0 = norte), do sensor de
    * orientação do aparelho ou do rumo do GPS em movimento. Null =
-   * sem sensor/sem movimento, e nada gira à toa. O mapa do Leaflet
-   * não rotaciona (girar o contêiner quebraria tiles e arrastar);
-   * quem gira é a seta no marcador e a agulha da bússola, que
-   * aponta o norte verdadeiro.
+   * sem sensor/sem movimento, e nada gira à toa. Durante a rota o
+   * mapa gira com o rumo (heading-up, bearing do fork
+   * leaflet-rotate-map — dentro do Leaflet, tiles acompanham); a
+   * agulha da bússola aponta o norte verdadeiro e, ao encerrar a
+   * rota, o mapa volta ao norte pra cima.
    */
   readonly headingDeg = signal<number | null>(null);
   /** Seguir rumo ligado (seta visível) ou norte pra cima (seta some). */
@@ -609,7 +612,10 @@ export class ParkingDetail implements OnInit, OnDestroy {
       return;
     }
     arrow.style.opacity = '1';
-    arrow.style.transform = `rotate(${heading}deg)`;
+    // Com o mapa girado (heading-up), a seta aponta pra cima da
+    // tela: rumo + bearing do mapa (bearing = -rumo).
+    const bearing = this.map?.getBearing() ?? 0;
+    arrow.style.transform = `rotate(${heading + bearing}deg)`;
   }
 
   /**
@@ -626,6 +632,41 @@ export class ParkingDetail implements OnInit, OnDestroy {
     }
     this.headingDeg.set(Math.round(normalized));
     this.applyHeadingToMarker();
+    this.applyMapBearing();
+  }
+
+  /**
+   * Gira o mapa para o rumo ficar pra cima (heading-up) durante a
+   * rota; fora dela ou com a bússola desligada, norte pra cima.
+   * Animação curta pelo caminho angular mais curto, sem salto no
+   * 359°→0°. setBearing do fork carrega os tiles da área girada —
+   * nada de girar contêiner via CSS (quebrou em 01/01/2027).
+   */
+  private applyMapBearing(): void {
+    if (!this.map) return;
+    const heading = this.headingDeg();
+    const target =
+      this.routeState() === 'active' && this.headingMode() && heading !== null
+        ? -heading
+        : 0;
+    const from = this.map.getBearing();
+    let delta = ((target - from) % 360 + 540) % 360 - 180;
+    if (Math.abs(delta) < 0.5) return;
+    if (this.bearingFrame !== null) cancelAnimationFrame(this.bearingFrame);
+    const start = performance.now();
+    const duration = 450;
+    const step = (now: number) => {
+      if (!this.map || this.destroyed) {
+        this.bearingFrame = null;
+        return;
+      }
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      this.map.setBearing(from + delta * eased);
+      this.applyHeadingToMarker();
+      this.bearingFrame = t < 1 ? requestAnimationFrame(step) : null;
+    };
+    this.bearingFrame = requestAnimationFrame(step);
   }
 
   /** Botão bússola: alterna seguir rumo / norte pra cima. */
@@ -633,6 +674,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
     void this.requestOrientationPermission();
     this.headingMode.update((on) => !on);
     this.applyHeadingToMarker();
+    this.applyMapBearing();
   }
 
   /** "Rumo NE" a partir dos graus; null sem rumo conhecido. */
@@ -695,6 +737,8 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.orientationHandler = null;
     this.orientationListening = false;
     this.headingDeg.set(null);
+    // Saiu da rota: mapa volta ao norte pra cima.
+    this.applyMapBearing();
   }
 
   private watchPosition(lot: PublicParkingLotResponse): void {
@@ -962,6 +1006,8 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.map = L.map(element, {
       // Sem zoom na roda do mouse: rolar a página não fica preso no mapa.
       scrollWheelZoom: false,
+      // Rotação heading-up durante a rota (fork leaflet-rotate-map).
+      rotate: true,
     }).setView([lot.latitude, lot.longitude], 16);
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
