@@ -1,0 +1,72 @@
+<!-- Passo a passo sobre o mapa (vale também expandido): cartão da
+     próxima manobra + lista expansível. Sem passos da fonte, só
+     aparece o aviso de recálculo. -->
+<div class="route-guidance" [class.is-expanded]="expanded()">
+  @if (nextStep(); as step) {
+    <div class="route-guidance-head">
+      <span class="route-guidance-icon" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path [attr.d]="stepIcon(step).path" [attr.transform]="stepIcon(step).transform" />
+        </svg>
+      </span>
+      <div class="route-guidance-text">
+        @if (recalculating()) {
+          <strong class="route-guidance-recalc" role="status">Recalculando…</strong>
+        } @else if (distanceLabel(); as distance) {
+          <strong class="route-guidance-distance">{{ distance }}</strong>
+        }
+        <span class="route-guidance-instruction" aria-live="polite">{{ step.instruction }}</span>
+        @if (notice(); as notice) {
+          <span class="route-guidance-notice" role="status">{{ notice }}</span>
+        }
+      </div>
+      <button
+        type="button"
+        class="route-guidance-toggle"
+        (click)="toggle()"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-label]="expanded() ? 'Ocultar passo a passo da rota' : 'Ver passo a passo da rota'">
+        {{ expanded() ? 'Ocultar' : 'Passo a passo' }}
+        <svg class="route-guidance-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+    </div>
+    @if (expanded()) {
+      <ol #stepsList class="route-steps" aria-label="Passo a passo da rota">
+        @for (routeStep of steps(); track $index) {
+          <li
+            [attr.data-step-index]="$index"
+            [class.is-done]="$index < currentIndex()"
+            [class.is-current]="$index === currentIndex()">
+            <button
+              type="button"
+              class="route-step"
+              (click)="centerStep.emit(routeStep)"
+              [disabled]="routeStep.latitude == null || routeStep.longitude == null"
+              [attr.aria-label]="routeStep.latitude != null ? 'Centrar o mapa nesta manobra: ' + routeStep.instruction : routeStep.instruction"
+              [attr.aria-current]="$index === currentIndex() ? 'step' : null">
+              <span class="route-step-icon" aria-hidden="true">
+                @if ($index < currentIndex()) {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5" /></svg>
+                } @else {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path [attr.d]="stepIcon(routeStep).path" [attr.transform]="stepIcon(routeStep).transform" />
+                  </svg>
+                }
+              </span>
+              <span class="route-step-text">
+                <span class="route-step-instruction">{{ routeStep.instruction }}</span>
+                @if ($index === currentIndex() && distanceLabel(); as distance) {
+                  <span class="route-step-meta">{{ distance }}@if (stepMetaLabel(routeStep); as meta) { · {{ meta }} }</span>
+                } @else if (stepMetaLabel(routeStep); as meta) {
+                  <span class="route-step-meta">{{ meta }}</span>
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ol>
+    }
+  } @else {
+    <p class="route-guidance-only" role="status">{{ recalculating() ? 'Recalculando…' : notice() }}</p>
+  }
+</div>

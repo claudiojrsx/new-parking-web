@@ -246,6 +246,15 @@
                   </span>
                 </button>
               }
+              @if (routeState() === 'active' && (nextStep() || recalculating() || recalcNotice())) {
+                <app-route-guidance-card
+                  [steps]="routeSteps()"
+                  [currentIndex]="currentStepIndex()"
+                  [distanceLabel]="nextStepDistanceLabel()"
+                  [recalculating]="recalculating()"
+                  [notice]="recalcNotice()"
+                  (centerStep)="centerOnStep($event)" />
+              }
             </div>
             <a class="btn btn-primary detail-map-maps" [href]="directionsUrl(lot)" target="_blank" rel="noopener" (click)="trackClick('directionsClick')">Abrir no Maps</a>
             @if (routeState() === 'active' && routeInfo(); as route) {
@@ -266,7 +275,7 @@
                   @if (headingMode() && headingLabel(); as heading) {
                     <span>· {{ heading }}</span>
                   }
-                  <span class="route-panel-note">Rota: TomTom · bússola no mapa mostra seu rumo · sem voz/passo a passo nesta versão</span>
+                  <span class="route-panel-note">Rota: TomTom · bússola no mapa mostra seu rumo · @if (routeSteps().length > 0) { passo a passo no mapa, sem voz nesta versão } @else { sem passo a passo nesta rota, sem voz nesta versão }</span>
                 </div>
                 <div class="route-panel-actions">
                   @if (!following()) {

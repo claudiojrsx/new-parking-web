@@ -18,10 +18,52 @@ export interface DriveTimeResponse {
   distanceKm: number;
 }
 
-/** Resposta de GET /public/traffic/route (resumo + linha da rota). */
+/**
+ * Uma manobra do passo a passo da rota (item de RouteResponse.steps,
+ * na ordem do trajeto), traduzida da guidance da TomTom pela API.
+ */
+export interface RouteStep {
+  /** Texto pronto em pt-BR ("Vire à direita para a Avenida Ana Costa"). */
+  instruction: string;
+  /**
+   * Código da manobra da TomTom (DEPART, TURN_RIGHT, ROUNDABOUT_CROSS,
+   * ARRIVE_LEFT...); null/ausente ou código novo = ícone "em frente".
+   */
+  maneuver?: string | null;
+  /** Tipo da instrução (TURN, LOCATION_DEPARTURE, LOCATION_ARRIVAL...). */
+  instructionType?: string | null;
+  /** Rua/via depois da manobra; null se a fonte não nomear. */
+  street?: string | null;
+  /** Números da via (ex.: ["SP-160"]); vazio sem número. */
+  roadNumbers?: string[];
+  /** Texto da placa de sinalização relevante; null sem placa. */
+  signpostText?: string | null;
+  /** Número da saída (rodovia); null quando não se aplica. */
+  exitNumber?: string | null;
+  /** Saída da rotatória; null quando não se aplica. */
+  roundaboutExitNumber?: number | null;
+  /** Metros da origem da rota até esta manobra. */
+  distanceFromStartMeters: number;
+  /** Metros da manobra anterior até esta (0 na primeira). */
+  distanceFromPreviousMeters: number;
+  /** Metros desta manobra até a próxima; null na última (chegada). */
+  distanceToNextMeters?: number | null;
+  /** Tempo estimado da origem até a manobra, em segundos. */
+  travelTimeFromStartSeconds?: number | null;
+  /** Ponto da manobra; null se a fonte não trouxer ponto válido. */
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+/** Resposta de GET /public/traffic/route (resumo + linha + passos). */
 export interface RouteResponse extends DriveTimeResponse {
   /** Linha da rota como pares [latitude, longitude]. */
   points: [number, number][];
+  /**
+   * Passo a passo das manobras em pt-BR. Null/ausente = a fonte não
+   * trouxe instruções (a linha continua válida; a lista some).
+   */
+  steps?: RouteStep[] | null;
 }
 
 export interface UserPosition {
@@ -49,6 +91,8 @@ const SESSION_POSITION_MAX_AGE_MS = 30 * 60 * 1000;
  *   .../tiles/incidents/{z}/{x}/{y}.png (proxy da API)
  * - GET {apiUrl}/public/traffic/drive-time?fromLat&fromLng&toLat&toLng
  *   -> { minutes, delayMinutes?, distanceKm }
+ * - GET {apiUrl}/public/traffic/route?fromLat&fromLng&toLat&toLng
+ *   -> resumo + points (linha) + steps (passo a passo pt-BR ou null)
  *
  * Sem chave no backend, config vem enabled=false (ou a rota nem existe
  * numa API antiga) e a interface some gracioso: sem botão no mapa, sem

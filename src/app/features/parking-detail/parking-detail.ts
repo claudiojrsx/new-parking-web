@@ -18,7 +18,17 @@ import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
 import { PublicParkingService } from '../../core/public-parking.service';
 import { MetricsService } from '../../core/metrics.service';
-import { DriveTimeResponse, RouteResponse, TrafficService, UserPosition } from '../../core/traffic.service';
+import { DriveTimeResponse, RouteResponse, RouteStep, TrafficService, UserPosition } from '../../core/traffic.service';
+import {
+  RouteGeometry,
+  advanceStepIndex,
+  buildRouteGeometry,
+  distanceToStepMeters,
+  formatDistanceMeters,
+  initialStepIndex,
+  offRouteDecision,
+  projectOnRoute,
+} from './route-guidance';
 import { ParkingLotEventType } from '../../shared/models';
 import { PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips } from '../../shared/amenities';
@@ -44,6 +54,7 @@ import { EventSection } from './event-section';
 import { ReservationSection } from './reservation-section';
 import { StudioBookingSection } from './studio-booking-section';
 import { WeatherSection } from './weather-section';
+import { RouteGuidanceCard } from './route-guidance-card';
 import { knownPrices, spotsState } from '../../shared/parking-info';
 
 type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
@@ -57,7 +68,7 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
  */
 @Component({
   selector: 'app-parking-detail',
-  imports: [RouterLink, PhotoCarousel, OpeningBadge, AmenityChips, RatingStars, ReviewsSection, FavoriteButton, PlaceTypeBadge, LiveStatusChip, PlaceTags, MenuSection, CameraSection, CouponSection, EventSection, ReservationSection, StudioBookingSection, VerifiedBadge, WeatherSection],
+  imports: [RouterLink, PhotoCarousel, OpeningBadge, AmenityChips, RatingStars, ReviewsSection, FavoriteButton, PlaceTypeBadge, LiveStatusChip, PlaceTags, MenuSection, CameraSection, CouponSection, EventSection, ReservationSection, StudioBookingSection, VerifiedBadge, WeatherSection, RouteGuidanceCard],
   templateUrl: './parking-detail.html',
   styleUrl: './parking-detail.css',
 })
@@ -83,6 +94,13 @@ export class ParkingDetail implements OnInit, OnDestroy {
   private routeCasing: L.Polyline | null = null;
   private userMarker: L.Marker | null = null;
   private watchId: number | null = null;
+  /** Geometria da rota ativa (projeção/avanço/fora-da-rota). */
+  private routeGeometry: RouteGeometry | null = null;
+  /** Quando a rota atual foi buscada (freio do recálculo). */
+  private lastRouteFetchAt = 0;
+  /** Desde quando está fora da linha (null = dentro dela). */
+  private offRouteSince: number | null = null;
+  private recalcNoticeTimer: ReturnType<typeof setTimeout> | null = null;
   private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
   private orientationListening = false;
   private destroyed = false;
@@ -99,13 +117,43 @@ export class ParkingDetail implements OnInit, OnDestroy {
    */
   readonly driveTime = signal<DriveTimeResponse | null>(null);
   /**
-   * Rota dentro da Maré (v1): linha no mapa + tempo/distância +
-   * acompanhamento da posição. Sem voz nem passo a passo — quem
-   * quiser isso usa o "Abrir no Maps".
+   * Rota dentro da Maré: linha no mapa + tempo/distância +
+   * acompanhamento da posição + passo a passo das manobras
+   * (cartão da próxima manobra e lista expansível no mapa, avanço
+   * automático e recálculo ao sair da rota). Sem voz nesta versão —
+   * quem quiser voz usa o "Abrir no Maps".
    */
   readonly routeState = signal<'idle' | 'loading' | 'active' | 'error'>('idle');
   readonly routeInfo = signal<RouteResponse | null>(null);
   readonly routeError = signal<string | null>(null);
+  /** Posição atual durante a rota (distância até a próxima manobra). */
+  readonly currentPosition = signal<UserPosition | null>(null);
+  /** Quanto já andou na rota (m, escala dos passos); null sem rota. */
+  readonly routeAlongMeters = signal<number | null>(null);
+  /** Índice da próxima manobra no passo a passo. */
+  readonly currentStepIndex = signal(0);
+  /** Recalculando por ter saído da rota (aviso no cartão). */
+  readonly recalculating = signal(false);
+  /** Recálculo falhou: segue a rota atual, aviso passageiro. */
+  readonly recalcNotice = signal<string | null>(null);
+
+  /**
+   * Passos válidos da rota ativa; vazio = fonte sem instruções
+   * (steps null) e o cartão/lista somem, a linha continua.
+   */
+  readonly routeSteps = computed<RouteStep[]>(() => {
+    const steps = this.routeInfo()?.steps;
+    if (!Array.isArray(steps)) return [];
+    return steps.filter(
+      (step) =>
+        step && typeof step.instruction === 'string' && step.instruction.trim(),
+    );
+  });
+  /** Próxima manobra do cartão; null sem passo a passo. */
+  readonly nextStep = computed<RouteStep | null>(() => {
+    const steps = this.routeSteps();
+    return steps[this.currentStepIndex()] ?? null;
+  });
   /** Distância em linha reta até o local, atualizada ao se mover. */
   readonly remainingKm = signal<number | null>(null);
   readonly arrived = signal(false);
@@ -212,6 +260,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.trafficSubscription?.unsubscribe();
     this.setMapExpanded(false);
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
+    if (this.recalcNoticeTimer) clearTimeout(this.recalcNoticeTimer);
     this.map?.remove();
     this.map = null;
   }
@@ -397,7 +446,18 @@ export class ParkingDetail implements OnInit, OnDestroy {
     );
   }
 
-  private fetchRoute(lot: PublicParkingLotResponse, from: UserPosition): void {
+  /**
+   * Busca a rota (inicial ou recálculo por saída da linha). No
+   * recálculo a rota atual continua na tela até a nova chegar — se
+   * falhar, segue a antiga com aviso passageiro, sem derrubar o
+   * acompanhamento. O freio de 30 s conta de cada busca.
+   */
+  private fetchRoute(
+    lot: PublicParkingLotResponse,
+    from: UserPosition,
+    recalculating = false,
+  ): void {
+    this.lastRouteFetchAt = Date.now();
     this.routeSubscription?.unsubscribe();
     this.routeSubscription = this.traffic
       .route(from, { latitude: lot.latitude, longitude: lot.longitude })
@@ -411,36 +471,81 @@ export class ParkingDetail implements OnInit, OnDestroy {
               Number.isFinite(point[1]),
           ) as [number, number][];
           if (points.length < 2) {
-            this.routeState.set('error');
-            this.routeError.set(
-              'Não consegui traçar a rota agora. Use o "Abrir no Maps" ou tente de novo em instantes.',
-            );
+            this.onRouteFetchFailed(recalculating, true);
             return;
           }
           this.routeInfo.set({ ...route, points });
           this.driveTime.set(route);
           this.routeState.set('active');
           this.arrived.set(false);
-          this.following.set(true);
-          this.drawRoute(lot, from, points);
-          this.watchPosition(lot);
-          this.startCompass();
-          this.scrollToMap();
+          this.currentPosition.set(from);
+          this.routeGeometry = buildRouteGeometry(
+            from,
+            points,
+            { latitude: lot.latitude, longitude: lot.longitude },
+            route.distanceKm,
+          );
+          this.routeAlongMeters.set(
+            projectOnRoute(this.routeGeometry, from).alongMeters,
+          );
+          this.currentStepIndex.set(initialStepIndex(this.routeSteps()));
+          this.offRouteSince = null;
+          this.recalculating.set(false);
+          this.recalcNotice.set(null);
+          if (!recalculating) this.following.set(true);
+          // Recálculo não enquadra a rota inteira de novo: quem está
+          // dirigindo continua vendo onde está (seguindo a posição).
+          this.drawRoute(lot, from, points, !recalculating);
+          if (!recalculating) {
+            this.watchPosition(lot);
+            this.startCompass();
+            this.scrollToMap();
+          }
         },
         error: () => {
           if (this.destroyed) return;
-          this.routeState.set('error');
-          this.routeError.set(
-            'Rota indisponível no momento. Use o "Abrir no Maps" ou tente de novo em instantes.',
-          );
+          this.onRouteFetchFailed(recalculating);
         },
       });
+  }
+
+  private onRouteFetchFailed(recalculating: boolean, emptyPoints = false): void {
+    if (recalculating && this.routeState() === 'active') {
+      this.recalculating.set(false);
+      this.offRouteSince = null;
+      this.recalcNotice.set(
+        'Não consegui recalcular agora — seguindo a rota atual.',
+      );
+      if (this.recalcNoticeTimer) clearTimeout(this.recalcNoticeTimer);
+      this.recalcNoticeTimer = setTimeout(
+        () => this.recalcNotice.set(null),
+        8000,
+      );
+      return;
+    }
+    this.routeState.set('error');
+    this.routeError.set(
+      emptyPoints
+        ? 'Não consegui traçar a rota agora. Use o "Abrir no Maps" ou tente de novo em instantes.'
+        : 'Rota indisponível no momento. Use o "Abrir no Maps" ou tente de novo em instantes.',
+    );
+  }
+
+  /** Saiu da linha por alguns segundos: busca rota nova daqui. */
+  private recalculateRoute(
+    lot: PublicParkingLotResponse,
+    from: UserPosition,
+  ): void {
+    this.recalculating.set(true);
+    this.recalcNotice.set(null);
+    this.fetchRoute(lot, from, true);
   }
 
   private drawRoute(
     lot: PublicParkingLotResponse,
     from: UserPosition,
     points: [number, number][],
+    fitBounds = true,
   ): void {
     if (!this.map) return;
     this.clearRouteLayers();
@@ -465,7 +570,11 @@ export class ParkingDetail implements OnInit, OnDestroy {
     }).addTo(this.map);
     this.placeUserMarker(from);
     this.updateRemaining(lot, from);
-    this.map.fitBounds(L.latLngBounds(latLngs), { padding: [36, 36] });
+    if (fitBounds) {
+      this.map.fitBounds(L.latLngBounds(latLngs), { padding: [36, 36] });
+    } else if (this.following()) {
+      this.map.panTo([from.latitude, from.longitude], { animate: true });
+    }
   }
 
   private placeUserMarker(position: UserPosition): void {
@@ -610,8 +719,10 @@ export class ParkingDetail implements OnInit, OnDestroy {
         ) {
           this.updateHeading(heading);
         }
+        this.currentPosition.set(current);
         this.placeUserMarker(current);
         this.updateRemaining(lot, current);
+        this.updateGuidance(lot, current, position.coords.accuracy);
         if (this.following() && this.map) {
           this.map.panTo([current.latitude, current.longitude], { animate: true });
         }
@@ -627,6 +738,78 @@ export class ParkingDetail implements OnInit, OnDestroy {
     const km = haversineKm(from, { latitude: lot.latitude, longitude: lot.longitude });
     this.remainingKm.set(km);
     if (km < 0.08) this.arrived.set(true);
+  }
+
+  /**
+   * Passo a passo a cada posição nova: projeta na linha, avança a
+   * manobra quando passa dela e, se ficar fora da linha por alguns
+   * segundos (freio de 30 s entre recálculos), busca rota nova.
+   */
+  private updateGuidance(
+    lot: PublicParkingLotResponse,
+    current: UserPosition,
+    accuracyMeters: number,
+  ): void {
+    const geometry = this.routeGeometry;
+    if (!geometry) return;
+    const projection = projectOnRoute(geometry, current);
+    this.routeAlongMeters.set(projection.alongMeters);
+    const steps = this.routeSteps();
+    if (steps.length > 0) {
+      const advanced = advanceStepIndex(
+        steps,
+        this.currentStepIndex(),
+        projection.alongMeters,
+        current,
+      );
+      if (advanced !== this.currentStepIndex()) {
+        this.currentStepIndex.set(advanced);
+      }
+    }
+    const decision = offRouteDecision({
+      distanceToLineMeters: projection.distanceToLineMeters,
+      accuracyMeters:
+        typeof accuracyMeters === 'number' && Number.isFinite(accuracyMeters)
+          ? accuracyMeters
+          : null,
+      now: Date.now(),
+      offRouteSince: this.offRouteSince,
+      lastRouteFetchAt: this.lastRouteFetchAt,
+      recalculating: this.recalculating(),
+      arrived: this.arrived(),
+    });
+    this.offRouteSince = decision.offRouteSince;
+    if (decision.recalculate) this.recalculateRoute(lot, current);
+  }
+
+  // ----- passo a passo (cartão e lista no mapa) -----
+
+  /**
+   * "em 300 m" / "em 1,2 km": da posição atual até o ponto da
+   * manobra; null sem como calcular (cartão mostra só a instrução).
+   */
+  nextStepDistanceLabel(): string | null {
+    const step = this.nextStep();
+    if (!step) return null;
+    const meters = distanceToStepMeters(
+      step,
+      this.currentPosition(),
+      this.routeAlongMeters(),
+    );
+    return meters === null ? null : `em ${formatDistanceMeters(meters)}`;
+  }
+
+  /** Toque num passo da lista: centra o mapa no ponto da manobra. */
+  centerOnStep(step: RouteStep): void {
+    if (
+      !this.map ||
+      typeof step.latitude !== 'number' ||
+      typeof step.longitude !== 'number'
+    ) {
+      return;
+    }
+    this.following.set(false);
+    this.map.panTo([step.latitude, step.longitude], { animate: true });
   }
 
   /** "Faltam 3,2 km" / "Faltam 450 m" (linha reta até o local). */
@@ -654,6 +837,14 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.routeInfo.set(null);
     this.remainingKm.set(null);
     this.arrived.set(false);
+    this.currentPosition.set(null);
+    this.routeAlongMeters.set(null);
+    this.currentStepIndex.set(0);
+    this.recalculating.set(false);
+    this.recalcNotice.set(null);
+    this.routeGeometry = null;
+    this.offRouteSince = null;
+    if (this.recalcNoticeTimer) clearTimeout(this.recalcNoticeTimer);
     const lot = this.lot();
     if (lot && this.map) {
       this.map.setView([lot.latitude, lot.longitude], 16);

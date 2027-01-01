@@ -1,0 +1,215 @@
+/* passo a passo da rota: cartão da próxima manobra sobre o mapa
+   (embaixo, à esquerda do botão expandir; vale no mapa expandido) */
+.route-guidance {
+  position: absolute;
+  left: 0.6rem;
+  right: 4.1rem;
+  bottom: 0.6rem;
+  z-index: 790;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 1.2rem);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+}
+
+.route-guidance-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.route-guidance-icon {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #fff;
+}
+
+.route-guidance-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.route-guidance-distance,
+.route-guidance-recalc {
+  color: var(--heading);
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-guidance-instruction {
+  color: var(--text-2);
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.route-guidance-notice {
+  color: var(--accent-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.route-guidance-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 40px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--primary-border);
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.route-guidance-toggle:focus-visible,
+.route-step:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.route-guidance-chevron {
+  transition: transform 0.2s ease;
+}
+
+.route-guidance.is-expanded .route-guidance-chevron {
+  transform: rotate(180deg);
+}
+
+.route-guidance-only {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  color: var(--heading);
+  font-weight: 700;
+}
+
+/* lista de passos: rola dentro do cartão, sem passar do mapa */
+.route-steps {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  overscroll-behavior: contain;
+}
+
+.route-step {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.route-step:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.route-step:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.route-steps li.is-current .route-step {
+  background: var(--accent-soft);
+  color: var(--heading);
+  font-weight: 700;
+}
+
+.route-steps li.is-done .route-step {
+  color: var(--muted);
+}
+
+.route-steps li.is-done .route-step-instruction {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.route-step-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.route-steps li.is-current .route-step-icon {
+  background: var(--primary);
+  color: #fff;
+}
+
+.route-steps li.is-done .route-step-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.route-step-text {
+  min-width: 0;
+  display: grid;
+  gap: 0.08rem;
+}
+
+.route-step-instruction {
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.route-step-meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .route-guidance {
+    left: 0.5rem;
+    right: 3.9rem;
+    bottom: 0.5rem;
+  }
+
+  .route-guidance-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .route-guidance-toggle {
+    padding-inline: 0.55rem;
+    font-size: 0.8rem;
+  }
+}
+
+:host-context(.map-wrap.is-expanded) .route-guidance {
+  left: calc(0.6rem + env(safe-area-inset-left));
+  bottom: calc(0.6rem + env(safe-area-inset-bottom));
+  max-height: calc(100% - 1.2rem - env(safe-area-inset-bottom));
+}
