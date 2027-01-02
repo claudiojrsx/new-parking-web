@@ -6,12 +6,11 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Cor das barras do celular (status/navegação do Android): areia
-       no claro, marinho no escuro. As metas com media cobrem o tema
-       do sistema já na abertura; a meta sem media é o reserva e o
-       script abaixo + ThemeService atualizam TODAS ao trocar de tema
-       (escolha manual incluída), sem recarregar. -->
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fffaf1">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1620">
+       no claro, marinho no escuro. Meta ÚNICA, sem media concorrente:
+       com metas por esquema do sistema, a barra do Android seguia o
+       tema do aparelho e ficava azul no claro manual. O script abaixo
+       acerta já na abertura e o ThemeService atualiza ao trocar de
+       tema (escolha manual incluída), sem recarregar. -->
   <meta name="theme-color" content="#fffaf1">
   <!-- PWA: instalável no celular (manifest + service worker no build de produção) -->
   <link rel="manifest" href="manifest.webmanifest">
@@ -57,10 +56,8 @@
           (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-        var metas = document.querySelectorAll('meta[name="theme-color"]');
-        for (var i = 0; i < metas.length; i++) {
-          metas[i].setAttribute('content', dark ? '#0b1620' : '#fffaf1');
-        }
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#0b1620' : '#fffaf1');
         var scheme = document.querySelector('meta[name="color-scheme"]');
         if (scheme) scheme.setAttribute('content', dark ? 'dark' : 'light');
       } catch (e) { /* sem localStorage: tema claro */ }

@@ -64,11 +64,20 @@ export class ThemeService {
     const root = document.documentElement;
     root.dataset['theme'] = resolved;
     root.style.colorScheme = resolved;
-    // Todas as metas theme-color (com media do sistema + reserva):
-    // a barra do celular acompanha a troca na hora, sem recarregar.
-    document
-      .querySelectorAll('meta[name="theme-color"]')
-      .forEach((meta) => meta.setAttribute('content', THEME_COLOR[resolved]));
+    // Meta theme-color ÚNICA, sem media do sistema: com metas por
+    // esquema, a barra do Android seguia o tema do aparelho e ficava
+    // azul no claro manual. Se uma versão antiga em cache ainda trouxer
+    // metas extras com media, remove e mantém só a dinâmica — a barra
+    // do celular acompanha a troca na hora, sem recarregar.
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    metas.forEach((meta, index) => {
+      if (index === 0) {
+        meta.removeAttribute('media');
+        meta.setAttribute('content', THEME_COLOR[resolved]);
+      } else {
+        meta.remove();
+      }
+    });
     document
       .querySelector('meta[name="color-scheme"]')
       ?.setAttribute('content', resolved);
