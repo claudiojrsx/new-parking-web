@@ -24,7 +24,11 @@
     </section>
   } @else if (lot(); as lot) {
     <article class="detail-card">
-      <app-photo-carousel class="detail-photo" [photos]="lot.photos" [photoUrl]="lot.photoUrl" [name]="lot.name" />
+      <div class="detail-photo-wrap">
+        <app-photo-carousel class="detail-photo" [photos]="lot.photos" [photoUrl]="lot.photoUrl" [name]="lot.name" />
+        <!-- Coração sobre a foto de capa, igual aos cards da busca -->
+        <app-favorite-button class="detail-favorite" [lotId]="lot.id" [lotName]="lot.name" />
+      </div>
 
       <div class="detail-body">
         <!-- Cabeçalho: tipo/verificado, nome e avaliação -->
@@ -113,7 +117,7 @@
         }
 
         <!-- Ações: Como chegar em destaque, contato ao lado,
-             favorito e compartilhar como secundários -->
+             compartilhar como secundário (favorito é o coração na foto) -->
         <div class="detail-actions">
           <button type="button" class="btn btn-primary detail-action-main" (click)="startRoute()" [disabled]="routeState() === 'loading'">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -137,7 +141,6 @@
           <p class="route-error" role="alert">{{ routeError }}</p>
         }
         <div class="detail-actions-secondary">
-          <app-favorite-button [lotId]="lot.id" [lotName]="lot.name" [withLabel]="true" />
           <button type="button" class="btn btn-ghost" (click)="share()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
