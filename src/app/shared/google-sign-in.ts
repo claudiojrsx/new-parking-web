@@ -99,6 +99,19 @@ function loadGoogleScript(): Promise<void> {
       display: block; flex: none; border: 0; background: transparent;
       color-scheme: light;
     }
+    /* Só no escuro: o fundo branco do host aparecia como pontinhas
+       nos cantos fora da curva oficial. Transparente deixa o card
+       aparecer ali; o anel sem mistura de branco fecha o perímetro
+       na cor da Maré. O claro segue exatamente como aprovado. */
+    :host-context(:root[data-theme="dark"]) .google-button-host {
+      background: transparent;
+    }
+    :host-context(:root[data-theme="dark"]) .google-button-host::after {
+      box-shadow: inset 0 0 0 2px var(--border-strong);
+    }
+    :host-context(:root[data-theme="dark"]) .google-button-host ::ng-deep iframe {
+      border-radius: 999px;
+    }
   `],
 })
 export class GoogleSignIn implements AfterViewInit, OnDestroy {
