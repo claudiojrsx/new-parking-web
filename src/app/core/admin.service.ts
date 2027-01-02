@@ -5,6 +5,9 @@ import { environment } from '../../environments/environment';
 import {
   AdminApproveAllResponse,
   AdminOwnerRequestResponse,
+  AdminPaymentRequest,
+  AdminPaymentResponse,
+  AdminPaymentsOverviewResponse,
   AdminPlaceResponse,
   AdminSummaryResponse,
   AdminUserResponse,
@@ -173,6 +176,21 @@ export class AdminService {
   /** Troca o plano da conta (ativação manual pela equipe). */
   updateUserPlan(id: string, request: UpdateUserPlanRequest): Observable<AdminUserResponse> {
     return this.http.put<AdminUserResponse>(`${this.baseUrl}/users/${id}/plan`, request);
+  }
+
+  payments(search?: string): Observable<AdminPaymentsOverviewResponse> {
+    let params = new HttpParams();
+    if (search?.trim()) params = params.set('search', search.trim());
+    return this.http.get<AdminPaymentsOverviewResponse>(`${this.baseUrl}/payments`, { params });
+  }
+  createPayment(userId: string, request: AdminPaymentRequest): Observable<AdminPaymentResponse> {
+    return this.http.post<AdminPaymentResponse>(`${this.baseUrl}/users/${userId}/payments`, request);
+  }
+  markPaymentPaid(id: string): Observable<AdminPaymentResponse> {
+    return this.http.post<AdminPaymentResponse>(`${this.baseUrl}/payments/${id}/mark-paid`, {});
+  }
+  cancelPayment(id: string): Observable<AdminPaymentResponse> {
+    return this.http.post<AdminPaymentResponse>(`${this.baseUrl}/payments/${id}/cancel`, {});
   }
 
   blockUser(id: string): Observable<AdminUserResponse> {

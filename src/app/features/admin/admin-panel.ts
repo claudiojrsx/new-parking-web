@@ -10,6 +10,9 @@ import { ToastService } from '../../core/toast.service';
 import {
   AdminApproveAllResponse,
   AdminOwnerRequestResponse,
+  AdminPaymentClientResponse,
+  AdminPaymentResponse,
+  AdminPaymentsOverviewResponse,
   AdminPlaceResponse,
   AdminSummaryResponse,
   AdminUserResponse,
@@ -27,7 +30,7 @@ import { PLAN_CARDS, PlanId, isPlanId, planName } from '../../shared/plans.confi
 import { knownPrices, spotsState } from '../../shared/parking-info';
 import { PlaceTags, PlaceTypeBadge, liveStatusLabel, menuLabel, placeTypeMeta, priceLevelLabel } from '../../shared/place-type';
 
-type AdminTab = 'overview' | 'owners' | 'queue' | 'places' | 'users';
+type AdminTab = 'overview' | 'owners' | 'queue' | 'places' | 'users' | 'payments';
 /** Filtro rápido da aba Usuários (recorte local da lista já carregada). */
 type UserFilter = 'all' | 'admins' | 'owners' | 'pendingOwners' | 'paid' | 'blocked';
 type DialogKind =
@@ -163,6 +166,16 @@ export class AdminPanel implements OnInit {
     });
   });
   private usersLoaded = false;
+
+  // Pagamentos
+  readonly paymentsOverview = signal<AdminPaymentsOverviewResponse | null>(null);
+  readonly paymentsLoading = signal(false);
+  readonly paymentsError = signal<string | null>(null);
+  readonly paymentsSearch = signal('');
+  readonly paymentBusyId = signal<string | null>(null);
+  readonly paymentFormClient = signal<AdminPaymentClientResponse | null>(null);
+  readonly paymentDraft = signal({ plan: 'pro' as PlanId, amount: 49.9, status: 'paid' as 'paid'|'pending', dueDate: '', months: 1, reference: '', notes: '' });
+  private paymentsLoaded = false;
   /** Opções do select de plano de cada conta (aba Usuários). */
   readonly planOptions = PLAN_CARDS;
   /** Rascunho de plano/validade por usuário, antes de salvar. */
@@ -230,6 +243,7 @@ export class AdminPanel implements OnInit {
     if (tab === 'queue' && !this.queueLoaded) this.loadQueue();
     if (tab === 'places' && !this.placesLoaded) this.loadPlaces();
     if (tab === 'users' && !this.usersLoaded) this.loadUsers();
+    if (tab === 'payments' && !this.paymentsLoaded) this.loadPayments();
   }
 
   /** Card da visão geral leva à lista já filtrada. */
@@ -414,6 +428,56 @@ export class AdminPanel implements OnInit {
           }
         },
       });
+  }
+
+
+  loadPayments(): void {
+    this.paymentsLoading.set(true); this.paymentsError.set(null);
+    this.admin.payments(this.paymentsSearch()).subscribe({
+      next: (data) => { this.paymentsOverview.set(data); this.paymentsLoaded = true; this.paymentsLoading.set(false); },
+      error: (err) => { this.paymentsLoading.set(false); this.paymentsError.set(apiErrorMessage(err, 'Não foi possível carregar os pagamentos.')); },
+    });
+  }
+  onPaymentsSearch(value: string): void { this.paymentsSearch.set(value); this.debounce('payments', () => this.loadPayments()); }
+  clientPlanName(client: AdminPaymentClientResponse): string { return planName(client.plan); }
+  paymentStatusLabel(status: string): string {
+    return status === 'paid' ? 'Pago · ativo' : status === 'pending' ? 'Pendente' : status === 'overdue' ? 'Atrasado' : status === 'cancelled' ? 'Cancelado' : 'Essencial';
+  }
+  openPaymentForm(client: AdminPaymentClientResponse): void {
+    const plan = client.plan !== 'essential' ? client.plan : 'pro';
+    const card = PLAN_CARDS.find((c) => c.id === plan);
+    this.paymentFormClient.set(client);
+    this.paymentDraft.set({ plan, amount: card?.monthlyPriceBrl || 49.9, status: 'paid', dueDate: new Date().toISOString().slice(0,10), months: 1, reference: '', notes: '' });
+  }
+  closePaymentForm(): void { this.paymentFormClient.set(null); }
+  updatePaymentDraft(patch: Partial<ReturnType<typeof this.paymentDraft>>): void {
+    const next = { ...this.paymentDraft(), ...patch };
+    if (patch.plan) { const card = PLAN_CARDS.find((c) => c.id === patch.plan); if (card) next.amount = card.monthlyPriceBrl; }
+    this.paymentDraft.set(next);
+  }
+  savePayment(): void {
+    const client = this.paymentFormClient(); const draft = this.paymentDraft();
+    if (!client || this.paymentBusyId()) return;
+    this.paymentBusyId.set(client.userId);
+    const date = draft.dueDate ? `${draft.dueDate}T12:00:00.000Z` : null;
+    this.admin.createPayment(client.userId, { plan: draft.plan, amount: Number(draft.amount), method: 'pix', status: draft.status, dueAtUtc: date, paidAtUtc: draft.status === 'paid' ? date : null, months: Number(draft.months) || 1, reference: draft.reference.trim() || null, notes: draft.notes.trim() || null }).subscribe({
+      next: () => { this.paymentBusyId.set(null); this.closePaymentForm(); this.toast.success(draft.status === 'paid' ? `Pagamento de ${client.name} registrado e plano renovado.` : `Cobrança de ${client.name} registrada como pendente.`); this.loadPayments(); this.usersLoaded = false; },
+      error: (err) => { this.paymentBusyId.set(null); this.toast.error(apiErrorMessage(err, 'Não foi possível registrar o pagamento.')); },
+    });
+  }
+  markPaymentPaid(payment: AdminPaymentResponse): void {
+    if (this.paymentBusyId()) return; this.paymentBusyId.set(payment.id);
+    this.admin.markPaymentPaid(payment.id).subscribe({
+      next: () => { this.paymentBusyId.set(null); this.toast.success(`Pagamento de ${payment.userName} marcado como pago e plano renovado.`); this.loadPayments(); this.usersLoaded = false; },
+      error: (err) => { this.paymentBusyId.set(null); this.toast.error(apiErrorMessage(err, 'Não foi possível marcar como pago.')); },
+    });
+  }
+  cancelPayment(payment: AdminPaymentResponse): void {
+    if (this.paymentBusyId()) return; this.paymentBusyId.set(payment.id);
+    this.admin.cancelPayment(payment.id).subscribe({
+      next: () => { this.paymentBusyId.set(null); this.toast.success('Cobrança cancelada.'); this.loadPayments(); },
+      error: (err) => { this.paymentBusyId.set(null); this.toast.error(apiErrorMessage(err, 'Não foi possível cancelar.')); },
+    });
   }
 
   loadUsers(): void {
@@ -1004,6 +1068,7 @@ function tabFromQuery(value: string | null): AdminTab {
     case 'queue':
     case 'places':
     case 'users':
+    case 'payments':
       return value;
     default:
       return 'overview';

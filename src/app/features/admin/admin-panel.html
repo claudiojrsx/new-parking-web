@@ -32,6 +32,8 @@
       [class.is-active]="tab() === 'places'" (click)="selectTab('places')">Locais</button>
     <button type="button" role="tab" [attr.aria-selected]="tab() === 'users'"
       [class.is-active]="tab() === 'users'" (click)="selectTab('users')">Usuários</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'payments'"
+      [class.is-active]="tab() === 'payments'" (click)="selectTab('payments')">Pagamentos</button>
   </div>
 
   @switch (tab()) {
@@ -285,6 +287,68 @@
             <ng-container [ngTemplateOutlet]="placeCard" [ngTemplateOutletContext]="{ $implicit: place }" />
           }
         </section>
+      }
+    }
+
+
+    @case ('payments') {
+      <div class="users-head"><div><h2 class="users-title">Pagamentos dos clientes</h2>
+      <p class="muted small users-subtitle">Controle manual de Pix: pago renova o plano; vencido cai para Essencial sem apagar dados.</p></div></div>
+      <div class="filters"><label class="field filter-search"><span>Buscar cliente</span>
+      <input type="search" [ngModel]="paymentsSearch()" (ngModelChange)="onPaymentsSearch($event)" placeholder="Nome ou e-mail" /></label></div>
+      @if (paymentsLoading()) { <section class="place-list"><div class="skeleton skeleton-place"></div></section> }
+      @else if (paymentsError()) { <section class="state-card" role="alert"><h2>Não consegui carregar</h2><p class="muted">{{ paymentsError() }}</p><button class="btn btn-primary" (click)="loadPayments()">Tentar de novo</button></section> }
+      @else if (paymentsOverview(); as data) {
+        <section class="stat-grid">
+          <article class="stat-card is-approved"><span class="stat-value">{{ data.paidClients }}</span><span class="stat-label">Clientes pagos / ativos</span></article>
+          <article class="stat-card is-pending"><span class="stat-value">{{ data.pendingClients }}</span><span class="stat-label">Pendentes</span></article>
+          <article class="stat-card"><span class="stat-value">{{ data.overdueClients }}</span><span class="stat-label">Atrasados</span></article>
+          <article class="stat-card"><span class="stat-value">{{ data.receivedThisMonth | currency:'BRL' }}</span><span class="stat-label">Recebido neste mês</span><span class="stat-note">{{ data.pendingAmount | currency:'BRL' }} em aberto</span></article>
+        </section>
+        <h3 class="users-title" style="margin:1.4rem 0 .8rem">Clientes</h3>
+        <section class="user-list">
+          @for (client of data.clients; track client.userId) {
+            <article class="user-card"><div class="user-main">
+              <p class="user-name">{{ client.name }} <span class="mini-badge" [class.is-owner-approved]="client.paymentStatus==='paid'" [class.is-owner-pending]="client.paymentStatus==='pending'" [class.is-owner-rejected]="client.paymentStatus==='overdue'">{{ paymentStatusLabel(client.paymentStatus) }}</span></p>
+              <p class="user-email">{{ client.email }} · {{ client.placesCount }} local(is)</p>
+              <dl class="user-meta-grid">
+                <div><dt>Plano</dt><dd>{{ clientPlanName(client) }}</dd></div>
+                <div><dt>Vencimento</dt><dd>{{ client.nextDueAtUtc ? (client.nextDueAtUtc | date:'dd/MM/yyyy') : 'Sem validade' }}</dd></div>
+                <div><dt>Último valor</dt><dd>{{ client.lastAmount != null ? (client.lastAmount | currency:'BRL') : '—' }}</dd></div>
+                <div><dt>Último pagamento</dt><dd>{{ client.lastPaidAtUtc ? (client.lastPaidAtUtc | date:'dd/MM/yyyy') : '—' }}</dd></div>
+              </dl>
+            </div><div class="user-actions"><button class="btn btn-primary" (click)="openPaymentForm(client)">Registrar Pix</button></div></article>
+          } @empty { <section class="state-card"><h2>Nenhum cliente aqui</h2><p class="muted">Donos aprovados e contas com plano pago aparecem nesta lista.</p></section> }
+        </section>
+        <h3 class="users-title" style="margin:1.4rem 0 .8rem">Histórico</h3>
+        <section class="user-list">
+          @for (payment of data.payments; track payment.id) {
+            <article class="user-card"><div class="user-main">
+              <p class="user-name">{{ payment.userName }} <span class="mini-badge" [class.is-owner-approved]="payment.status==='paid'" [class.is-owner-pending]="payment.status==='pending'" [class.is-owner-rejected]="payment.status==='overdue'">{{ paymentStatusLabel(payment.status) }}</span></p>
+              <p class="user-email">{{ payment.amount | currency:'BRL' }} · Pix · {{ payment.months }} mês(es) · vencimento {{ payment.dueAtUtc | date:'dd/MM/yyyy' }}@if (payment.paidAtUtc) { · pago em {{ payment.paidAtUtc | date:'dd/MM/yyyy' }} }@if (payment.reference) { · {{ payment.reference }} }</p>
+              @if (payment.notes) { <p class="muted small">{{ payment.notes }}</p> }
+            </div>
+            @if (payment.status === 'pending' || payment.status === 'overdue') {
+              <div class="user-actions"><button class="btn btn-primary" [disabled]="paymentBusyId()===payment.id" (click)="markPaymentPaid(payment)">Marcar pago</button>
+              <button class="btn btn-ghost" [disabled]="paymentBusyId()===payment.id" (click)="cancelPayment(payment)">Cancelar</button></div>
+            }</article>
+          } @empty { <p class="muted">Nenhum pagamento registrado ainda.</p> }
+        </section>
+      }
+      @if (paymentFormClient(); as client) {
+        <div class="dialog-backdrop" (click)="closePaymentForm()"><div class="dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+          <h2>Registrar Pix — {{ client.name }}</h2><p class="muted">Pago renova o plano automaticamente. Pendente só entra no controle.</p>
+          <label class="field"><span>Plano</span><select [ngModel]="paymentDraft().plan" (ngModelChange)="updatePaymentDraft({plan:$event})">
+            @for (plan of planOptions; track plan.id) { @if (plan.id !== 'essential') { <option [value]="plan.id">{{ plan.name }}</option> } }</select></label>
+          <label class="field"><span>Valor (R$)</span><input type="number" min="0" step="0.01" [ngModel]="paymentDraft().amount" (ngModelChange)="updatePaymentDraft({amount:$event})" /></label>
+          <label class="field"><span>Status</span><select [ngModel]="paymentDraft().status" (ngModelChange)="updatePaymentDraft({status:$event})"><option value="paid">Pago agora</option><option value="pending">Pendente / a vencer</option></select></label>
+          <label class="field"><span>Data do pagamento / vencimento</span><input type="date" [ngModel]="paymentDraft().dueDate" (ngModelChange)="updatePaymentDraft({dueDate:$event})" /></label>
+          <label class="field"><span>Meses de plano</span><input type="number" min="1" max="24" [ngModel]="paymentDraft().months" (ngModelChange)="updatePaymentDraft({months:$event})" /></label>
+          <label class="field"><span>Referência do Pix (opcional)</span><input [ngModel]="paymentDraft().reference" (ngModelChange)="updatePaymentDraft({reference:$event})" placeholder="Ex.: comprovante / código" /></label>
+          <label class="field"><span>Observação (opcional)</span><input [ngModel]="paymentDraft().notes" (ngModelChange)="updatePaymentDraft({notes:$event})" /></label>
+          <div class="dialog-actions"><button class="btn btn-ghost" (click)="closePaymentForm()">Cancelar</button>
+          <button class="btn btn-primary" [disabled]="paymentBusyId()===client.userId" (click)="savePayment()">Salvar</button></div>
+        </div></div>
       }
     }
 
