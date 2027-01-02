@@ -16,6 +16,7 @@ import * as L from 'leaflet';
 import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
 import { HeatmapPoint, LiveSummaryResponse, PublicParkingService } from '../../core/public-parking.service';
+import { AccountInviteService } from '../../core/account-invite.service';
 import { MetricsService } from '../../core/metrics.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { ReachableRange, TrafficService } from '../../core/traffic.service';
@@ -179,6 +180,7 @@ function locationDeniedMessage(): string {
 export class PublicSearch implements AfterViewInit, OnDestroy {
   private readonly publicParking = inject(PublicParkingService);
   private readonly metrics = inject(MetricsService);
+  private readonly invite = inject(AccountInviteService);
   private readonly favorites = inject(FavoritesService);
   private readonly traffic = inject(TrafficService);
   private readonly route = inject(ActivatedRoute);
@@ -2276,6 +2278,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       const from = this.visibleCount();
       this.visibleCount.set(from + PublicSearch.CARD_BATCH);
       this.loadingMore.set(false);
+      // Ver mais locais é momento de valor: convite suave a partir do
+      // segundo lote, sem travar a lista (o serviço limita a frequência).
+      if (this.visibleCount() >= PublicSearch.CARD_BATCH * 2) {
+        this.invite.maybe('more');
+      }
       if (this.searched()) {
         this.recordImpressions(this.displayedResults().slice(from, this.visibleCount()));
       }

@@ -48,7 +48,9 @@ function loadGoogleScript(): Promise<void> {
   template: `
     @if (visible()) {
       <div class="google-sign-in">
-        <p class="google-divider" aria-hidden="true"><span>ou</span></p>
+        @if (divider()) {
+          <p class="google-divider" aria-hidden="true"><span>ou</span></p>
+        }
         <div #buttonHost class="google-button-host"></div>
       </div>
     }
@@ -92,6 +94,8 @@ export class GoogleSignIn implements AfterViewInit, OnDestroy {
   private resizeObserver: ResizeObserver | null = null;
   private lastWidth = 0;
   readonly text = input<'continue_with' | 'signup_with' | 'signin_with'>('continue_with');
+  /** Divisor "ou" acima do botão; o convite de conta dispensa. */
+  readonly divider = input(true);
   readonly credential = output<string>();
   readonly visible = signal(false);
   @ViewChild('buttonHost') private buttonHost?: ElementRef<HTMLElement>;

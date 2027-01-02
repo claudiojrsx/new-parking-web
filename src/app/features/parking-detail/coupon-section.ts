@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api-error';
+import { AccountInviteService } from '../../core/account-invite.service';
 import { AuthService } from '../../core/auth.service';
 import { CouponsService, MyCouponEntry } from '../../core/coupons.service';
 import { ParkingLotsService } from '../../core/parking-lots.service';
@@ -44,6 +45,7 @@ export class CouponSection implements OnInit {
   private readonly couponsService = inject(CouponsService);
   private readonly points = inject(PointsService);
   private readonly auth = inject(AuthService);
+  private readonly invite = inject(AccountInviteService);
   private readonly router = inject(Router);
   readonly isAuthenticated = this.auth.isAuthenticated;
   /** Saldo de pontos conhecido; null = ainda não carregou/falhou. */
@@ -153,6 +155,8 @@ export class CouponSection implements OnInit {
       next: () => {
         this.setClaiming(campaign.id, false);
         this.justClaimedIds.update((ids) => new Set(ids).add(campaign.id));
+        // Momento de valor: convite suave (deslogado; o serviço filtra).
+        this.invite.maybe('coupon');
         // Troca debitou pontos: saldo do menu/detalhe acompanha.
         if (this.isReward(campaign)) this.points.refreshBalance(true);
         // Restantes mudaram: recarrega a lista pública em silêncio.

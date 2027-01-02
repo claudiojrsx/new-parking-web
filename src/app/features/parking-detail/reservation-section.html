@@ -46,8 +46,8 @@
         você volta direto para cá. A confirmação do local chega nos seus avisos.
       </p>
       <div class="reservation-invite-actions">
-        <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl }">Entrar</a>
-        <a class="btn btn-secondary" routerLink="/register" [queryParams]="{ returnUrl }">
+        <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl }" (click)="openAccountInvite($event)">Entrar</a>
+        <a class="btn btn-secondary" routerLink="/register" [queryParams]="{ returnUrl }" (click)="openAccountInvite($event)">
           Criar conta
         </a>
       </div>

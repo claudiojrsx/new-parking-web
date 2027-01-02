@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api-error';
+import { AccountInviteService } from '../../core/account-invite.service';
 import { AuthService } from '../../core/auth.service';
 import { ReservationsService } from '../../core/reservations.service';
 import { PlaceType, ReservationResponse } from '../../shared/models';
@@ -40,6 +41,7 @@ import {
 export class ReservationSection {
   private readonly reservations = inject(ReservationsService);
   private readonly auth = inject(AuthService);
+  private readonly invite = inject(AccountInviteService);
   private readonly router = inject(Router);
 
   readonly lotId = input.required<string>();
@@ -47,6 +49,12 @@ export class ReservationSection {
   readonly placeName = input('');
 
   readonly isAuthenticated = this.auth.isAuthenticated;
+
+  /** Entrar/Criar conta da reserva: convite suave com Google em destaque. */
+  openAccountInvite(event: Event): void {
+    event.preventDefault();
+    this.invite.maybe('reservation', { force: true });
+  }
   /** Volta para este local depois de entrar pelo convite. */
   readonly returnUrl = this.router.url.split('?')[0];
   protected readonly calendarPaths = CALENDAR_ICON_PATHS;

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { AccountInviteService } from '../core/account-invite.service';
 import { FavoritesService } from '../core/favorites.service';
 import { MetricsService } from '../core/metrics.service';
 
@@ -147,6 +148,7 @@ import { MetricsService } from '../core/metrics.service';
 })
 export class FavoriteButton {
   private readonly favorites = inject(FavoritesService);
+  private readonly invite = inject(AccountInviteService);
   private readonly metrics = inject(MetricsService);
 
   readonly lotId = input.required<string>();
@@ -171,6 +173,10 @@ export class FavoriteButton {
     event.preventDefault();
     event.stopPropagation();
     const nowFavorite = this.favorites.toggle(this.lotId());
-    if (nowFavorite) this.metrics.recordClick(this.lotId(), 'favoriteClick');
+    if (nowFavorite) {
+      this.metrics.recordClick(this.lotId(), 'favoriteClick');
+      // Momento de valor: convite suave (deslogado; o serviço filtra).
+      this.invite.maybe('favorite');
+    }
   }
 }

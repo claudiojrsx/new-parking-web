@@ -13,6 +13,7 @@ import { RealtimeService } from './core/realtime.service';
 import { ReservationsService } from './core/reservations.service';
 import { ThemeService } from './core/theme.service';
 import { formatPoints } from './shared/points';
+import { AccountInvite } from './shared/account-invite';
 import { PwaPrompts } from './shared/pwa-prompts';
 import { ThemeToggle } from './shared/theme-toggle';
 import { ToastHost } from './shared/toast-host';
@@ -20,7 +21,7 @@ import { UserAvatar } from './shared/user-avatar';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, PwaPrompts, ThemeToggle, ToastHost, UserAvatar],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, AccountInvite, PwaPrompts, ThemeToggle, ToastHost, UserAvatar],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
