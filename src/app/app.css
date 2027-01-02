@@ -247,7 +247,9 @@
     aspect-ratio: 1;
     flex: none;
     gap: 0;
-    padding: 3px;
+    /* Sem padding: a foto preenche o círculo inteiro, do mesmo
+       tamanho dos outros ícones do topo (com 3px ela parecia menor). */
+    padding: 0;
     display: grid;
     place-items: center;
     border-radius: 50%;
@@ -260,6 +262,7 @@
     height: 100%;
     min-width: 0;
     min-height: 0;
+    border: none;
   }
 
   .btn-favorites-mobile .favorites-badge {
