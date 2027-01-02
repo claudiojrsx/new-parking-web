@@ -394,7 +394,7 @@ a:hover {
   justify-content: center;
   gap: 0.45rem;
   min-height: 34px;
-  padding: 0.42rem 0.85rem;
+  padding: 0.45rem 1.05rem;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   font: inherit;
@@ -494,7 +494,7 @@ a:hover {
 .btn-block {
   width: 100%;
   min-height: 38px;
-  padding: 0.55rem 0.9rem;
+  padding: 0.55rem 1.15rem;
   font-size: 0.94rem;
 }
 
@@ -1468,7 +1468,7 @@ input[type="number"] {
 .tags-input{flex:1 1 auto;margin:0}
 .tags-add .btn{flex:none;min-height:40px}
 .selector-options{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.55rem}
-.selector-option{min-height:36px;padding:.38rem .85rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text-2);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.selector-option{min-height:36px;padding:.38rem 1rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text-2);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .selector-option:hover{border-color:var(--primary-ink);color:var(--primary-ink);background: var(--chip-hover-bg);}
 .selector-option.is-active{background:var(--primary);border-color:var(--primary-ink);color:#fff}
 .selector-price{letter-spacing:.08em}
@@ -1758,7 +1758,7 @@ button,
 .pix-settings .switch-row{margin:0;background:var(--surface)}
 .refund-box{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.8rem;padding:.8rem .9rem;border:1px solid var(--danger-border);border-radius:var(--radius-sm);background:var(--danger-soft);color:var(--danger-ink);line-height:1.5}
 .refund-box span{flex:1;min-width:200px}
-.btn-small{min-height:34px;padding:.32rem .8rem;font-size:.86rem}
+.btn-small{min-height:34px;padding:.34rem .95rem;font-size:.86rem}
 
 /* Cupom de cozinha 80mm: escondido na tela, limpo no papel.
    @page fixa a largura da bobina; o resto do app some na impressão. */
@@ -1985,11 +1985,11 @@ button,
    direito) e do card sobreposto do celular (rodapé). Só existe se o
    backend ligar o recurso. Mora no global como os demais overlays do
    mapa (orçamento de CSS do componente da busca). */
-.map-traffic-toggle{position:absolute;top:.7rem;right:.7rem;z-index:660;display:inline-flex;align-items:center;gap:.4rem;min-height:38px;padding:.42rem .8rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text-2);box-shadow:var(--shadow);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+.map-traffic-toggle{position:absolute;top:.7rem;right:.7rem;z-index:660;display:inline-flex;align-items:center;gap:.4rem;min-height:38px;padding:.42rem .92rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text-2);box-shadow:var(--shadow);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
 .map-traffic-toggle:hover{background:var(--primary-soft)}
 .map-traffic-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .map-traffic-toggle.is-on{border-color:var(--primary);background:var(--primary);color:#fff}
-@media(max-width:860px){.map-traffic-toggle{top:.55rem;right:.55rem;min-height:40px;padding:.42rem .7rem;font-size:.84rem}}
+@media(max-width:860px){.map-traffic-toggle{top:.55rem;right:.55rem;min-height:40px;padding:.42rem .82rem;font-size:.84rem}}
 
 /* Controles do mapa da home (trânsito + bússola + expandir) em
    coluna no canto superior direito — não cobrem o card do local
@@ -2187,7 +2187,7 @@ button,
 @media(max-width:860px){
   .map-controls{top:.55rem;right:.55rem;left:4.4rem;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.4rem;pointer-events:none}
   .map-controls>*{pointer-events:auto}
-  .map-controls .map-traffic-toggle{min-height:36px;padding:.34rem .62rem;font-size:.8rem;gap:.32rem}
+  .map-controls .map-traffic-toggle{min-height:36px;padding:.34rem .74rem;font-size:.8rem;gap:.32rem}
   .map-controls .map-compass,.map-controls .map-expand-toggle{width:40px;height:40px;flex:none}
   .map-reach-panel{top:6.6rem;left:.55rem;width:min(280px,calc(100% - 1.1rem))}
   .public-page .map-selected-card,.map-wrap.is-expanded .map-selected-card{max-height:52%;overflow-y:auto;grid-template-columns:104px minmax(0,1fr);align-items:stretch}
@@ -2214,7 +2214,7 @@ button,
 @keyframes live-pulse{70%{box-shadow:0 0 0 8px rgba(214,69,69,0)}100%{box-shadow:0 0 0 0 rgba(214,69,69,0)}}
 .live-strip-items{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none;padding:.1rem;-webkit-mask-image:linear-gradient(90deg,transparent,#000 1rem,#000 calc(100% - 1rem),transparent);mask-image:linear-gradient(90deg,transparent,#000 1rem,#000 calc(100% - 1rem),transparent)}
 .live-strip-items::-webkit-scrollbar{display:none}
-.live-chip{display:inline-flex;align-items:center;gap:.58rem;flex:none;min-height:34px;padding:.38rem .72rem;border:1px solid var(--accent-border);border-radius:999px;background:var(--accent-soft);color:var(--text);font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
+.live-chip{display:inline-flex;align-items:center;gap:.58rem;flex:none;min-height:34px;padding:.38rem .85rem;border:1px solid var(--accent-border);border-radius:999px;background:var(--accent-soft);color:var(--text);font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
 .live-chip svg{color:var(--accent-ink);flex:none}
 .live-chip strong{font-size:1rem}
 .live-chip:hover{background:var(--accent-soft-hover)}

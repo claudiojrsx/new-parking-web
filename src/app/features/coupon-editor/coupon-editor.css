@@ -107,7 +107,7 @@
 .toggle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .toggle-chip, .quick-toggle {
   display: inline-flex; align-items: center; gap: 0.42rem;
-  min-height: 38px; padding: 0.45rem 0.95rem;
+  min-height: 38px; padding: 0.45rem 1.05rem;
   border: 1px solid var(--border-strong); border-radius: 999px;
   background: var(--surface); color: var(--muted);
   font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
@@ -118,7 +118,7 @@
   background: var(--success-soft); border-color: var(--success-border); color: var(--success);
 }
 .toggle-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
-.quick-toggle { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.84rem; }
+.quick-toggle { min-height: 34px; padding: 0.34rem 0.95rem; font-size: 0.84rem; }
 .quick-toggle:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .coupon-form-actions {
@@ -195,7 +195,7 @@
 }
 
 .campaign-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 0.8rem; }
-.btn-small { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.86rem; }
+.btn-small { min-height: 34px; padding: 0.34rem 0.95rem; font-size: 0.86rem; }
 
 .confirm-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;

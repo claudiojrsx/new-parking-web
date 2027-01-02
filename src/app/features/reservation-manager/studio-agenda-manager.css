@@ -29,7 +29,7 @@
 .toggle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .toggle-chip {
   display: inline-flex; align-items: center; gap: 0.42rem; min-height: 38px;
-  padding: 0.45rem 0.95rem; border: 1px solid var(--border-strong); border-radius: 999px;
+  padding: 0.45rem 1.05rem; border: 1px solid var(--border-strong); border-radius: 999px;
   background: var(--surface); color: var(--muted); font: inherit; font-size: 0.9rem;
   font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
@@ -37,7 +37,7 @@
 .toggle-chip:hover:not(:disabled) { border-color: var(--primary-ink); color: var(--primary-ink);  background: var(--chip-hover-bg);}
 .toggle-chip.is-on { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
 .toggle-chip:disabled { opacity: 0.55; cursor: not-allowed; }
-.btn-small { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.86rem; }
+.btn-small { min-height: 34px; padding: 0.34rem 0.95rem; font-size: 0.86rem; }
 
 /* formulários inline */
 .inline-form {
@@ -111,7 +111,7 @@
 .reschedule-date { max-width: 240px; }
 .slot-list { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.6rem; }
 .slot-chip {
-  min-height: 38px; padding: 0.45rem 0.95rem;
+  min-height: 38px; padding: 0.45rem 1.05rem;
   border: 1px solid var(--border-strong); border-radius: 999px;
   background: var(--surface); color: var(--heading); font: inherit; font-weight: 700;
   font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent;

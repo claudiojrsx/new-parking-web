@@ -4,7 +4,7 @@
 .page-head { margin-bottom: 1.4rem; }
 .page-head h1 { margin: 0 0 0.35rem; }
 .page-head p { margin: 0; }
-.btn-small { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.86rem; }
+.btn-small { min-height: 34px; padding: 0.34rem 0.95rem; font-size: 0.86rem; }
 .points-skeletons { display: grid; gap: 0.85rem; }
 .skeleton-balance { height: 150px; }
 .skeleton-card { height: 110px; }

@@ -15,7 +15,7 @@
   justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 0.6rem;
 }
 .coupons-head h2 { margin: 0; font-size: 1.12rem; font-weight: 700; }
-.btn-small { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.86rem; }
+.btn-small { min-height: 34px; padding: 0.34rem 0.95rem; font-size: 0.86rem; }
 .refresh-note { margin: 0 0 0.8rem; }
 
 .coupon-list { display: grid; gap: 0.85rem; }

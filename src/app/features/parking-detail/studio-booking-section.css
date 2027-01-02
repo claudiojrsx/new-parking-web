@@ -93,7 +93,7 @@
 .day-month { font-size: 0.76rem; }
 .slot-list { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .slot-chip {
-  min-height: 38px; padding: 0.45rem 0.95rem;
+  min-height: 38px; padding: 0.45rem 1.05rem;
   border: 1px solid var(--border-strong); border-radius: 999px;
   background: var(--surface); color: var(--heading); font: inherit; font-weight: 700;
   font-variant-numeric: tabular-nums; cursor: pointer;

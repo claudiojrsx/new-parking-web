@@ -78,7 +78,7 @@
 .toggle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .toggle-chip, .quick-toggle {
   display: inline-flex; align-items: center; gap: 0.4rem;
-  min-height: 38px; padding: 0.45rem 0.95rem;
+  min-height: 38px; padding: 0.45rem 1.05rem;
   border: 1px solid var(--border-strong); border-radius: 999px;
   background: var(--surface); color: var(--muted);
   font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
@@ -91,7 +91,7 @@
 .toggle-chip.is-featured.is-on, .quick-toggle.is-featured.is-on {
   background: var(--accent-soft); border-color: var(--menu-border); color: var(--accent-ink-strong);
 }
-.quick-toggle { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.84rem; }
+.quick-toggle { min-height: 34px; padding: 0.34rem 0.95rem; font-size: 0.84rem; }
 .quick-toggle:disabled { opacity: 0.55; cursor: wait; }
 
 .item-form-photo { display: grid; gap: 0.55rem; justify-items: start; }
@@ -216,7 +216,7 @@
 .item-actions {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 0.55rem;
 }
-.btn-small { min-height: 34px; padding: 0.32rem 0.8rem; font-size: 0.86rem; }
+.btn-small { min-height: 34px; padding: 0.34rem 0.95rem; font-size: 0.86rem; }
 
 @media (max-width: 560px) {
   .head-actions, .category-actions { flex-wrap: wrap; }
