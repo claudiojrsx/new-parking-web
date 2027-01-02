@@ -20,6 +20,7 @@ import { AccountInviteService } from '../../core/account-invite.service';
 import { MetricsService } from '../../core/metrics.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { ReachableRange, TrafficService } from '../../core/traffic.service';
+import { CivilAlert, CivilAlertsService } from '../../core/civil-alerts.service';
 import { PublicCityResponse, PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips, AmenityCode, amenityOptionsFor } from '../../shared/amenities';
 import {
@@ -183,6 +184,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private readonly invite = inject(AccountInviteService);
   private readonly favorites = inject(FavoritesService);
   private readonly traffic = inject(TrafficService);
+  private readonly civilAlertsService = inject(CivilAlertsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -715,6 +717,16 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly weatherOpen = signal(false);
   /** Faixa "Ao vivo na cidade": contagens reais do recorte atual. */
   readonly liveSummary = signal<LiveSummaryResponse | null>(null);
+  /** Alertas civis oficiais (INMET/CEMADEN) do recorte atual. */
+  readonly civilAlerts = signal<CivilAlert[]>([]);
+  readonly civilAlertStale = signal(false);
+  readonly civilAlertsOpen = signal(false);
+  private civilSubscription: Subscription | null = null;
+  /** Banner da home só laranja/vermelho; amarelo vive no chip do Ao vivo. */
+  readonly civilBannerAlert = computed(
+    () => this.civilAlerts().find((alert) => alert.severityLevel >= 2) ?? null,
+  );
+  readonly civilTopAlert = computed(() => this.civilAlerts()[0] ?? null);
   /** Esmaecimento do Ao vivo só na ponta que ainda tem rolagem. */
   readonly liveFadeLeft = signal(false);
   readonly liveFadeRight = signal(false);
@@ -766,6 +778,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (navigator.onLine) void this.refreshTileCacheCount();
   };
   private userMarker: L.Marker | null = null;
+  /** Voo programático em andamento (gesto da pessoa cancela). */
+  private mapAnimating = false;
+  private mapAnimationToken = 0;
+  /** Última vitrine enquadrada (não reenquadrar o mesmo recorte). */
+  private lastFramedKey = '';
   private orientationHandler: ((event: DeviceOrientationEvent) => void) | null = null;
   private orientationListening = false;
   private readonly markerById = new Map<string, L.Marker>();
@@ -830,7 +847,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.revealPins();
     const target: L.LatLngExpression = [lot.latitude, lot.longitude];
     const zoom = Math.max(Math.min(this.map.getZoom(), 16), 15);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduced = this.reducedMotion();
     const highlight = () => {
       // O recorte novo entra pelo moveend (debounce); espera o pino
       // existir para destacar e abrir o mini popup.
@@ -846,7 +863,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       highlight();
     } else {
       this.map.once('moveend', highlight);
-      this.map.flyTo(target, zoom, { duration: 0.9 });
+      this.smoothFlyTo(target, zoom);
+      // Já estava lá (sem voo): destaca sem esperar moveend que não vem.
+      if (!this.mapAnimating) highlight();
     }
   }
 
@@ -977,13 +996,17 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         : 'santos');
       if (key === this.liveKey) return;
       this.liveKey = key;
-      untracked(() => this.loadLiveSummary());
+      untracked(() => {
+        this.loadLiveSummary();
+        this.loadCivilAlerts();
+      });
     });
 
     // Chips do Ao vivo entram/saem (clima, trânsito, contagens):
     // recalcula o fade depois que o DOM assenta.
     effect(() => {
       this.liveSummary();
+      this.civilAlerts();
       this.heroWeather();
       this.trafficAvailable();
       requestAnimationFrame(() => this.updateLiveFade());
@@ -1012,6 +1035,17 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(this.map);
     this.markersLayer = L.layerGroup().addTo(this.map);
+    // Gesto da pessoa durante o voo programático cancela a animação:
+    // arrastar/zoom nunca briga com a transição automática.
+    this.map.on('dragstart', () => this.cancelMapAnimation());
+    const container = this.map.getContainer();
+    const cancelOnGesture = (event: Event) => {
+      if (!this.mapAnimating) return;
+      if ((event.target as HTMLElement).closest('.leaflet-control')) return;
+      this.cancelMapAnimation();
+    };
+    container.addEventListener('pointerdown', cancelOnGesture, { passive: true });
+    container.addEventListener('wheel', cancelOnGesture, { passive: true });
     this.initTraffic();
     window.addEventListener('online', this.onlineHandler);
     window.addEventListener('offline', this.onlineHandler);
@@ -1032,7 +1066,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.autoLocate();
     // Faixa ao vivo respira: retrato novo a cada 5 min com a aba aberta.
     this.liveTimer = setInterval(() => {
-      if (!document.hidden) this.loadLiveSummary();
+      if (!document.hidden) { this.loadLiveSummary(); this.loadCivilAlerts(); }
     }, 5 * 60 * 1000);
   }
 
@@ -1054,6 +1088,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.reachSubscription?.unsubscribe();
     this.heatSubscription?.unsubscribe();
     this.liveSubscription?.unsubscribe();
+    this.civilSubscription?.unsubscribe();
     if (this.liveTimer) clearInterval(this.liveTimer);
     this.map?.remove();
     this.map = null;
@@ -1250,12 +1285,65 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     }
   }
 
-  private flyToCity(city: PublicCityResponse): void {
+  private reducedMotion(): boolean {
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /**
+   * Uma única transição suave até o alvo: duração proporcional à
+   * distância (curta perto, teto longe), easing consistente do
+   * Leaflet e nada de voo se já estiver praticamente lá — é o que
+   * tira a tremedeira de voos repetidos ao entrar/localizar/filtrar.
+   */
+  private smoothFlyTo(target: L.LatLngExpression, zoom: number): void {
     if (!this.map) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const target: L.LatLngExpression = [city.latitude, city.longitude];
-    if (reduced) this.map.setView(target, 13);
-    else this.map.flyTo(target, 13, { duration: 0.9 });
+    const destination = L.latLng(target as L.LatLngTuple);
+    const distanceM = this.map.getCenter().distanceTo(destination);
+    const zoomDelta = Math.abs(this.map.getZoom() - zoom);
+    if (distanceM < 90 && zoomDelta < 0.15) return;
+    if (this.reducedMotion() || distanceM < 250) {
+      this.mapAnimating = false;
+      this.map.setView(destination, zoom, { animate: !this.reducedMotion() });
+      return;
+    }
+    const duration = Math.min(1.35, 0.55 + Math.log10(distanceM / 250 + 1) * 0.55);
+    const token = ++this.mapAnimationToken;
+    this.mapAnimating = true;
+    this.map.once('moveend', () => {
+      if (token === this.mapAnimationToken) this.mapAnimating = false;
+    });
+    this.map.flyTo(destination, zoom, { duration, easeLinearity: 0.22 });
+  }
+
+  private smoothFlyToBounds(
+    bounds: L.LatLngBounds,
+    options: L.FitBoundsOptions,
+  ): void {
+    if (!this.map) return;
+    if (this.reducedMotion()) {
+      this.mapAnimating = false;
+      this.map.fitBounds(bounds, options);
+      return;
+    }
+    const distanceM = this.map.getCenter().distanceTo(bounds.getCenter());
+    const duration = Math.min(1.2, 0.55 + Math.log10(distanceM / 250 + 1) * 0.5);
+    const token = ++this.mapAnimationToken;
+    this.mapAnimating = true;
+    this.map.once('moveend', () => {
+      if (token === this.mapAnimationToken) this.mapAnimating = false;
+    });
+    this.map.flyToBounds(bounds, { ...options, duration, easeLinearity: 0.22 });
+  }
+
+  private cancelMapAnimation(): void {
+    if (!this.map || !this.mapAnimating) return;
+    this.mapAnimationToken++;
+    this.mapAnimating = false;
+    this.map.stop();
+  }
+
+  private flyToCity(city: PublicCityResponse): void {
+    this.smoothFlyTo([city.latitude, city.longitude], 13);
   }
 
   onNeighborhoodChange(event: Event): void {
@@ -1363,6 +1451,45 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       next: (summary) => this.liveSummary.set(summary),
       error: () => { /* faixa some gracioso; busca segue normal */ },
     });
+  }
+
+  /**
+   * Alertas civis do recorte: cidade selecionada manda; sem cidade,
+   * a localização da pessoa; sem nada, Santos (vitrine padrão).
+   * Erro = sem chip/banner, em silêncio.
+   */
+  private loadCivilAlerts(): void {
+    const city = this.selectedCity();
+    const location = this.userLocation();
+    const params = city
+      ? { city: city.name, state: city.state, lat: city.latitude, lng: city.longitude }
+      : location
+        ? { lat: location.latitude, lng: location.longitude }
+        : { city: 'Santos', state: 'SP', lat: SANTOS_CENTER.latitude, lng: SANTOS_CENTER.longitude };
+    this.civilSubscription?.unsubscribe();
+    this.civilSubscription = this.civilAlertsService.get(params).subscribe({
+      next: (response) => {
+        this.civilAlerts.set(response.alerts);
+        this.civilAlertStale.set(response.stale);
+      },
+      error: () => { /* sem chip/banner; busca segue normal */ },
+    });
+  }
+
+  civilChipLabel(alert: CivilAlert): string {
+    const where = alert.municipality ? ` em ${alert.municipality}` : '';
+    return `Alerta ${alert.sourceLabel}: ${alert.event}${where}`;
+  }
+
+  civilValidityLabel(alert: CivilAlert): string {
+    const fmt = (iso: string) =>
+      new Date(iso).toLocaleString('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+      });
+    if (alert.endsAtUtc) return `Válido até ${fmt(alert.endsAtUtc)}`;
+    if (alert.updatedAtUtc) return `Atualizado em ${fmt(alert.updatedAtUtc)}`;
+    return 'Alerta vigente';
   }
 
   /** Toque na faixa ao vivo: filtro de verdade + resultados na vista. */
@@ -1488,7 +1615,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     };
     if (!navigator.geolocation) { fallback(); return; }
     const request = () => navigator.geolocation.getCurrentPosition(
-      (position) => {
+      (rawPosition) => {
+        // Leitura inicial muito imprecisa (rede, >1,2 km) não anima
+        // o mapa: tenta uma leitura precisa curta e usa a melhor.
+        const accept = (position: GeolocationPosition) => {
         this.userLocation.set({ latitude: position.coords.latitude, longitude: position.coords.longitude });
         this.traffic.rememberPosition(this.userLocation()!);
         if (this.reachOpen()) this.drawReach(false);
@@ -1506,6 +1636,21 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         // Sem busca: a vitrine troca Santos pelos locais perto dela.
         if (this.searched()) this.load(true);
         else if (!this.selectedCitySlug()) this.load(true, true);
+        };
+        if ((rawPosition.coords.accuracy ?? 0) > 1200) {
+          navigator.geolocation.getCurrentPosition(
+            (precise) => accept(
+              (precise.coords.accuracy ?? Infinity)
+                < (rawPosition.coords.accuracy ?? Infinity)
+                ? precise
+                : rawPosition,
+            ),
+            () => accept(rawPosition),
+            { timeout: 6000, maximumAge: 0, enableHighAccuracy: true },
+          );
+        } else {
+          accept(rawPosition);
+        }
       },
       () => fallback(),
       { timeout: 8000, maximumAge: 300000 },
@@ -1544,19 +1689,15 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // de volta pra posição da pessoa.
     const city = this.selectedCity();
     if (city) { this.flyToCity(city); return; }
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const location = this.userLocation();
     if (location) {
-      const target: L.LatLngExpression = [location.latitude, location.longitude];
       const zoom = Math.max(Math.min(this.map.getZoom(), 16), 14);
-      if (reduced) this.map.setView(target, zoom);
-      else this.map.flyTo(target, zoom, { duration: 0.8 });
+      this.smoothFlyTo([location.latitude, location.longitude], zoom);
       return;
     }
     if (this.map.getZoom() < 12) {
       const center = this.map.getCenter();
-      if (reduced) this.map.setView(center, 13);
-      else this.map.flyTo(center, 13, { duration: 0.8 });
+      this.smoothFlyTo(center, 13);
     }
   }
 
@@ -1569,6 +1710,12 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
    */
   private frameShowcase(lots: PublicParkingLotResponse[]): void {
     if (!this.map || lots.length === 0) { this.centerMapOnReference(); return; }
+    // Vitrine do mesmo recorte não reenquadra: entrar/localizar é
+    // uma transição só, sem segundo voo atrás do primeiro.
+    const reference0 = this.selectedCity() ?? this.userLocation() ?? SANTOS_CENTER;
+    const frameKey = `${reference0.latitude.toFixed(2)},${reference0.longitude.toFixed(2)}:${lots[0].id}`;
+    if (frameKey === this.lastFramedKey) return;
+    this.lastFramedKey = frameKey;
     const nearest = lots.slice(0, 12);
     const tenth = lots[9];
     if (!tenth || (tenth.distanceKm ?? Infinity) > 25) {
@@ -1581,10 +1728,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     const target = L.latLngBounds(nearest.map((lot) => [lot.latitude, lot.longitude] as L.LatLngExpression));
     const reference = this.selectedCity() ?? this.userLocation();
     if (reference) target.extend([reference.latitude, reference.longitude]);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const options = { padding: [36, 36] as L.PointExpression, maxZoom: 15 };
-    if (reduced) this.map.fitBounds(target, options);
-    else this.map.flyToBounds(target, { ...options, duration: 0.8 });
+    this.smoothFlyToBounds(target, options);
   }
 
   private scheduleViewportUpdate(): void {
@@ -2614,7 +2759,14 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private renderUserMarker(): void {
     const location = this.userLocation();
     if (!this.map || !location) return;
-    if (this.userMarker) this.userMarker.remove();
+    // Marcador existente só desliza para a leitura nova — recriar a
+    // cada GPS fazia o ponto piscar.
+    if (this.userMarker) {
+      this.userMarker.setLatLng([location.latitude, location.longitude]);
+      this.startCompass();
+      this.applyHeadingToMarker();
+      return;
+    }
     this.userMarker = L.marker([location.latitude, location.longitude], {
       icon: L.divIcon({
         className: 'user-location-wrap',
