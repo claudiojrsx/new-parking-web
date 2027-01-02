@@ -629,6 +629,18 @@
   fill: var(--wheel-hub);
 }
 
+/* parceiros de tecnologia, só texto discreto sem logos */
+.footer-tech {
+  flex-basis: 100%;
+  margin-top: 0.15rem;
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  opacity: 0.55;
+  white-space: nowrap;
+}
+
 /* Ícones das opções dos menus: mesmo tamanho, sem encolher. */
 .account-menu-link svg,
 .topbar-menu-link svg {
