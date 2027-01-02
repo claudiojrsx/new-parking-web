@@ -52,6 +52,7 @@ export class PublicParkingService {
         .set('longitude', params.longitude);
     }
     if (params.radiusKm !== undefined) httpParams = httpParams.set('radiusKm', params.radiusKm);
+    if (params.limit !== undefined) httpParams = httpParams.set('limit', params.limit);
     if (params.onlyAvailable) httpParams = httpParams.set('onlyAvailable', true);
     if (params.onlyOpenNow) httpParams = httpParams.set('onlyOpenNow', true);
     if (params.onlyWithCoupon) httpParams = httpParams.set('onlyWithCoupon', true);

@@ -534,6 +534,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /** Aviso honesto sob o mapa: quantos pinos, de quantos, e como ver os demais. */
   readonly pinsNotice = computed<string | null>(() => {
     if (!this.pinsVisible() || this.displayedResults().length === 0) return null;
+    if (!this.searched()) {
+      // Vitrine inicial: pinos próximos já no mapa, sem busca pedida.
+      const pinned = this.pinnedResults().length;
+      const clusters = this.pinGroups().clusters.length;
+      const clusterNote = clusters > 0 ? ' Pinos próximos estão agrupados — toque numa bolinha para aproximar.' : '';
+      return `Mostrando ${pinned} ${pinned === 1 ? 'local' : 'locais'} perto de você no mapa — toque num pino ou pesquise para ver todos.${clusterNote}`;
+    }
     const total = this.displayedResults().length;
     const pinned = this.pinnedResults().length;
     const inView = this.inViewportResults()?.length ?? total;
@@ -878,7 +885,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       this.searched.set(true);
       this.pinsVisible.set(true);
     } else {
-      // Estado inicial convidativo: nenhuma busca roda até a pessoa agir.
+      // Estado inicial vivo (pedido do Claudio, 01/01/2027): a lista
+      // segue convidativa, mas o mapa já nasce com os locais mais
+      // próximos (vitrine de 24, pelo menos 10 enquadrados quando
+      // houver) — ninguém abre a Maré num mapa parado.
+      this.pinsVisible.set(true);
       this.loading.set(false);
       this.hasLoaded.set(true);
     }
@@ -975,6 +986,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     // Aba vinda da URL (?tipo=beleza) pode estar fora da vista no celular.
     this.scrollActiveTabIntoView();
     if (this.searched()) this.load(true);
+    else this.load(true, true);
     this.autoLocate();
     // Faixa ao vivo respira: retrato novo a cada 5 min com a aba aberta.
     this.liveTimer = setInterval(() => {
@@ -1359,11 +1371,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.load(true);
   }
 
-  /** Volta ao estado inicial convidativo: sem lista, sem pinos, mapa limpo. */
+  /** Volta ao estado inicial: lista convidativa, mapa com a vitrine de pinos próximos. */
   private resetToInitial(): void {
     this.cancelPendingSearch();
     this.searched.set(false);
-    this.pinsVisible.set(false);
+    this.pinsVisible.set(true);
     this.selectedId.set(null);
     this.resetVisibleBatch();
     this.results.set([]);
@@ -1372,6 +1384,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.hasLoaded.set(true);
     this.endDharma('search');
     this.searchSubscription?.unsubscribe();
+    if (this.map) this.load(true, true);
   }
 
   clearFilters(): void {
@@ -1400,7 +1413,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.selectedAmenities.set([]);
     this.sort.set('');
     this.minRating.set(null);
-    // Limpar volta ao estado inicial convidativo: sem lista nem pinos,
+    // Limpar volta ao estado inicial: lista convidativa e vitrine no mapa,
     // aba Todos de novo e nenhuma busca rodando.
     if (this.tab() !== 'todos' || this.subType()) {
       this.applyTabState('todos', null, true);
@@ -1416,8 +1429,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   /**
    * Ao abrir: centra o mapa na localização da pessoa e mostra o clima
-   * da cidade dela — SEM disparar busca de locais (pinos/cards seguem
-   * sob demanda). Negada/indisponível: centro padrão + clima de Santos
+   * da cidade dela; a vitrine de pinos próximos acompanha a posição
+   * (cards seguem sob demanda). Negada/indisponível: centro padrão + clima de Santos
    * rotulado, sem erro feio.
    */
   private autoLocate(): void {
@@ -1448,7 +1461,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           finishWithWeather(position.coords.latitude, position.coords.longitude, true);
         }
         // Link já filtrado (?tipo=): distâncias recalculam da pessoa.
+        // Sem busca: a vitrine troca Santos pelos locais perto dela.
         if (this.searched()) this.load(true);
+        else if (!this.selectedCitySlug()) this.load(true, true);
       },
       () => fallback(),
       { timeout: 8000, maximumAge: 300000 },
@@ -1501,6 +1516,33 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       if (reduced) this.map.setView(center, 13);
       else this.map.flyTo(center, 13, { duration: 0.8 });
     }
+  }
+
+  /**
+   * Enquadra a vitrine inicial garantindo pelo menos 10 locais na
+   * vista quando houver 10 por perto (até ~25 km da referência):
+   * se o recorte atual já mostra 10+, só centra na referência;
+   * senão abre o zoom até caberem os 12 mais próximos. Longe de
+   * qualquer local cadastrado, mantém o centro de sempre.
+   */
+  private frameShowcase(lots: PublicParkingLotResponse[]): void {
+    if (!this.map || lots.length === 0) { this.centerMapOnReference(); return; }
+    const nearest = lots.slice(0, 12);
+    const tenth = lots[9];
+    if (!tenth || (tenth.distanceKm ?? Infinity) > 25) {
+      this.centerMapOnReference();
+      return;
+    }
+    const bounds = this.map.getBounds();
+    const inView = nearest.filter((lot) => bounds.contains([lot.latitude, lot.longitude])).length;
+    if (inView >= 10) { this.centerMapOnReference(); return; }
+    const target = L.latLngBounds(nearest.map((lot) => [lot.latitude, lot.longitude] as L.LatLngExpression));
+    const reference = this.selectedCity() ?? this.userLocation();
+    if (reference) target.extend([reference.latitude, reference.longitude]);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const options = { padding: [36, 36] as L.PointExpression, maxZoom: 15 };
+    if (reduced) this.map.fitBounds(target, options);
+    else this.map.flyToBounds(target, { ...options, duration: 0.8 });
   }
 
   private scheduleViewportUpdate(): void {
@@ -2001,7 +2043,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   // ----- dados -----
 
-  private load(centerAfter: boolean): void {
+  private load(centerAfter: boolean, showcase = false): void {
     // Nova busca/filtro/ordenação: listagem volta ao primeiro lote.
     this.resetVisibleBatch();
     // Sem conexão, nem espera o timeout: última busca salva, rotulada.
@@ -2028,6 +2070,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         amenities: this.selectedAmenities(),
         sort: this.sort() || undefined,
         minRating: this.minRating() ?? undefined,
+        // Vitrine inicial: só os 24 mais próximos (leve; o teto de
+        // pinos/cluster segue valendo). Busca da pessoa vem inteira.
+        limit: showcase && !this.searched() ? 24 : undefined,
       })
       .subscribe({
         next: (lots) => {
@@ -2048,11 +2093,13 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
             this.selectedId.set(null);
           }
           // Pinos: o effect sobre pinnedResults redesenha o mapa.
-          if (centerAfter) this.centerMapOnReference();
+          if (centerAfter && showcase && !this.searched()) this.frameShowcase(lots);
+          else if (centerAfter) this.centerMapOnReference();
           this.endSearchDharma(centerAfter);
           // Mobile mapa-primeiro: após pesquisar, o primeiro resultado
           // já aparece no card sobreposto (tocar outro pino troca).
           if (
+            this.searched() &&
             this.pinsVisible() &&
             this.isMobileViewport() &&
             !this.selectedId() &&

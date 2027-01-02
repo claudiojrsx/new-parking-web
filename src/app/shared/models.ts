@@ -496,6 +496,8 @@ export interface PublicParkingSearchParams {
   latitude?: number;
   longitude?: number;
   radiusKm?: number;
+  /** Corta o resultado já ordenado (vitrine inicial: 24 mais próximos). */
+  limit?: number;
   onlyAvailable?: boolean;
   onlyOpenNow?: boolean;
   /** Só locais com campanha de cupom ativa. */
