@@ -163,6 +163,19 @@
   margin: 0.55rem 0 0;
 }
 
+/* WhatsApp secundário sob o "Pagar com Pix": discreto, sem virar botão. */
+.plan-contact-link {
+  margin-top: 0.6rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.plan-contact-link:hover {
+  color: var(--primary-ink);
+}
+
 .plans-compare,
 .plans-faq,
 .plans-final {

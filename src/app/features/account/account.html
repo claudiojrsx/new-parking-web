@@ -114,7 +114,9 @@
       } @else {
         Começar é grátis no plano Essencial; Plus, Pro e Multi são opcionais.
       }
-      <a routerLink="/planos">Ver planos e preços</a>
+      <a routerLink="/planos">Ver planos e preços</a>@if (pixEnabled()) {
+        · <a routerLink="/planos">{{ hasPaidPlan() ? 'Renovar com Pix' : 'Assinar com Pix' }}</a>
+      }
     </p>
 
     @if (isAdmin() || ownerStatus() === 'approved') {

@@ -440,8 +440,25 @@ export class AdminPanel implements OnInit {
   }
   onPaymentsSearch(value: string): void { this.paymentsSearch.set(value); this.debounce('payments', () => this.loadPayments()); }
   clientPlanName(client: AdminPaymentClientResponse): string { return planName(client.plan); }
+  paymentPlanName(payment: AdminPaymentResponse): string { return planName(payment.plan); }
   paymentStatusLabel(status: string): string {
-    return status === 'paid' ? 'Pago · ativo' : status === 'pending' ? 'Pendente' : status === 'overdue' ? 'Atrasado' : status === 'cancelled' ? 'Cancelado' : 'Essencial';
+    return status === 'paid' ? 'Pago · ativo' : status === 'pending' ? 'Pendente' : status === 'overdue' ? 'Atrasado' : status === 'cancelled' ? 'Cancelado' : status === 'expired' ? 'Expirado' : status === 'rejected' ? 'Recusado' : status === 'refunded' ? 'Estornado' : 'Essencial';
+  }
+  /** Origem da cobrança no histórico: Pix automático × registro manual. */
+  paymentProviderLabel(payment: AdminPaymentResponse): string {
+    return payment.provider === 'mercadopago' ? 'Pix Mercado Pago' : 'Pix manual';
+  }
+  /**
+   * Marcar pago na mão só faz sentido no registro manual: cobrança
+   * do Mercado Pago confirma sozinha (webhook) e marcar na mão
+   * poderia duplicar a renovação. Cancelar vale para as duas
+   * enquanto pendentes (cancelamento local, endpoint existente).
+   */
+  canMarkPaymentPaid(payment: AdminPaymentResponse): boolean {
+    return payment.provider !== 'mercadopago' && (payment.status === 'pending' || payment.status === 'overdue');
+  }
+  canCancelPayment(payment: AdminPaymentResponse): boolean {
+    return payment.status === 'pending' || payment.status === 'overdue';
   }
   openPaymentForm(client: AdminPaymentClientResponse): void {
     const plan = client.plan !== 'essential' ? client.plan : 'pro';

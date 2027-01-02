@@ -53,6 +53,34 @@
           } @else {
             <a class="btn btn-secondary plan-cta" routerLink="/register">Cadastrar meu local</a>
           }
+        } @else if (pixEnabled()) {
+          @if (isAuthenticated()) {
+            <button
+              type="button"
+              class="btn plan-cta"
+              [class.btn-primary]="card.featured"
+              [class.btn-secondary]="!card.featured"
+              (click)="openCheckout(card.id)">
+              {{ currentPlan() === card.id ? 'Renovar com Pix' : 'Pagar com Pix' }}
+            </button>
+          } @else {
+            <a
+              class="btn plan-cta"
+              [class.btn-primary]="card.featured"
+              [class.btn-secondary]="!card.featured"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/planos' }">
+              Pagar com Pix
+            </a>
+            <p class="muted small plan-contact-note">
+              Entre ou crie sua conta para pagar — você volta para esta página.
+            </p>
+          }
+          @if (contactUrl(card.id); as url) {
+            <a class="plan-contact-link" [href]="url" target="_blank" rel="noopener">
+              Prefere falar com a equipe? WhatsApp
+            </a>
+          }
         } @else if (contactUrl(card.id); as url) {
           <a
             class="btn plan-cta"
@@ -129,8 +157,9 @@
     <h2>Seu local, na maré da cidade.</h2>
     <p class="muted">
       Comece grátis no Essencial e suba de plano quando fizer sentido. Para ativar o Plus, o Pro
-      ou o Multi, fale com a equipe — a ativação é manual, sem cobrança automática dentro do
-      aplicativo por enquanto.
+      ou o Multi, pague com Pix aqui na página quando o botão estiver disponível — o plano
+      libera na sua conta assim que o pagamento confirmar — ou fale com a equipe no WhatsApp,
+      que a gente ativa para você. Sem fidelidade, sem multa para voltar ao Essencial.
     </p>
     <p class="plans-final-actions">
       @if (isAuthenticated()) {
@@ -145,3 +174,10 @@
     </p>
   </section>
 </main>
+
+@if (checkoutPlan(); as plan) {
+  <app-plan-checkout
+    [plan]="plan"
+    [contactUrl]="contactUrl(plan)"
+    (closed)="closeCheckout()" />
+}

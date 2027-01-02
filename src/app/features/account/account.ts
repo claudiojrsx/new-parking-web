@@ -10,6 +10,7 @@ import { AuthService } from '../../core/auth.service';
 import { CouponsService } from '../../core/coupons.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { NotificationsService } from '../../core/notifications.service';
+import { PlanPaymentService } from '../../core/plan-payment.service';
 import { PointsService } from '../../core/points.service';
 import { ToastService } from '../../core/toast.service';
 import { AvatarResponse, MeResponse, NotificationPreferencesResponse } from '../../shared/models';
@@ -57,6 +58,7 @@ export class Account implements OnInit, OnDestroy {
   private readonly coupons = inject(CouponsService);
   private readonly notifications = inject(NotificationsService);
   private readonly points = inject(PointsService);
+  private readonly planPayments = inject(PlanPaymentService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -98,6 +100,13 @@ export class Account implements OnInit, OnDestroy {
   });
   /** Validade do plano pago (ISO); null = sem validade (Essencial). */
   readonly planExpiresAtUtc = this.accountSync.planExpiresAtUtc;
+  /** Já tem plano pago (atalho vira "Renovar com Pix"). */
+  readonly hasPaidPlan = computed(() => {
+    const plan = this.accountSync.plan();
+    return plan !== null && plan !== 'essential';
+  });
+  /** Pix de planos ligado no servidor (atalho só aparece ligado). */
+  readonly pixEnabled = signal(false);
 
   readonly name = computed(() => this.profile()?.name ?? this.user()?.name ?? '');
   readonly email = computed(() => this.profile()?.email ?? this.user()?.email ?? '');
@@ -169,6 +178,10 @@ export class Account implements OnInit, OnDestroy {
   readonly placesBlockingDelete = signal<number | null>(null);
 
   ngOnInit(): void {
+    this.planPayments.config().subscribe({
+      next: (config) => this.pixEnabled.set(config.enabled === true),
+      error: () => this.pixEnabled.set(false),
+    });
     this.points.refreshBalance();
     this.loadNotificationPrefs();
     this.profileForm.controls.name.setValue(this.name());

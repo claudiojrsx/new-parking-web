@@ -124,9 +124,10 @@ export const routes: Routes = [
     title: 'Meus pedidos · Maré',
   },
   {
-    // Planos e preços, pública (Essencial/Plus/Pro/Multi; sem
-    // pagamento online — ativação manual pela equipe; a rota não
-    // colide com o proxy nem com o ngsw, como /privacidade).
+    // Planos e preços, pública (Essencial/Plus/Pro/Multi; Pix
+    // Mercado Pago quando ligado no servidor, senão WhatsApp da
+    // equipe; a rota não colide com o proxy nem com o ngsw, como
+    // /privacidade).
     path: 'planos',
     loadComponent: () => import('./features/plans/plans').then((m) => m.Plans),
     title: 'Planos · Maré',

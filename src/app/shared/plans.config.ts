@@ -9,9 +9,14 @@
  * e `planFeatures`); as telas do dono leem `planFeatures` para mostrar
  * o cadeado e o convite de upgrade, e o backend confere de novo nos
  * endpoints (403 com mensagem em pt-BR quando o plano não cobre).
- * Ainda NÃO há pagamento online: o botão de cada plano pago chama a
- * equipe pelo contato abaixo e a ativação é manual (a administração
- * troca o plano da conta no painel /admin, aba Usuários).
+ * Pagamento: com o Pix ligado no servidor (GET
+ * /me/plan-payments/config), o botão de cada plano pago abre o
+ * checkout Pix (Mercado Pago) e o plano libera sozinho ao
+ * confirmar; o contato abaixo vira caminho secundário. Pix
+ * desligado, o botão chama a equipe pelo contato e a ativação é
+ * manual (a administração troca o plano da conta no painel
+ * /admin, aba Usuários/Pagamentos). Os textos da página servem
+ * aos dois estados, sem prometer o que estiver desligado.
  *
  * Divisão de recursos:
  * - Essencial (grátis): local publicado e o básico.
@@ -211,7 +216,7 @@ export const PLAN_FAQS: { question: string; answer: string }[] = [
   {
     question: 'Como assino o Plus, o Pro ou o Multi?',
     answer:
-      'Por enquanto a ativação é feita pela equipe: toque no botão do plano, fale com a gente no WhatsApp (ou por e-mail) e ativamos na sua conta. Ainda não há cobrança automática dentro do aplicativo.',
+      'Toque no botão do plano aqui na página: quando o pagamento por Pix estiver disponível, você paga na hora (QR ou copia-e-cola, na sua conta) e o plano libera assim que o pagamento confirmar. Se preferir, fale com a gente no WhatsApp (ou por e-mail) que a equipe ativa para você. Sem fidelidade: é uma mensalidade por vez, renovada quando você quiser.',
   },
   {
     question: 'O preço é por local ou por conta?',

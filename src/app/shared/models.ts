@@ -1732,8 +1732,8 @@ export interface PublicCityResponse {
   longitude: number;
 }
 
-export type PaymentStatus = 'paid' | 'pending' | 'overdue' | 'cancelled' | 'essential';
-export interface AdminPaymentResponse { id:string; userId:string; userName:string; userEmail:string; plan:PlanId; amount:number; method:string; status:PaymentStatus; dueAtUtc:string; paidAtUtc?:string|null; months:number; reference?:string|null; notes?:string|null; createdAtUtc:string; }
+export type PaymentStatus = 'paid' | 'pending' | 'overdue' | 'cancelled' | 'essential' | 'expired' | 'rejected' | 'refunded';
+export interface AdminPaymentResponse { id:string; userId:string; userName:string; userEmail:string; plan:PlanId; amount:number; method:string; status:PaymentStatus; dueAtUtc:string; paidAtUtc?:string|null; months:number; reference?:string|null; notes?:string|null; createdAtUtc:string; /** Origem: registro manual da equipe ou cobrança Pix do Mercado Pago (ausente em API antiga = manual). */ provider?:'manual'|'mercadopago'|null; /** Status cru no provedor, quando houver. */ providerStatus?:string|null; /** Locais que entraram no valor (Plus/Pro por local). */ placesCount?:number|null; }
 export interface AdminPaymentClientResponse { userId:string; name:string; email:string; avatarUrl?:string|null; plan:PlanId; planExpiresAtUtc?:string|null; paymentStatus:PaymentStatus; lastAmount?:number|null; lastPaidAtUtc?:string|null; nextDueAtUtc?:string|null; placesCount:number; }
 export interface AdminPaymentsOverviewResponse { paidClients:number; pendingClients:number; overdueClients:number; receivedThisMonth:number; pendingAmount:number; clients:AdminPaymentClientResponse[]; payments:AdminPaymentResponse[]; }
 export interface AdminPaymentRequest { plan:PlanId; amount:number; method:string; status:'paid'|'pending'; dueAtUtc:string|null; paidAtUtc:string|null; months:number; reference:string|null; notes:string|null; }
