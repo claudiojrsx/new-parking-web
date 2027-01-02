@@ -1875,6 +1875,65 @@ button,
    cidade logo embaixo; o texto do hero ("Veja como a cidade está
    agora") fica por cima, alinhado à esquerda, sem perder a posição. */
 .search-hero { position: relative; }
+
+/* Areia (claro) / água (escuro) viva no fundo do card principal da
+   pesquisa, pedido do Claudio: mesma animação aprovada na barra do
+   app, um pouco mais opaca por ser fundo, mas sutil e atrás de tudo
+   (texto/busca/clima têm z-index próprio acima). Sem reflexo. */
+.search-hero { isolation: isolate; }
+.search-hero::before, .search-hero::after {
+  content: ''; position: absolute; inset: 0; z-index: 0;
+  border-radius: inherit; pointer-events: none;
+}
+.search-hero::before {
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 52%, transparent) 1.2px, transparent 1.7px),
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 36%, transparent) 1px, transparent 1.5px);
+  background-size: 23px 15px, 31px 19px;
+  background-position: 0 0, 9px 7px;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 78%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 78%, transparent);
+  opacity: 0.72;
+  animation: mare-hero-sand 16s linear infinite;
+}
+.search-hero::after {
+  background-image:
+    radial-gradient(ellipse 70% 46% at 18% 118%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 82% 124%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%);
+  background-size: 130% 100%, 130% 100%;
+  background-position: 0 0, 100% 0;
+  opacity: 0.85;
+  animation: mare-hero-dune 22s ease-in-out infinite alternate;
+}
+@keyframes mare-hero-sand {
+  from { background-position: 0 0, 9px 7px; }
+  to { background-position: 23px 0, 40px 7px; }
+}
+@keyframes mare-hero-dune {
+  from { background-position: 0 0, 100% 0; }
+  to { background-position: 28% 0, 72% 0; }
+}
+:root[data-theme="dark"] .search-hero::before {
+  background-image:
+    radial-gradient(ellipse 23px 11px at 50% 118%, transparent 57%, color-mix(in srgb, var(--primary-mid) 44%, transparent) 60%, transparent 65%),
+    radial-gradient(ellipse 20px 10px at 50% 118%, transparent 57%, color-mix(in srgb, var(--primary-mid) 30%, transparent) 60%, transparent 65%);
+  background-size: 42px 21px, 42px 21px;
+  background-position: 0 4px, 21px 14px;
+  opacity: 0.78;
+  animation: mare-hero-water 18s linear infinite;
+}
+:root[data-theme="dark"] .search-hero::after {
+  background-image:
+    radial-gradient(ellipse 70% 46% at 18% 118%, color-mix(in srgb, var(--primary-mid) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 82% 124%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 70%);
+}
+@keyframes mare-hero-water {
+  from { background-position: 0 4px, 21px 14px; }
+  to { background-position: 42px 4px, 63px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-hero::before, .search-hero::after { animation: none; }
+}
 .search-hero:has(.hero-weather-wrap) {
   background:
     radial-gradient(620px 340px at 100% 0%,
