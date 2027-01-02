@@ -66,14 +66,17 @@ function loadGoogleScript(): Promise<void> {
        desenha o logo G num bloco branco à direita — feio no escuro.
        Com o tema outline o botão inteiro é branco nos dois temas da
        Maré: o segmento do logo se funde ao fundo, sem bloco nem borda
-       branca sobrando. Host branco com raio recorta só os cantos do
-       iframe; color-scheme light evita o navegador pintar o iframe de
-       branco opaco por cima do tema escuro. */
+       branca sobrando. O botão personalizado do Google é uma pílula
+       (raio = metade da altura), então o host acompanha esse raio e
+       não tem borda própria — com raio menor ou borda dupla, os cantos
+       do host cortavam a curva oficial e sobrava um "cortinho".
+       color-scheme light evita o navegador pintar o iframe de branco
+       opaco por cima do tema escuro. */
     .google-button-host {
       display: flex; justify-content: center; align-items: center;
       width: min(400px, 100%); height: 40px; margin-inline: auto;
-      overflow: hidden; border-radius: 14px;
-      background: #ffffff; border: 1px solid #dadce0;
+      overflow: hidden; border-radius: 999px;
+      background: #ffffff;
       color-scheme: light;
     }
     .google-button-host ::ng-deep iframe {
