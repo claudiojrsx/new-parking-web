@@ -258,11 +258,15 @@
   /* Foto concêntrica com o círculo do chip: preenche o miolo inteiro
      (sem tamanho fixo menor, que desalinhava em 38/44px). */
   .topbar-mobile-actions .user-chip-compact .user-avatar {
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 0;
-    border: none;
+    /* Mede igual aos outros círculos: compensa a borda de 1px do chip
+       (foto + anel = diâmetro externo exato do botão vizinho). */
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    min-width: calc(100% + 2px);
+    min-height: calc(100% + 2px);
+    margin: -1px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    box-sizing: border-box;
   }
 
   .btn-favorites-mobile .favorites-badge {
