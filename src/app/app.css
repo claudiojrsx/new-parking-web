@@ -88,12 +88,16 @@
 /* Sino de avisos (só logado): ícone + badge de não lidos no canto. */
 .btn-bell {
   position: relative;
-  width: 42px;
-  min-height: 42px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1;
+  flex: none;
   padding: 0;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-header);
+  border-radius: 50%;
 }
 
 .btn-bell .bell-badge {
@@ -211,12 +215,16 @@
   /* Ícones de favoritos/cupons ao lado do hambúrguer (logado, mobile). */
   .btn-favorites-mobile,
   .btn-menu {
-    width: 42px;
-    min-height: 42px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    aspect-ratio: 1;
+    flex: none;
     padding: 0;
     display: grid;
     place-items: center;
-    border-radius: var(--radius-header);
+    border-radius: 50%;
   }
 
   .btn-favorites-mobile {
@@ -232,12 +240,16 @@
   }
 
   .topbar-mobile-actions .user-chip-compact {
-    width: 42px;
-    height: 42px;
-    min-height: 42px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    aspect-ratio: 1;
+    flex: none;
     padding: 4px;
     display: grid;
     place-items: center;
+    border-radius: 50%;
   }
 
   .topbar-mobile-actions .user-chip-compact .user-avatar {
@@ -277,10 +289,15 @@
   @media (max-width: 560px) {
     .topbar-actions .btn-favorites {
       position: relative;
-      width: 42px;
-      min-height: 42px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      aspect-ratio: 1;
+      flex: none;
       padding: 0;
       justify-content: center;
+      border-radius: 50%;
     }
 
     .btn-favorites .nav-label {
@@ -315,9 +332,12 @@
     }
 
     .btn-favorites-mobile,
-    .btn-menu {
-      width: 40px;
-      min-height: 40px;
+    .btn-menu,
+    .topbar-mobile-actions .user-chip-compact {
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      min-height: 42px;
     }
   }
 
@@ -598,12 +618,15 @@
 
 /* interruptor rápido de tema no topo (lua/sol) */
 .btn-theme {
-  width: 42px;
-  min-height: 42px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1;
   padding: 0;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-header);
+  border-radius: 50%;
   flex: none;
 }
 
