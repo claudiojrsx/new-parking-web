@@ -710,6 +710,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private readonly clusterMarkerByKey = new Map<string, L.Marker>();
   private searchSubscription: Subscription | null = null;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Sequência da busca: resposta de pedido antigo nunca sobrescreve a nova. */
+  private searchSequence = 0;
   /**
    * Rolagem até os resultados pedida por uma ação da pessoa (Enter na
    * busca, localização obtida, filtro aplicado). É consumida quando a
@@ -1037,17 +1039,43 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   onSearchInput(event: Event): void {
     this.searchText.set((event.target as HTMLInputElement).value);
-    if (this.searchText().trim()) this.revealPins();
-    if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    // Cada tecla cancela o pedido anterior e reinicia a espera: a busca
+    // só dispara ~550ms depois que a pessoa PARA de digitar (pedido do
+    // Claudio, 01/01/2027 — antes carregava no meio da digitação).
+    // Os resultados atuais ficam na tela enquanto isso, sem travar a UI.
+    this.cancelPendingSearch();
+    if (!this.searchText().trim()) {
+      // Limpar o campo é imediato, sem esperar o debounce.
+      if (this.searched()) this.load(false);
+      return;
+    }
+    this.revealPins();
     // Digitar não recentraliza o mapa nem rola a página a cada tecla:
     // só atualiza lista e pinos (a rolagem é do Enter/localização/filtro).
-    this.debounceTimer = setTimeout(() => this.load(false), 350);
+    this.debounceTimer = setTimeout(() => {
+      this.debounceTimer = null;
+      this.load(false);
+    }, 550);
+  }
+
+  /** Cancela debounce + pedido em voo (resposta tardia é ignorada). */
+  private cancelPendingSearch(): void {
+    if (this.debounceTimer) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
+    this.searchSequence++;
+    this.searchSubscription?.unsubscribe();
+    this.searchSubscription = null;
+    this.loading.set(false);
+    this.endDharma('search');
   }
 
   /** Enter no campo de busca: envia a busca e desce até os resultados. */
   onSearchSubmit(event: Event): void {
     event.preventDefault();
-    if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    // Enter busca na hora, sem esperar o debounce terminar.
+    this.cancelPendingSearch();
     this.revealPins();
     this.pendingResultsScroll = true;
     this.load(true);
@@ -1236,6 +1264,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   /** Volta ao estado inicial convidativo: sem lista, sem pinos, mapa limpo. */
   private resetToInitial(): void {
+    this.cancelPendingSearch();
     this.searched.set(false);
     this.pinsVisible.set(false);
     this.selectedId.set(null);
@@ -1249,6 +1278,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   }
 
   clearFilters(): void {
+    this.cancelPendingSearch();
     this.searchText.set('');
     this.selectedCitySlug.set(null);
     void this.router.navigate([], {
@@ -1860,6 +1890,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (this.searched()) this.beginDharma('search', 'Buscando lugares…');
     this.error.set(null);
     this.searchSubscription?.unsubscribe();
+    const sequence = ++this.searchSequence;
     this.searchSubscription = this.publicParking
       .search({
         type: this.apiTypeParam(),
@@ -1879,6 +1910,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       })
       .subscribe({
         next: (lots) => {
+          if (sequence !== this.searchSequence) return;
           this.offlineMessage.set(null);
           this.results.set(lots);
           if (this.searched()) this.saveLastSearchCache(lots);
@@ -1910,6 +1942,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
           this.consumePendingResultsScroll();
         },
         error: (err: unknown) => {
+          if (sequence !== this.searchSequence) return;
           // Falha de rede com busca salva: mostra a salva, rotulada,
           // em vez de tela de erro vazia.
           if (this.useLastSearchCache(centerAfter)) return;
