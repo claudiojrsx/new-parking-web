@@ -73,13 +73,27 @@ function loadGoogleScript(): Promise<void> {
        não tem borda própria — com raio menor ou borda dupla, os cantos
        do host cortavam a curva oficial e sobrava um "cortinho".
        color-scheme light evita o navegador pintar o iframe de branco
-       opaco por cima do tema escuro. */
+       opaco por cima do tema escuro. A borda cinza-fria é do tema
+       outline oficial e mora dentro do iframe (não dá para recolorir
+       sem mexer no botão do Google); o anel interno abaixo cobre só
+       esse perímetro com a cor de borda da Maré — areia no claro,
+       azul-petróleo no escuro — e a sombra do tema assenta o botão
+       no fundo, sem recortar logo nem texto. */
     .google-button-host {
+      position: relative;
       display: flex; justify-content: center; align-items: center;
       width: min(400px, 100%); height: 40px; margin-inline: auto;
       overflow: hidden; border-radius: 999px;
       background: #ffffff;
+      box-shadow: var(--shadow);
+      transition: box-shadow 0.16s ease;
       color-scheme: light;
+    }
+    .google-button-host:hover { box-shadow: var(--shadow-hover); }
+    .google-button-host::after {
+      content: ''; position: absolute; inset: 0; z-index: 1;
+      border-radius: inherit; pointer-events: none;
+      box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--border) 78%, #ffffff);
     }
     .google-button-host ::ng-deep iframe {
       display: block; flex: none; border: 0; background: transparent;
