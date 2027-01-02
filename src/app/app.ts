@@ -108,21 +108,106 @@ export class App {
     return !['/login', '/register', '/esqueci-minha-senha', '/redefinir-senha'].includes(path);
   });
 
+  /**
+   * Dentro do APK (Capacitor) a barra inferior nativa da cópia isolada
+   * já existe: a versão web não pode duplicar. O Capacitor injeta o
+   * global no WebView; no navegador comum ele não existe.
+   */
+  private readonly isNativeApp = (() => {
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    return cap?.isNativePlatform?.() === true || window.location.protocol === 'capacitor:';
+  })();
+
+  /** Teclado aberto (visualViewport encolhe): a barra sai da frente. */
+  readonly keyboardOpen = signal(false);
+
+  /** Menu inferior web: só fora do app e fora das telas de autenticação. */
+  readonly showBottomNav = computed(() => this.showTopbar() && !this.isNativeApp);
+
+  /** Aba tocada por último: indicador desliza já no toque, sem esperar a rota. */
+  private readonly tappedNavIndex = signal<number | null>(null);
+  /**
+   * Índice da aba ativa do menu inferior (-1 fora das cinco abas).
+   * No detalhe do local (e na Noite completa) o Início fica ativo:
+   * é de onde a pessoa veio e para onde o polegar volta.
+   */
+  readonly bottomNavIndex = computed(() => {
+    const tapped = this.tappedNavIndex();
+    if (tapped !== null) return tapped;
+    const [path, query = ''] = this.currentUrl().split('#')[0].split('?');
+    if (path === '/' && new URLSearchParams(query).get('busca') === '1') return 2;
+    if (path === '/' || path.startsWith('/local/') || path.startsWith('/estacionamento/')) return 0;
+    if (path.startsWith('/favoritos')) return 1;
+    if (path.startsWith('/meus-cupons')) return 3;
+    if (path.startsWith('/conta') || path === '/login') return 4;
+    return -1;
+  });
+
   constructor() {
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {
         this.currentUrl.set(event.urlAfterRedirects);
+        this.tappedNavIndex.set(null);
         this.menuOpen.set(false); // navegar fecha os menus
         this.accountMenuOpen.set(false);
         this.routeNotice.set(noticeForUrl(event.urlAfterRedirects));
       });
     this.routeNotice.set(noticeForUrl(this.router.url));
+    // Respiro no fim do conteúdo só quando a barra web existe
+    // (no app ela não entra, então nada de espaço vazio lá).
+    effect(() => {
+      document.body.classList.toggle('has-web-bottom-nav', this.showBottomNav());
+    });
+    // Teclado do celular: visualViewport encolhe bem mais que a
+    // barra de endereços; acima do limiar, esconde o menu inferior.
+    const viewport = window.visualViewport;
+    if (viewport) {
+      const onViewport = () =>
+        this.keyboardOpen.set(window.innerHeight - viewport.height > 140);
+      viewport.addEventListener('resize', onViewport);
+      onViewport();
+    }
     // Badge da fila de aprovação: busca ao virar admin nesta sessão
     // (e ao abrir o menu, com teto no serviço) — nada de polling.
     effect(() => {
       if (this.isAdmin()) this.admin.refreshPendingCount();
     });
+  }
+
+  /** Toque numa aba do menu inferior: indicador desliza na hora. */
+  navTap(index: number): void {
+    this.tappedNavIndex.set(index);
+    this.closeMenu();
+  }
+
+  /** Início já estando na home: sobe ao topo em vez de não fazer nada. */
+  goHome(): void {
+    this.navTap(0);
+    if (this.currentUrl().split(/[?#]/)[0] === '/') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      this.tappedNavIndex.set(null);
+    }
+  }
+
+  /**
+   * Busca do menu inferior: vai à home com ?busca=1 (a home foca o
+   * campo); já estando nela, foca direto e sobe ao hero.
+   */
+  goSearch(): void {
+    this.navTap(2);
+    if (this.currentUrl().split(/[?#]/)[0] === '/') {
+      const input = document.querySelector<HTMLInputElement>('.hero-search input[type="search"]');
+      if (input) {
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        input.focus({ preventScroll: true });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      this.tappedNavIndex.set(null);
+      return;
+    }
+    void this.router.navigate(['/'], { queryParams: { busca: 1 } });
   }
 
   dismissRouteNotice(): void {

@@ -205,6 +205,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /** Âncora mapa+resultados: destino da rolagem suave pós-busca. */
   @ViewChild('resultsAnchor') private resultsAnchor?: ElementRef<HTMLElement>;
   @ViewChild('liveItems') private liveItemsEl?: ElementRef<HTMLElement>;
+  @ViewChild('searchInput') private searchInputEl?: ElementRef<HTMLInputElement>;
 
   readonly results = signal<PublicParkingLotResponse[]>([]);
   readonly loading = signal(true);
@@ -914,6 +915,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       this.hasLoaded.set(true);
     }
     this.route.queryParamMap.subscribe((params) => {
+      if (params.get('busca') === '1') this.focusSearch();
       const next = parseTipoParam(params.get('tipo'));
       const happeningToday = params.get('hoje') === '1';
       let changed = false;
@@ -988,7 +990,18 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Aba Busca do menu inferior (?busca=1): sobe ao hero e foca o campo. */
+  private focusSearch(): void {
+    requestAnimationFrame(() => {
+      const input = this.searchInputEl?.nativeElement;
+      if (!input) return;
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input.focus({ preventScroll: true });
+    });
+  }
+
   ngAfterViewInit(): void {
+    if (this.route.snapshot.queryParamMap.get('busca') === '1') this.focusSearch();
     this.map = L.map(this.mapEl.nativeElement, { scrollWheelZoom: true }).setView(
       [SANTOS_CENTER.latitude, SANTOS_CENTER.longitude],
       13,

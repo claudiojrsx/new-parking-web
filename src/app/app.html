@@ -375,6 +375,39 @@
     <span class="footer-tech">Tecnologia: Cloudflare · TomTom</span>
   </footer>
 }
+
+@if (showBottomNav()) {
+  <!-- Menu inferior da web (mobile/tablet): mesmos cinco destinos do
+       app. No APK ele não entra — lá a barra nativa já existe. -->
+  <nav
+    class="web-bottom-nav"
+    [class.has-active]="bottomNavIndex() >= 0"
+    [class.is-keyboard-open]="keyboardOpen()"
+    [style.--web-nav-index]="bottomNavIndex() < 0 ? 0 : bottomNavIndex()"
+    aria-label="Navegação principal">
+    <span class="web-nav-indicator" aria-hidden="true"></span>
+    <a routerLink="/" [class.is-active]="bottomNavIndex() === 0" [attr.aria-current]="bottomNavIndex() === 0 ? 'page' : null" (click)="goHome()">
+      <span class="web-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7 9 7" /><path d="M5 9.5V21h14V9.5" /><path d="M9.5 21v-6h5v6" /></svg></span>
+      <span>Início</span>
+    </a>
+    <a routerLink="/favoritos" [class.is-active]="bottomNavIndex() === 1" [attr.aria-current]="bottomNavIndex() === 1 ? 'page' : null" (click)="navTap(1)">
+      <span class="web-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z" /></svg>@if (favoritesCount() > 0) {<span class="web-nav-badge" [attr.aria-label]="favoritesCount() + ' favoritos'">{{ favoritesCount() }}</span>}</span>
+      <span>Favoritos</span>
+    </a>
+    <button type="button" [class.is-active]="bottomNavIndex() === 2" [attr.aria-current]="bottomNavIndex() === 2 ? 'page' : null" (click)="goSearch()">
+      <span class="web-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg></span>
+      <span>Busca</span>
+    </button>
+    <a routerLink="/meus-cupons" [class.is-active]="bottomNavIndex() === 3" [attr.aria-current]="bottomNavIndex() === 3 ? 'page' : null" (click)="navTap(3)">
+      <span class="web-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z" /><path d="M13 5v2M13 11v2M13 17v2" stroke-dasharray="0.1 3.4" /></svg>@if (couponsCount() > 0) {<span class="web-nav-badge" [attr.aria-label]="couponsCount() + ' cupons válidos'">{{ couponsCount() }}</span>}</span>
+      <span>Cupons</span>
+    </a>
+    <a [routerLink]="isAuthenticated() ? '/conta' : '/login'" [class.is-active]="bottomNavIndex() === 4" [attr.aria-current]="bottomNavIndex() === 4 ? 'page' : null" (click)="navTap(4)">
+      <span class="web-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 21c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" /></svg></span>
+      <span>Conta</span>
+    </a>
+  </nav>
+}
 <app-account-invite />
 <app-pwa-prompts />
 <app-toast-host />
