@@ -2512,7 +2512,7 @@ body.has-native-bottom-nav .civil-backdrop{--civil-bottom-reserve:calc(37px + 2.
    24px, rótulo legível, pílula ativa larga champanhe com borda
    sutil, areia no claro e água azul-petróleo no escuro seguindo a
    pílula. Ícones quietos, sem ripple. Desktop mantém o topo.
-   z-index abaixo do topo/menu da conta (50), folhas (60), PWA (70),
+   z-index acima do submenu (50) e abaixo das folhas (60), PWA (70),
    admin (80) e convite de conta (90). */
 .web-bottom-nav { display: none; }
 @media (max-width: 900px) {
@@ -2528,8 +2528,12 @@ body.has-native-bottom-nav .civil-backdrop{--civil-bottom-reserve:calc(37px + 2.
      barra web e, quando estes assets forem reutilizados no APK, para
      a barra nativa (has-native-bottom-nav, ~73px). */
   body.has-web-bottom-nav .topbar-menu {
-    height: calc(100dvh - 100% - var(--bottom-nav-height));
-    max-height: calc(100dvh - 3.5rem - var(--bottom-nav-height));
+    /* +12px de sobreposição atrás da barra (pedido do Claudio em
+       02/01/2027): fecha a fresta onde vazava o conteúdo de trás
+       na junção submenu/barra; a barra fica por cima (z-index 55)
+       e o padding-bottom do menu absorve a sobreposição. */
+    height: calc(100dvh - 100% - var(--bottom-nav-height) + 12px);
+    max-height: calc(100dvh - 3.5rem - var(--bottom-nav-height) + 12px);
     padding-bottom: 1rem;
     /* A sombra da junção é do menu inferior (como no app), não do
        submenu: sem sombra própria aqui, para não sujar o fim do
@@ -2538,8 +2542,8 @@ body.has-native-bottom-nav .civil-backdrop{--civil-bottom-reserve:calc(37px + 2.
     box-shadow: none;
   }
   body.has-native-bottom-nav .topbar-menu {
-    height: calc(100dvh - 100% - 73px - env(safe-area-inset-bottom, 0px));
-    max-height: calc(100dvh - 3.5rem - 73px - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 100% - 73px - env(safe-area-inset-bottom, 0px) + 12px);
+    max-height: calc(100dvh - 3.5rem - 73px - env(safe-area-inset-bottom, 0px) + 12px);
     padding-bottom: 1rem;
     /* No APK a barra é nativa, fora da WebView: sombra do submenu
        para baixo seria recortada na borda da tela. */
@@ -2590,7 +2594,9 @@ body.has-native-bottom-nav .civil-backdrop{--civil-bottom-reserve:calc(37px + 2.
     max-height: calc(100dvh - var(--bottom-nav-reserve) - 2rem);
   }
   .web-bottom-nav {
-    position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
+    /* z-index 55: acima do submenu (topo 50) para fechar a junção
+       e projetar a sombra sobre ele; abaixo das folhas (60). */
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 55;
     display: grid; grid-template-columns: repeat(5, 1fr);
     overflow: visible;
     padding: 0.65rem 0.35rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
@@ -2601,7 +2607,9 @@ body.has-native-bottom-nav .civil-backdrop{--civil-bottom-reserve:calc(37px + 2.
        para dentro do submenu aberto colado nela. */
     background: var(--chrome-menu-bg);
     border-top: 1px solid var(--chrome-border);
-    box-shadow: 0 -6px 18px -12px rgb(83 64 35 / 0.3);
+    /* Meio degrau mais presente a pedido do Claudio (02/01/2027),
+       sem voltar ao degradê forte antigo. */
+    box-shadow: 0 -8px 22px -12px rgb(83 64 35 / 0.38);
     transition: transform 0.28s var(--ease-out), opacity 0.28s var(--ease-out);
   }
   /* Teclado aberto: sai da frente sem piscar o layout. */
@@ -2610,7 +2618,7 @@ body.has-native-bottom-nav .civil-backdrop{--civil-bottom-reserve:calc(37px + 2.
   }
   /* Escuro: mesma sombra curta do menu inferior, discreta. */
   :root[data-theme="dark"] .web-bottom-nav {
-    box-shadow: 0 -6px 18px -12px rgb(0 0 0 / 0.5);
+    box-shadow: 0 -8px 22px -12px rgb(0 0 0 / 0.58);
   }
   .web-nav-indicator {
     position: absolute; top: calc(0.65rem + 0.25rem);
