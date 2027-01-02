@@ -1,7 +1,7 @@
 /* ============================================================
    Maré — design system (código interno mantém nomes Parking)
    Tema claro elegante (direção do Claudio): azul-petróleo
-   profundo + champanhe sobre neutros frios. Contenção:
+   profundo + champanhe sobre areia clara e quente. Contenção:
    bordas hairline, sombras discretas, movimento suave.
    ============================================================ */
 
@@ -24,21 +24,21 @@
   /* neutros e texto */
   --text: #1f2a33;
   --text-2: #3b4852;
-  --muted: #5f6d78;
-  --faint: #6b7681; /* um degrau mais escuro: placeholder/legenda legível */
-  --border: #e3e7eb;
-  --border-strong: #b4c1cb;
-  --surface: #ffffff;
-  --surface-2: #f6f8f9;
-  --bg: #f4f5f6;
+  --muted: #596773;
+  --faint: #626e78; /* um degrau mais escuro: placeholder/legenda legível */
+  --border: #e3d6bd;
+  --border-strong: #b3a58c;
+  --surface: #fffaf1;
+  --surface-2: #fbf3e4;
+  --bg: #f6efe2;
 
   /* estados */
   --danger: #a63d45;
   --danger-soft: #fbf0f1;
   --danger-border: #ecd0d3;
   /* coração sobre foto/mapa: superfície translúcida do tema */
-  --fav-bg: rgb(255 255 255 / 0.92);
-  --fav-bg-hover: rgb(255 255 255 / 0.98);
+  --fav-bg: rgb(255 250 241 / 0.92);
+  --fav-bg-hover: rgb(255 250 241 / 0.98);
   --fav-border: rgb(19 40 58 / 0.14);
   --fav-ink: #24506b;
   --success: #2e6b50;
@@ -50,9 +50,9 @@
   --radius-sm: 9px;
   --radius-lg: 18px;
   --radius-header: 14px; /* botões/menus do topo: um raio só, logado ou não */
-  --shadow: 0 1px 3px rgb(19 40 58 / 0.05), 0 8px 22px -6px rgb(19 40 58 / 0.09);
-  --shadow-float: 0 3px 8px rgb(19 40 58 / 0.07), 0 18px 40px -12px rgb(19 40 58 / 0.22);
-  --shadow-hover: 0 3px 8px -2px rgb(19 40 58 / 0.06), 0 16px 34px -10px rgb(19 40 58 / 0.14);
+  --shadow: 0 1px 3px rgb(83 64 35 / 0.05), 0 8px 22px -6px rgb(83 64 35 / 0.09);
+  --shadow-float: 0 3px 8px rgb(83 64 35 / 0.07), 0 18px 40px -12px rgb(83 64 35 / 0.2);
+  --shadow-hover: 0 3px 8px -2px rgb(83 64 35 / 0.06), 0 16px 34px -10px rgb(83 64 35 / 0.13);
   --ring: 0 0 0 3px rgb(36 80 107 / 0.18);
 
   /* espaçamento (escala de 4px) */
@@ -79,7 +79,7 @@
   --primary-mid: #4f81a0;
   --primary-hover: #1b3f57;
   --primary-border-strong: #1b3f57;
-  --surface-hover: #edf2f5;
+  --surface-hover: #f3e9d7;
   --chip-hover-bg: #e2ecf2;
   --accent-border: #e4d4b2;
   --accent-soft-hover: #eee2c8;
@@ -94,12 +94,12 @@
   --success-soft-2: #eef6f1;
   --success-ink: #24553f;
   --success-ink-strong: #1e4d37;
-  --skeleton: #eef0f2;
-  --skeleton-2: #e2e7eb;
+  --skeleton: #f1e8d8;
+  --skeleton-2: #e6dac4;
   --toast-error-bg: #5c2027;
-  --map-attribution-bg: rgb(255 255 255 / 0.88);
-  --type-neutral-bg: #e8ecf0;
-  --type-neutral-border: #ccd5dd;
+  --map-attribution-bg: rgb(255 250 241 / 0.9);
+  --type-neutral-bg: #efe7d8;
+  --type-neutral-border: #d8c9ad;
   --type-pizza-bg: #f7ece7;
   --type-pizza-border: #e3c8ba;
   --type-pizza-ink: #7e3c22;
@@ -484,11 +484,10 @@ a:hover {
   font-size: 0.98rem;
 }
 
-/* Modo claro: botões sem borda visível, definidos por sombrinha
-   leve (pedido do Claudio). A borda continua 1px transparente
-   para nada mudar de tamanho; o escuro mantém as bordas.
+/* Modo claro: botões claros com borda areia bem leve e
+   sombrinha menor (pedido do Claudio), sem o branco chapado.
    Foco de teclado segue com contorno + anel, sem depender da
-   sombra. */
+   sombra; o escuro mantém o acabamento próprio. */
 :root:not([data-theme="dark"]) .btn:not(.btn-danger-text),
 :root:not([data-theme="dark"]) .chip,
 :root:not([data-theme="dark"]) .food-chip,
@@ -502,10 +501,10 @@ a:hover {
 :root:not([data-theme="dark"]) .booking-chip,
 :root:not([data-theme="dark"]) .day-chip,
 :root:not([data-theme="dark"]) .category-chip {
-  border-color: transparent;
+  border-color: #e0d1b5;
   box-shadow:
-    0 1px 2px rgb(19 40 58 / 0.06),
-    0 4px 12px -4px rgb(19 40 58 / 0.12);
+    0 1px 2px rgb(83 64 35 / 0.04),
+    0 2px 6px -4px rgb(83 64 35 / 0.08);
 }
 
 :root:not([data-theme="dark"]) .btn-primary:not(:disabled),
@@ -515,27 +514,35 @@ a:hover {
     0 4px 10px -6px rgb(19 40 58 / 0.22);
 }
 
+/* selecionado continua azul-petróleo, sem fio areia por cima */
+:root:not([data-theme="dark"]) :is(.chip, .food-chip, .toggle, .toggle-chip,
+  .selector-option, .map-reach-chip, .user-filter-chip, .period-tab,
+  .booking-chip, .day-chip):is(.is-active, .is-selected, .is-on,
+  [aria-pressed="true"]) {
+  border-color: var(--primary-ink);
+}
+
 @media (hover: hover) {
   :root:not([data-theme="dark"]) .btn:not(.btn-danger-text):hover:not(:disabled),
   :root:not([data-theme="dark"]) .chip:hover,
   :root:not([data-theme="dark"]) .food-chip:hover,
   :root:not([data-theme="dark"]) .live-chip:hover {
-    border-color: transparent;
+    border-color: #cdbb96;
     box-shadow:
-      0 2px 4px rgb(19 40 58 / 0.07),
-      0 8px 20px -6px rgb(19 40 58 / 0.18);
+      0 1px 3px rgb(83 64 35 / 0.05),
+      0 4px 10px -6px rgb(83 64 35 / 0.12);
   }
 }
 
 :root:not([data-theme="dark"]) .btn:active:not(:disabled) {
-  box-shadow: 0 1px 3px rgb(19 40 58 / 0.1);
+  box-shadow: 0 1px 2px rgb(83 64 35 / 0.07);
 }
 
 :root:not([data-theme="dark"]) .btn:focus-visible:not(:disabled),
 :root:not([data-theme="dark"]) .chip:focus-visible,
 :root:not([data-theme="dark"]) .food-chip:focus-visible,
 :root:not([data-theme="dark"]) .live-chip:focus-visible {
-  border-color: transparent;
+  border-color: #cdbb96;
   outline: 2px solid var(--primary-ink);
   outline-offset: 2px;
   box-shadow: var(--ring);
@@ -562,7 +569,7 @@ a:hover {
 .btn-primary:active:not(:disabled) {
   box-shadow: 0 1px 2px rgb(19 40 58 / 0.15);
 }
-/* claro: mantém borda transparente da sombrinha leve */
+/* claro: azul segue sem borda aparente; só os claros ganham fio areia */
 :root:not([data-theme="dark"]) .btn-primary:not(:disabled) { border-color: transparent; }
 /* escuro: transparentes planos e foscos, sem vidro */
 :root[data-theme="dark"] .btn-ghost {
