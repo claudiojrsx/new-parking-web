@@ -33,6 +33,7 @@ export class ResetPassword {
   readonly token = this.route.snapshot.queryParamMap.get('token');
 
   readonly loading = signal(false);
+  readonly showPassword = signal(false);
   readonly error = signal<string | null>(null);
   readonly done = signal(false);
   readonly doneMessage = signal('');

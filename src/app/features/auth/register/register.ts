@@ -29,6 +29,7 @@ export class Register {
   readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
   readonly loading = signal(false);
+  readonly showPassword = signal(false);
   readonly error = signal<string | null>(null);
 
   /**

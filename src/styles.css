@@ -1196,6 +1196,67 @@ input[type="number"] {
   }
 }
 
+
+/* Login vivo (02/01/2027): hero areia/água com onda lenta e espuma
+   champanhe — mesmo conceito aprovado, sem brilho/vidro/bolha.
+   No celular o hero aparece compacto (antes era só a logo e vazio). */
+.auth-showcase::before,.auth-showcase::after{
+  content:"";position:absolute;left:-25%;width:150%;height:120px;bottom:-72px;
+  border-radius:42% 58% 0 0/100% 100% 0 0;pointer-events:none;
+  background:rgb(36 80 107 / .14);
+  animation:auth-wave 11s ease-in-out infinite alternate;
+}
+.auth-showcase::after{
+  bottom:-88px;background:rgb(198 165 107 / .20);
+  animation-duration:15s;animation-direction:alternate-reverse;
+}
+:root[data-theme="dark"] .auth-showcase::before{background:rgb(90 160 190 / .16)}
+:root[data-theme="dark"] .auth-showcase::after{background:rgb(198 165 107 / .14)}
+@keyframes auth-wave{
+  from{transform:translateX(-2.5%) translateY(0) rotate(-.6deg)}
+  to{transform:translateX(2.5%) translateY(-12px) rotate(.6deg)}
+}
+.auth-tagline{
+  margin:1rem 0 0 !important;font-family:Georgia,serif;font-style:italic;
+  color:var(--auth-showcase-accent) !important;font-size:1.02rem;
+}
+.auth-benefits{
+  display:flex;flex-wrap:wrap;gap:.45rem;margin:.7rem 0 0;padding:0;list-style:none;
+}
+.auth-benefits li{
+  padding:.3rem .7rem;border:1px solid rgb(198 165 107 / .55);border-radius:999px;
+  font-size:.85rem;font-weight:700;color:var(--auth-showcase-text);
+  background:rgb(255 250 241 / .35);
+}
+:root[data-theme="dark"] .auth-benefits li{background:rgb(11 22 32 / .35)}
+.auth-card{border-radius:calc(var(--radius-lg) + 4px)}
+.auth-card h1{font-family:Georgia,serif;font-weight:600}
+.auth-card .field input{min-height:48px}
+.auth-card .field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgb(198 165 107 / .35)}
+.password-wrap{position:relative;display:block}
+.password-wrap input{width:100%;padding-right:5.2rem}
+.password-toggle{
+  position:absolute;right:.35rem;top:50%;transform:translateY(-50%);
+  min-height:38px;padding:.3rem .65rem;border:none;border-radius:999px;
+  background:transparent;color:var(--muted);font:inherit;font-size:.85rem;
+  font-weight:700;cursor:pointer;
+}
+.password-toggle:hover{color:var(--text);background:var(--surface-hover)}
+.password-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (max-width:919px){
+  .auth-showcase{gap:.7rem;padding:1.15rem 1.25rem 2.6rem;justify-content:flex-start}
+  .auth-hero{display:block}
+  .auth-hero h2{font-size:1.45rem;margin-bottom:.35rem}
+  .auth-hero p{font-size:.93rem;max-width:52ch}
+  .auth-tagline{margin-top:.6rem !important;font-size:.95rem}
+  .auth-panel{place-items:start center;padding:1.1rem .9rem 2rem}
+  .auth-card{padding:1.45rem 1.2rem 1.3rem}
+  .auth-card .muted{margin-bottom:1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .auth-showcase::before,.auth-showcase::after{animation:none}
+}
+
 /* ---------- movimento reduzido ---------- */
 
 @media (prefers-reduced-motion: reduce) {
