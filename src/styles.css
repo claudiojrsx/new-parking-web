@@ -1980,6 +1980,17 @@ button,
   border: 1px solid var(--accent-border);
 }
 
+/* Card do mapa responsivo (02/01/2027, foto do Claudio): nenhum
+   selo/texto passa da largura do corpo — sem scroll horizontal,
+   mesmo com nome longo, muitos selos e movimento com horário. */
+.map-selected-card{overflow-x:hidden}
+.map-selected-body,.map-selected-top,.map-selected-badges{min-width:0;max-width:100%}
+.map-selected-top strong,.map-selected-meta,.map-selected-open{overflow-wrap:anywhere}
+.map-selected-badges>*{max-width:100%;min-width:0}
+.map-selected-price,.map-selected-menu{white-space:normal;overflow-wrap:anywhere;text-align:center}
+.map-selected-card .btn-map-details{max-width:100%;white-space:normal;text-align:center}
+@media(max-width:380px){.public-page .map-selected-card,.map-wrap.is-expanded .map-selected-card{grid-template-columns:88px minmax(0,1fr);gap:.65rem;padding:.6rem}}
+
 /* Botão de trânsito (TomTom via API) sobre o mapa da busca: canto
    superior direito, longe do zoom (esquerda), da atribuição (rodapé
    direito) e do card sobreposto do celular (rodapé). Só existe se o
