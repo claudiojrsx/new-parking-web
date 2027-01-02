@@ -184,17 +184,23 @@
 .toggle-events input {
   accent-color: var(--accent-ink);
 }
-.type-tabs {
-  display: flex;
-  gap: 0.35rem;
+/* Casca externa como a faixa Ao vivo: borda/fundo fora da máscara,
+   esmaecimento só interno no trilho rolável das abas. */
+.type-tabs-shell {
   margin-bottom: 0.9rem;
-  padding: 0.35rem 1.05rem;
-  scroll-padding-inline: 1.05rem;
-  overscroll-behavior-x: contain;
+  padding: 0.35rem 0.1rem;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.type-tabs {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0 1rem;
+  scroll-padding-inline: 1rem;
+  overscroll-behavior-x: contain;
   overflow-x: auto;
   scrollbar-width: none;
 }

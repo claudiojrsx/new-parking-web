@@ -133,6 +133,7 @@
     }
   }
 
+  <div class="type-tabs-shell">
   <div class="type-tabs" role="tablist" aria-label="Tipo de local" (keydown)="onTabKeydown($event)">
     <button
       type="button"
@@ -196,6 +197,7 @@
       <app-place-type-icon type="beautyStudio" [size]="15" />
       Beleza
     </button>
+  </div>
   </div>
 
   @if (tab() === 'food') {
