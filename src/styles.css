@@ -2428,15 +2428,11 @@ button,
     height: calc(100dvh - 100% - var(--bottom-nav-height));
     max-height: calc(100dvh - 3.5rem - var(--bottom-nav-height));
     padding-bottom: 1rem;
-    /* A sombra é do submenu (pedido do Claudio): cai para fora, para
-       baixo, sobre a junção com a barra inferior — suave e curta, só
-       no respiro da borda superior dela, sem degradê dentro do menu
-       e sem escurecer ícones/rótulos. O submenu está acima na pilha
-       (topo z-50, barra z-45). */
-    box-shadow: 0 8px 16px -10px rgb(19 40 58 / 0.38);
-  }
-  :root[data-theme="dark"] body.has-web-bottom-nav .topbar-menu {
-    box-shadow: 0 8px 16px -10px rgb(0 0 0 / 0.55);
+    /* A sombra da junção é do menu inferior (como no app), não do
+       submenu: sem sombra própria aqui, para não sujar o fim do
+       menu aberto — a separação fica na borda fina da barra e na
+       sombra ascendente suave dela. */
+    box-shadow: none;
   }
   body.has-native-bottom-nav .topbar-menu {
     height: calc(100dvh - 100% - 73px - env(safe-area-inset-bottom, 0px));
@@ -2458,18 +2454,22 @@ button,
     overflow: visible;
     padding: 0.65rem 0.35rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
     /* Fundo sólido/opaco (areia no claro, marinho no escuro): o texto
-       da página não vaza atrás dos ícones/rótulos. Sem sombra
-       ascendente: ela caía pra dentro do submenu aberto colado nela.
-       A separação é a borda fina areia/champanhe + a sombra
-       descendente do próprio submenu sobre a junção. */
+       da página não vaza atrás dos ícones/rótulos. A sombra é do
+       menu inferior, como no app: ascendente, curta, macia e quente
+       (areia) no claro — calibrada para não virar degradê escuro
+       para dentro do submenu aberto colado nela. */
     background: var(--chrome-menu-bg);
     border-top: 1px solid var(--chrome-border);
-    box-shadow: none;
+    box-shadow: 0 -6px 18px -12px rgb(83 64 35 / 0.3);
     transition: transform 0.28s var(--ease-out), opacity 0.28s var(--ease-out);
   }
   /* Teclado aberto: sai da frente sem piscar o layout. */
   .web-bottom-nav.is-keyboard-open {
     transform: translateY(110%); opacity: 0; pointer-events: none;
+  }
+  /* Escuro: mesma sombra curta do menu inferior, discreta. */
+  :root[data-theme="dark"] .web-bottom-nav {
+    box-shadow: 0 -6px 18px -12px rgb(0 0 0 / 0.5);
   }
   .web-nav-indicator {
     position: absolute; top: calc(0.65rem + 0.25rem);
