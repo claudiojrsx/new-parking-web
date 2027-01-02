@@ -2448,6 +2448,44 @@ button,
   body.has-native-bottom-nav .account-menu {
     max-height: calc(100dvh - 5rem - var(--bottom-nav-height));
   }
+  /* Folhas/modais terminam acima do menu inferior (print do Claudio
+     em 02/01/2027: o botão de sucesso do checkout Pix ficava cortado
+     atrás da barra). A reserva é a altura real da barra — web ou
+     nativa do APK — e a folha rola por dentro quando precisa. */
+  body.has-web-bottom-nav { --bottom-nav-reserve: var(--bottom-nav-height); }
+  body.has-native-bottom-nav {
+    --bottom-nav-reserve: calc(37px + 2.72rem + env(safe-area-inset-bottom, 0px));
+  }
+  body.has-web-bottom-nav .checkout-backdrop,
+  body.has-native-bottom-nav .checkout-backdrop {
+    padding-bottom: var(--bottom-nav-reserve);
+  }
+  body.has-web-bottom-nav .checkout,
+  body.has-native-bottom-nav .checkout {
+    max-height: calc(100dvh - var(--bottom-nav-reserve) - 1rem);
+  }
+  body.has-web-bottom-nav .account-invite,
+  body.has-native-bottom-nav .account-invite {
+    bottom: calc(var(--bottom-nav-reserve) + 0.9rem);
+    max-height: calc(100dvh - var(--bottom-nav-reserve) - 1.8rem);
+    overflow-y: auto;
+  }
+  body.has-web-bottom-nav .builder-backdrop,
+  body.has-native-bottom-nav .builder-backdrop {
+    padding-bottom: var(--bottom-nav-reserve);
+  }
+  body.has-web-bottom-nav .builder-sheet,
+  body.has-native-bottom-nav .builder-sheet {
+    max-height: calc(100dvh - var(--bottom-nav-reserve));
+  }
+  body.has-web-bottom-nav .dialog-backdrop,
+  body.has-native-bottom-nav .dialog-backdrop {
+    padding-bottom: calc(var(--bottom-nav-reserve) + 1rem);
+  }
+  body.has-web-bottom-nav .dialog,
+  body.has-native-bottom-nav .dialog {
+    max-height: calc(100dvh - var(--bottom-nav-reserve) - 2rem);
+  }
   .web-bottom-nav {
     position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
     display: grid; grid-template-columns: repeat(5, 1fr);
