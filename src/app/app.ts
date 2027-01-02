@@ -158,6 +158,11 @@ export class App {
     // (no app ela não entra, então nada de espaço vazio lá).
     effect(() => {
       document.body.classList.toggle('has-web-bottom-nav', this.showBottomNav());
+      // No APK a barra é a nativa: o submenu também para acima dela.
+      document.body.classList.toggle(
+        'has-native-bottom-nav',
+        this.isNativeApp && this.showTopbar(),
+      );
     });
     // Teclado do celular: visualViewport encolhe bem mais que a
     // barra de endereços; acima do limiar, esconde o menu inferior.

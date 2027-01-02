@@ -2413,9 +2413,33 @@ button,
    admin (80) e convite de conta (90). */
 .web-bottom-nav { display: none; }
 @media (max-width: 900px) {
+  /* Altura exata da barra inferior (respiros + ícone 36px + rótulo +
+     borda + safe-area): o submenu para colado nela, igual ao app. */
+  :root { --bottom-nav-height: calc(2.37rem + 37px + env(safe-area-inset-bottom, 0px)); }
   body.has-web-bottom-nav { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   /* Barra da comanda sobe para cima do menu, sem ficar coberta. */
   body.has-web-bottom-nav .cart-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px) + 0.8rem); }
+  /* Submenu igual ao app (pedido do Claudio em 02/01/2027): termina
+     exatamente onde a barra inferior começa — sem vão, sem cobrir a
+     barra — rolando por dentro até Administração/Conta. Vale para a
+     barra web e, quando estes assets forem reutilizados no APK, para
+     a barra nativa (has-native-bottom-nav, ~73px). */
+  body.has-web-bottom-nav .topbar-menu {
+    height: calc(100dvh - 100% - var(--bottom-nav-height));
+    max-height: calc(100dvh - 3.5rem - var(--bottom-nav-height));
+    padding-bottom: 1rem;
+  }
+  body.has-native-bottom-nav .topbar-menu {
+    height: calc(100dvh - 100% - 73px - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 3.5rem - 73px - env(safe-area-inset-bottom, 0px));
+    padding-bottom: 1rem;
+  }
+  /* Entre 861–900px o menu da conta é o dropdown do desktop: também
+     para acima da barra inferior. */
+  body.has-web-bottom-nav .account-menu,
+  body.has-native-bottom-nav .account-menu {
+    max-height: calc(100dvh - 5rem - var(--bottom-nav-height));
+  }
   .web-bottom-nav {
     position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
     display: grid; grid-template-columns: repeat(5, 1fr);

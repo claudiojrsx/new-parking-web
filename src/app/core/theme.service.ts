@@ -64,9 +64,11 @@ export class ThemeService {
     const root = document.documentElement;
     root.dataset['theme'] = resolved;
     root.style.colorScheme = resolved;
+    // Todas as metas theme-color (com media do sistema + reserva):
+    // a barra do celular acompanha a troca na hora, sem recarregar.
     document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', THEME_COLOR[resolved]);
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((meta) => meta.setAttribute('content', THEME_COLOR[resolved]));
     document
       .querySelector('meta[name="color-scheme"]')
       ?.setAttribute('content', resolved);
