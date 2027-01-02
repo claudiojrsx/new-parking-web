@@ -2601,7 +2601,11 @@ button,
   .web-bottom-nav a,
   .web-bottom-nav button {
     position: relative; z-index: 1; overflow: visible; min-width: 0;
-    display: flex; flex-direction: column; align-items: center; gap: 0.18rem;
+    /* Busca é <button> e os vizinhos são <a>: mesma caixa, sem margem
+       nem padding herdado do navegador, para os 5 alinharem na base. */
+    margin: 0; align-self: stretch; appearance: none;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-start; gap: 0.18rem;
     padding: 0.25rem 0 0.1rem; border: none; border-radius: 999px;
     background: transparent; color: var(--muted);
     font: inherit; font-size: 0.86rem; font-weight: 650; line-height: 1.15;
