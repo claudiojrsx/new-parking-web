@@ -29,6 +29,13 @@ import {
   offRouteDecision,
   projectOnRoute,
 } from './route-guidance';
+import {
+  HeadingSource,
+  NavigationFilter,
+  destinationPoint,
+  shortestDeltaDeg,
+  targetZoomForSpeed,
+} from './navigation-filter';
 import { ParkingLotEventType } from '../../shared/models';
 import { PublicParkingLotResponse } from '../../shared/models';
 import { AmenityChips } from '../../shared/amenities';
@@ -129,6 +136,16 @@ export class ParkingDetail implements OnInit, OnDestroy {
   /** Animação do bearing do mapa (rAF); null = parado. */
   private bearingFrame: number | null = null;
   private orientationListening = false;
+  /** Filtro de navegação: posição/rumo suavizados, snap e histerese. */
+  private readonly navigation = new NavigationFilter();
+  /** Posição exibida (snapada/interpolada) do marcador. */
+  private displayPosition: UserPosition | null = null;
+  private cameraFrame: number | null = null;
+  private lastGpsAt = 0;
+  private gpsWatchdog: ReturnType<typeof setInterval> | null = null;
+  /** Zoom manual recente pausa o zoom adaptativo por velocidade. */
+  private manualZoomUntil = 0;
+  private programmaticZoom = false;
   private destroyed = false;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -197,6 +214,10 @@ export class ParkingDetail implements OnInit, OnDestroy {
   readonly headingDeg = signal<number | null>(null);
   /** Seguir rumo ligado (seta visível) ou norte pra cima (seta some). */
   readonly headingMode = signal(true);
+  /** De onde vem o rumo agora: GPS/rota em movimento, bússola parado. */
+  readonly headingSource = signal<HeadingSource | null>(null);
+  /** Aviso discreto de GPS fraco/perdido (última posição mantida). */
+  readonly gpsNotice = signal<string | null>(null);
   /** Mini-mapa expandido em tela cheia (mesmo mapa, rota/bússola intactas). */
   readonly mapExpanded = signal(false);
   /** Trânsito TomTom no mapa do detalhe, igual ao da home. */
@@ -288,6 +309,9 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.setMapExpanded(false);
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     if (this.recalcNoticeTimer) clearTimeout(this.recalcNoticeTimer);
+    if (this.gpsWatchdog) clearInterval(this.gpsWatchdog);
+    if (this.cameraFrame !== null) cancelAnimationFrame(this.cameraFrame);
+    if (this.bearingFrame !== null) cancelAnimationFrame(this.bearingFrame);
     this.map?.remove();
     this.map = null;
   }
@@ -521,7 +545,13 @@ export class ParkingDetail implements OnInit, OnDestroy {
           this.offRouteSince = null;
           this.recalculating.set(false);
           this.recalcNotice.set(null);
-          if (!recalculating) this.following.set(true);
+          if (!recalculating) {
+            this.following.set(true);
+            this.navigation.reset();
+            this.displayPosition = from;
+            this.gpsNotice.set(null);
+            this.manualZoomUntil = 0;
+          }
           // Recálculo não enquadra a rota inteira de novo: quem está
           // dirigindo continua vendo onde está (seguindo a posição).
           this.drawRoute(lot, from, points, !recalculating);
@@ -602,7 +632,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
     if (fitBounds) {
       this.map.fitBounds(L.latLngBounds(latLngs), { padding: [36, 36] });
     } else if (this.following()) {
-      this.map.panTo([from.latitude, from.longitude], { animate: true });
+      this.animateCamera(this.displayPosition ?? from, this.navigation.current()?.speedMps ?? 0);
     }
   }
 
@@ -645,20 +675,78 @@ export class ParkingDetail implements OnInit, OnDestroy {
   }
 
   /**
-   * Novo rumo (sensor ou GPS): ignora tremida menor que 3° para a
-   * seta não ficar girando à toa com a pessoa parada.
+   * Estado do filtro de navegação na tela: rumo suavizado (GPS/rota
+   * em movimento, bússola só parado) + fonte para o rótulo.
    */
-  private updateHeading(degrees: number): void {
-    if (!Number.isFinite(degrees)) return;
-    const normalized = ((degrees % 360) + 360) % 360;
-    const current = this.headingDeg();
-    if (current !== null) {
-      const diff = Math.abs(normalized - current) % 360;
-      if (Math.min(diff, 360 - diff) < 3) return;
-    }
-    this.headingDeg.set(Math.round(normalized));
+  private applyNavigationHeading(): void {
+    const state = this.navigation.current();
+    if (!state) return;
+    this.headingDeg.set(
+      state.headingDeg === null ? null : Math.round(state.headingDeg),
+    );
+    this.headingSource.set(state.headingSource);
     this.applyHeadingToMarker();
     this.applyMapBearing();
+  }
+
+  /**
+   * Câmera de navegação: marcador interpolado e centro à frente do
+   * rumo (marcador abaixo do centro, mais rua visível), zoom por
+   * velocidade sem brigar com zoom manual recente. Arrastar pausa
+   * (following=false) e aí só o marcador se move.
+   */
+  private animateCamera(target: UserPosition, speedMps: number): void {
+    if (!this.map) return;
+    const map = this.map;
+    const fromDisplay = this.displayPosition ?? target;
+    const heading = this.headingDeg();
+    let centerTarget = target;
+    if (this.following() && heading !== null) {
+      const size = map.getSize();
+      const metersPerPixel =
+        (156543.03392 * Math.cos((target.latitude * Math.PI) / 180)) /
+        Math.pow(2, map.getZoom());
+      const aheadMeters =
+        size.y * 0.18 * metersPerPixel * Math.min(1, 0.35 + speedMps / 10);
+      centerTarget = destinationPoint(target, heading, aheadMeters);
+    }
+    const fromCenter = map.getCenter();
+    const start = performance.now();
+    const duration = 750;
+    if (this.cameraFrame !== null) cancelAnimationFrame(this.cameraFrame);
+    const step = (now: number) => {
+      if (!this.map || this.destroyed) { this.cameraFrame = null; return; }
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 2);
+      const display: UserPosition = {
+        latitude: fromDisplay.latitude + (target.latitude - fromDisplay.latitude) * eased,
+        longitude: fromDisplay.longitude + (target.longitude - fromDisplay.longitude) * eased,
+      };
+      this.displayPosition = display;
+      this.placeUserMarker(display);
+      if (this.following()) {
+        this.map.setView(
+          [
+            fromCenter.lat + (centerTarget.latitude - fromCenter.lat) * eased,
+            fromCenter.lng + (centerTarget.longitude - fromCenter.lng) * eased,
+          ],
+          this.map.getZoom(),
+          { animate: false },
+        );
+      }
+      this.cameraFrame = t < 1 ? requestAnimationFrame(step) : null;
+    };
+    this.cameraFrame = requestAnimationFrame(step);
+    this.applyAdaptiveZoom(speedMps);
+  }
+
+  private applyAdaptiveZoom(speedMps: number): void {
+    if (!this.map || !this.following() || Date.now() < this.manualZoomUntil) return;
+    const target = targetZoomForSpeed(speedMps);
+    if (Math.abs(target - this.map.getZoom()) < 0.5) return;
+    this.programmaticZoom = true;
+    this.map.setZoom(target, { animate: true });
+    setTimeout(() => { this.programmaticZoom = false; }, 600);
   }
 
   /**
@@ -676,18 +764,20 @@ export class ParkingDetail implements OnInit, OnDestroy {
         ? -heading
         : 0;
     const from = this.map.getBearing();
-    let delta = ((target - from) % 360 + 540) % 360 - 180;
-    if (Math.abs(delta) < 0.5) return;
+    const delta = shortestDeltaDeg(from, target);
+    // Histerese: tremida de poucos graus não gira o mapa; voltar ao
+    // norte (target 0) sempre completa.
+    if (Math.abs(delta) < (target === 0 ? 0.5 : 2)) return;
     if (this.bearingFrame !== null) cancelAnimationFrame(this.bearingFrame);
     const start = performance.now();
-    const duration = 450;
+    const duration = Math.min(900, Math.max(320, Math.abs(delta) * 9));
     const step = (now: number) => {
       if (!this.map || this.destroyed) {
         this.bearingFrame = null;
         return;
       }
       const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
       this.map.setBearing(from + delta * eased);
       this.applyHeadingToMarker();
       this.bearingFrame = t < 1 ? requestAnimationFrame(step) : null;
@@ -708,7 +798,10 @@ export class ParkingDetail implements OnInit, OnDestroy {
     const heading = this.headingDeg();
     if (heading === null) return null;
     const points = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'];
-    return `Rumo ${points[Math.round(heading / 45) % 8]}`;
+    const source = this.headingSource();
+    const sourceLabel =
+      source === 'route' ? ' · via' : source === 'gps' ? ' · GPS' : source === 'compass' ? ' · bússola' : '';
+    return `Rumo ${points[Math.round(heading / 45) % 8]}${sourceLabel}`;
   }
 
   /**
@@ -738,14 +831,22 @@ export class ParkingDetail implements OnInit, OnDestroy {
         event as DeviceOrientationEvent & { webkitCompassHeading?: number }
       ).webkitCompassHeading;
       if (typeof webkitHeading === 'number' && Number.isFinite(webkitHeading)) {
-        this.updateHeading(webkitHeading);
+        // Bússola só orienta parado (filtro ignora em movimento e
+        // aplica histerese); em movimento manda o deslocamento.
+        if (this.navigation.updateCompass(webkitHeading, Date.now())) {
+          this.applyNavigationHeading();
+        }
         return;
       }
       // alpha só vira rumo se for absoluto (referenciado ao norte);
       // alpha relativo giraria para qualquer lado.
       if (event.absolute && typeof event.alpha === 'number') {
         const screenAngle = window.screen?.orientation?.angle ?? 0;
-        this.updateHeading(360 - event.alpha + screenAngle);
+        if (
+          this.navigation.updateCompass(360 - event.alpha + screenAngle, Date.now())
+        ) {
+          this.applyNavigationHeading();
+        }
       }
     };
     // Android expõe o evento absoluto; iOS usa o comum com
@@ -763,6 +864,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.orientationHandler = null;
     this.orientationListening = false;
     this.headingDeg.set(null);
+    this.headingSource.set(null);
     // Saiu da rota: mapa volta ao norte pra cima.
     this.applyMapBearing();
   }
@@ -770,37 +872,92 @@ export class ParkingDetail implements OnInit, OnDestroy {
   private watchPosition(lot: PublicParkingLotResponse): void {
     this.stopWatching();
     if (!navigator.geolocation) return;
+    this.lastGpsAt = Date.now();
+    // Vigia do sinal: sem leitura nova, avisa discreto e mantém a
+    // última posição; quando voltar, retoma sozinho.
+    if (this.gpsWatchdog) clearInterval(this.gpsWatchdog);
+    this.gpsWatchdog = setInterval(() => {
+      if (this.destroyed || this.routeState() !== 'active') return;
+      if (Date.now() - this.lastGpsAt > 12000) {
+        this.gpsNotice.set('Sinal de GPS fraco — mostrando sua última posição.');
+      }
+    }, 4000);
     this.watchId = navigator.geolocation.watchPosition(
       (position) => {
         if (this.destroyed || this.routeState() !== 'active') return;
-        const current = {
+        const raw = {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
         };
-        this.traffic.rememberPosition(current);
-        // Rumo do GPS só vale em movimento; parado ele vem null ou
-        // tremendo, e aí quem manda é o sensor de orientação.
-        const { heading, speed } = position.coords;
-        if (
-          typeof heading === 'number' &&
-          Number.isFinite(heading) &&
-          typeof speed === 'number' &&
-          speed > 1
-        ) {
-          this.updateHeading(heading);
+        const accuracy =
+          typeof position.coords.accuracy === 'number' &&
+          Number.isFinite(position.coords.accuracy)
+            ? position.coords.accuracy
+            : null;
+        // Snap: perto da linha, marcador na via e rumo do trecho;
+        // longe, posição livre e recálculo pela regra sustentada.
+        let routeBearing: number | null = null;
+        let snapped: UserPosition | null = null;
+        if (this.routeGeometry) {
+          const projection = projectOnRoute(this.routeGeometry, raw);
+          const snapThreshold = Math.min(40, Math.max(18, accuracy ?? 25));
+          if (projection.distanceToLineMeters <= snapThreshold) {
+            routeBearing = projection.segmentBearingDeg;
+            snapped = projection.snapped;
+          }
         }
-        this.currentPosition.set(current);
-        this.placeUserMarker(current);
-        this.updateRemaining(lot, current);
-        this.updateGuidance(lot, current, position.coords.accuracy);
-        if (this.following() && this.map) {
-          this.map.panTo([current.latitude, current.longitude], { animate: true });
-        }
+        const state = this.navigation.update(
+          {
+            position: raw,
+            accuracyMeters: accuracy,
+            speedMps:
+              typeof position.coords.speed === 'number' &&
+              Number.isFinite(position.coords.speed)
+                ? position.coords.speed
+                : null,
+            headingDeg:
+              typeof position.coords.heading === 'number' &&
+              Number.isFinite(position.coords.heading)
+                ? position.coords.heading
+                : null,
+            timestamp: position.timestamp || Date.now(),
+          },
+          routeBearing,
+        );
+        if (!state) return; // salto implausível descartado
+        this.lastGpsAt = Date.now();
+        this.gpsNotice.set(
+          accuracy !== null && accuracy > 60
+            ? 'Sinal de GPS fraco — posição aproximada.'
+            : null,
+        );
+        this.traffic.rememberPosition(state.position);
+        this.currentPosition.set(state.position);
+        this.applyNavigationHeading();
+        // Exibição snapada na via (85% snap) sem esconder a posição
+        // filtrada que decide avanço/recálculo.
+        const display = snapped
+          ? {
+              latitude:
+                state.position.latitude +
+                (snapped.latitude - state.position.latitude) * 0.85,
+              longitude:
+                state.position.longitude +
+                (snapped.longitude - state.position.longitude) * 0.85,
+            }
+          : state.position;
+        this.animateCamera(display, state.speedMps);
+        this.updateRemaining(lot, state.position);
+        this.updateGuidance(lot, state.position, accuracy ?? Number.NaN);
       },
       () => {
-        // Perdeu o sinal no caminho: a linha continua no mapa.
+        // Perdeu o sinal no caminho: linha e última posição ficam,
+        // com aviso discreto; o watch continua tentando.
+        if (!this.destroyed && this.routeState() === 'active') {
+          this.gpsNotice.set('Sinal de GPS fraco — mostrando sua última posição.');
+        }
       },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 },
     );
   }
 
@@ -892,9 +1049,10 @@ export class ParkingDetail implements OnInit, OnDestroy {
 
   recenterOnMe(): void {
     this.following.set(true);
-    const known = this.traffic.lastKnownPosition();
-    if (known && this.map) {
-      this.map.panTo([known.latitude, known.longitude], { animate: true });
+    this.manualZoomUntil = 0;
+    const target = this.displayPosition ?? this.traffic.lastKnownPosition();
+    if (target) {
+      this.animateCamera(target, this.navigation.current()?.speedMps ?? 0);
     }
   }
 
@@ -914,6 +1072,14 @@ export class ParkingDetail implements OnInit, OnDestroy {
     this.recalcNotice.set(null);
     this.routeGeometry = null;
     this.offRouteSince = null;
+    this.navigation.reset();
+    this.displayPosition = null;
+    this.headingSource.set(null);
+    this.gpsNotice.set(null);
+    if (this.cameraFrame !== null) cancelAnimationFrame(this.cameraFrame);
+    this.cameraFrame = null;
+    if (this.gpsWatchdog) clearInterval(this.gpsWatchdog);
+    this.gpsWatchdog = null;
     if (this.recalcNoticeTimer) clearTimeout(this.recalcNoticeTimer);
     const lot = this.lot();
     if (lot && this.map) {
@@ -1019,12 +1185,6 @@ export class ParkingDetail implements OnInit, OnDestroy {
 
   private scrollToMap(): void {
     this.mapEl()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    // Arrastar o mapa pausa o acompanhamento da rota (botão
-    // "Centralizar em mim" retoma).
-    this.map?.on('dragstart', () => {
-      if (this.routeState() === 'active') this.following.set(false);
-    });
-
     requestAnimationFrame(() => this.map?.invalidateSize());
   }
 
@@ -1034,7 +1194,20 @@ export class ParkingDetail implements OnInit, OnDestroy {
       scrollWheelZoom: false,
       // Rotação heading-up durante a rota (fork leaflet-rotate-map).
       rotate: true,
+      // Zoom adaptativo por velocidade em degraus de 0,5.
+      zoomSnap: 0.25,
+      zoomDelta: 0.5,
     }).setView([lot.latitude, lot.longitude], 16);
+    // Arrastar pausa o acompanhamento (botão retoma); zoom manual
+    // pausa só o zoom adaptativo por 20 s, sem perder o rumo.
+    this.map.on('dragstart', () => {
+      if (this.routeState() === 'active') this.following.set(false);
+    });
+    this.map.on('zoomstart', () => {
+      if (this.routeState() === 'active' && !this.programmaticZoom) {
+        this.manualZoomUntil = Date.now() + 20000;
+      }
+    });
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,

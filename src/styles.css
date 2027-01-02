@@ -2646,3 +2646,8 @@ button,
     .web-nav-indicator::before, .web-bottom-nav::before { animation: none; }
   }
 }
+/* navegação: retomar acompanhamento + aviso de GPS fraco */
+.map-resume-follow{position:absolute;left:50%;bottom:.7rem;transform:translateX(-50%);z-index:810;display:inline-flex;align-items:center;gap:.45rem;min-height:42px;padding:.55rem 1rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--primary);font:inherit;font-weight:700;box-shadow:var(--shadow-hover);cursor:pointer;white-space:nowrap}
+.map-gps-notice{position:absolute;left:50%;top:.6rem;transform:translateX(-50%);z-index:810;margin:0;padding:.4rem .8rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font-size:.82rem;font-weight:600;box-shadow:var(--shadow-hover);white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.map-wrap.is-expanded .map-resume-follow{bottom:calc(.9rem + env(safe-area-inset-bottom))}
+.map-wrap.is-expanded .map-gps-notice{top:calc(.7rem + env(safe-area-inset-top))}

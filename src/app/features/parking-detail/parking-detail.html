@@ -249,6 +249,15 @@
                   </span>
                 </button>
               }
+              @if (routeState() === 'active' && !following()) {
+                <button type="button" class="map-resume-follow" (click)="recenterOnMe()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" /></svg>
+                  Retomar acompanhamento
+                </button>
+              }
+              @if (routeState() === 'active' && gpsNotice(); as notice) {
+                <p class="map-gps-notice" role="status">{{ notice }}</p>
+              }
               @if (routeState() === 'active' && (nextStep() || recalculating() || recalcNotice())) {
                 <app-route-guidance-card
                   [steps]="routeSteps()"
@@ -296,7 +305,7 @@
                   @if (headingMode() && headingLabel(); as heading) {
                     <span>· {{ heading }}</span>
                   }
-                  <span class="route-panel-note">Rota: TomTom · mapa gira com seu rumo — bússola alterna norte pra cima · @if (routeSteps().length > 0) { passo a passo no mapa, sem voz nesta versão } @else { sem passo a passo nesta rota, sem voz nesta versão }</span>
+                  <span class="route-panel-note">Rota: TomTom · mapa gira com seu rumo do GPS/via — bússola alterna norte pra cima · @if (routeSteps().length > 0) { passo a passo no mapa, sem voz nesta versão } @else { sem passo a passo nesta rota, sem voz nesta versão }</span>
                 </div>
                 <div class="route-panel-actions">
                   @if (!following()) {

@@ -48,6 +48,10 @@ export interface RouteProjection {
    * distanceKm*1000 na chegada. Negativo = ainda no trecho inicial.
    */
   alongMeters: number;
+  /** Ponto projetado na linha (snap do marcador na via). */
+  snapped: UserPosition;
+  /** Rumo do trecho da via nesse ponto (graus, 0 = norte). */
+  segmentBearingDeg: number;
 }
 
 /** Distância em linha reta entre dois pontos, em metros. */
@@ -113,6 +117,8 @@ export function projectOnRoute(
   const { line, cumulativeMeters, originOffsetMeters, scale } = geometry;
   let bestDistance = Number.POSITIVE_INFINITY;
   let bestAlong = 0;
+  let bestSnapped: UserPosition = position;
+  let bestBearing = 0;
   for (let i = 1; i < line.length; i++) {
     const [latA, lngA] = line[i - 1];
     const [latB, lngB] = line[i];
@@ -136,11 +142,18 @@ export function projectOnRoute(
       bestDistance = distance;
       const segmentMeters = cumulativeMeters[i] - cumulativeMeters[i - 1];
       bestAlong = cumulativeMeters[i - 1] + t * segmentMeters;
+      bestSnapped = {
+        latitude: latA + t * (latB - latA),
+        longitude: lngA + t * (lngB - lngA),
+      };
+      bestBearing = ((Math.atan2(bx, by) * 180) / Math.PI + 360) % 360;
     }
   }
   return {
     distanceToLineMeters: bestDistance,
     alongMeters: (bestAlong - originOffsetMeters) * scale,
+    snapped: bestSnapped,
+    segmentBearingDeg: bestBearing,
   };
 }
 
