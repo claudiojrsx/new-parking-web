@@ -1,7 +1,8 @@
 import {
-  AfterViewInit, Component, ElementRef, ViewChild, inject, input, output, signal,
+  AfterViewInit, Component, ElementRef, ViewChild, effect, inject, input, output, signal,
 } from '@angular/core';
 import { AuthService } from '../core/auth.service';
+import { ThemeService } from '../core/theme.service';
 
 declare global {
   interface Window {
@@ -61,15 +62,35 @@ function loadGoogleScript(): Promise<void> {
     .google-divider::before, .google-divider::after {
       content: ''; flex: 1; height: 1px; background: var(--border);
     }
-    .google-button-host { display: flex; justify-content: center; min-height: 44px; }
+    .google-button-host {
+      display: flex; justify-content: center; align-items: center;
+      width: min(400px, 100%); min-height: 44px; margin-inline: auto;
+      overflow: hidden; border-radius: 999px; background: transparent;
+    }
+    .google-button-host ::ng-deep iframe {
+      display: block; max-width: 100%; border: 0; background: transparent;
+    }
   `],
 })
 export class GoogleSignIn implements AfterViewInit {
   private readonly auth = inject(AuthService);
+  private readonly theme = inject(ThemeService);
+  private readonly ready = signal(false);
   readonly text = input<'continue_with' | 'signup_with' | 'signin_with'>('continue_with');
   readonly credential = output<string>();
   readonly visible = signal(false);
   @ViewChild('buttonHost') private buttonHost?: ElementRef<HTMLElement>;
+
+  constructor() {
+    // O iframe oficial tem fundo próprio: no escuro, o tema "outline"
+    // desenha uma caixa branca ao redor da pílula. Re-renderiza com o
+    // tema oficial correspondente sempre que a Maré troca de tema.
+    effect(() => {
+      const resolved = this.theme.resolved();
+      if (!this.ready()) return;
+      requestAnimationFrame(() => this.renderButton(resolved));
+    });
+  }
 
   ngAfterViewInit(): void {
     this.auth.googleConfig().subscribe({
@@ -80,32 +101,36 @@ export class GoogleSignIn implements AfterViewInit {
         } catch {
           return; // sem script do Google: só e-mail/senha, sem erro na tela
         }
+        if (!window.google) return;
+        window.google.accounts.id.initialize({
+          client_id: config.clientId,
+          auto_select: false,
+          cancel_on_tap_outside: true,
+          callback: (response) => {
+            if (response.credential) this.credential.emit(response.credential);
+          },
+        });
         this.visible.set(true);
         // Espera o host renderizar antes de o GIS desenhar o botão.
-        requestAnimationFrame(() => {
-          const host = this.buttonHost?.nativeElement;
-          if (!host || !window.google) return;
-          window.google.accounts.id.initialize({
-            client_id: config.clientId!,
-            auto_select: false,
-            cancel_on_tap_outside: true,
-            callback: (response) => {
-              if (response.credential) this.credential.emit(response.credential);
-            },
-          });
-          window.google.accounts.id.renderButton(host, {
-            type: 'standard',
-            theme: 'outline',
-            size: 'large',
-            text: this.text(),
-            shape: 'pill',
-            logo_alignment: 'left',
-            locale: 'pt-BR',
-            width: Math.min(400, Math.max(240, host.clientWidth || 320)),
-          });
-        });
+        requestAnimationFrame(() => this.ready.set(true));
       },
       error: () => undefined,
+    });
+  }
+
+  private renderButton(resolved: 'light' | 'dark'): void {
+    const host = this.buttonHost?.nativeElement;
+    if (!host || !window.google) return;
+    host.replaceChildren();
+    window.google.accounts.id.renderButton(host, {
+      type: 'standard',
+      theme: resolved === 'dark' ? 'filled_black' : 'outline',
+      size: 'large',
+      text: this.text(),
+      shape: 'pill',
+      logo_alignment: 'left',
+      locale: 'pt-BR',
+      width: Math.min(400, Math.max(240, Math.floor(host.clientWidth || 320))),
     });
   }
 }
