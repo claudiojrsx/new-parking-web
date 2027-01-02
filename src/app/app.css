@@ -246,15 +246,20 @@
     min-height: 40px;
     aspect-ratio: 1;
     flex: none;
-    padding: 4px;
+    gap: 0;
+    padding: 3px;
     display: grid;
     place-items: center;
     border-radius: 50%;
   }
 
+  /* Foto concêntrica com o círculo do chip: preenche o miolo inteiro
+     (sem tamanho fixo menor, que desalinhava em 38/44px). */
   .topbar-mobile-actions .user-chip-compact .user-avatar {
-    width: 32px;
-    height: 32px;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
   }
 
   .btn-favorites-mobile .favorites-badge {
