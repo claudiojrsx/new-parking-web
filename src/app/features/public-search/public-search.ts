@@ -146,6 +146,30 @@ function tipoParamFor(tab: SearchTab, subType: PlaceType | null): string | null 
   }
 }
 
+/** iPhone/iPad (inclui iPadOS disfarçado de Mac com toque). */
+function isIOSDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+/** Navegador interno de app (WhatsApp/Instagram/Facebook): geolocalização costuma vir bloqueada. */
+function isInAppBrowser(): boolean {
+  return typeof navigator !== 'undefined'
+    && /WhatsApp|Instagram|FBAN|FBAV/i.test(navigator.userAgent);
+}
+
+/** Instrução honesta quando a localização é negada, no idioma do aparelho da pessoa. */
+function locationDeniedMessage(): string {
+  if (isInAppBrowser()) {
+    return 'O navegador dentro do app bloqueou a localização. Abra a Maré no Safari ou no Chrome e toque em "Usar minha localização" — a busca continua a partir do centro do mapa.';
+  }
+  if (isIOSDevice()) {
+    return 'A localização está bloqueada para a Maré neste iPhone. Toque em "aA" na barra do Safari > Ajustes do Site > Localização > Permitir (e confira Ajustes > Privacidade e Segurança > Serviços de Localização > Sites do Safari). Depois toque em "Usar minha localização" de novo — a busca continua a partir do centro do mapa.';
+  }
+  return 'Você não autorizou a localização. Sem problema: a busca continua a partir do centro do mapa.';
+}
+
 @Component({
   selector: 'app-public-search',
   imports: [RouterLink, AmenityChips, ParkingLotCard, PlaceTypeIcon, ParkingPhoto, FavoriteButton, LiveStatusChip, CouponBadge, TodayEventBadge],
@@ -1358,9 +1382,19 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     );
     if (navigator.permissions?.query) {
       navigator.permissions.query({ name: 'geolocation' as PermissionName })
-        .then((status) => { if (status.state === 'denied') fallback(); else request(); })
-        .catch(() => request());
-    } else request();
+        .then((status) => {
+          // iPhone: nunca pedir localização ao abrir, sem gesto da
+          // pessoa — o Safari pode negar de vez e aí nem o botão
+          // "Usar minha localização" consegue pedir de novo. Só
+          // usa sozinho se a permissão já estiver concedida; o
+          // pedido fica para o toque no botão.
+          if (status.state === 'denied') fallback();
+          else if (isIOSDevice() && status.state !== 'granted') fallback();
+          else request();
+        })
+        .catch(() => { if (isIOSDevice()) fallback(); else request(); });
+    } else if (isIOSDevice()) fallback();
+    else request();
   }
 
   private centerOnUser(): void {
@@ -1801,7 +1835,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   }
 
   useMyLocation(): void {
-    void this.requestOrientationPermission();
+    // Nada de pedir permissão do sensor de orientação aqui: no
+    // iPhone dois pedidos ao mesmo tempo competem e a localização
+    // pode ser negada. Bússola é assunto da rota, não deste botão.
     if (!navigator.geolocation) {
       this.locationError.set('Seu navegador não oferece localização. A busca continua a partir do centro do mapa.');
       return;
@@ -1809,8 +1845,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.locating.set(true);
     this.beginDharma('locate', 'Buscando sua localização…');
     this.locationError.set(null);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    const onPosition = (position: GeolocationPosition) => {
         this.locating.set(false);
         this.endDharma('locate');
         this.userLocation.set({
@@ -1836,17 +1871,30 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         this.revealPins();
         this.pendingResultsScroll = true;
         this.load(true);
-      },
-      (geoError) => {
-        this.locating.set(false);
-        this.endDharma('locate');
-        this.locationError.set(
-          geoError.code === geoError.PERMISSION_DENIED
-            ? 'Você não autorizou a localização. Sem problema: a busca continua a partir do centro do mapa.'
-            : 'Não consegui obter sua localização agora. A busca continua a partir do centro do mapa.',
+    };
+    const onError = (geoError: GeolocationPositionError, retried: boolean) => {
+      // Primeira tentativa sem GPS preciso pode demorar/falhar no
+      // iPhone: tenta mais uma vez com alta precisão antes de desistir.
+      if (!retried && geoError.code !== geoError.PERMISSION_DENIED) {
+        navigator.geolocation.getCurrentPosition(
+          onPosition,
+          (retryError) => onError(retryError, true),
+          { timeout: 15000, maximumAge: 0, enableHighAccuracy: true },
         );
-      },
-      { timeout: 10000, maximumAge: 60000 },
+        return;
+      }
+      this.locating.set(false);
+      this.endDharma('locate');
+      this.locationError.set(
+        geoError.code === geoError.PERMISSION_DENIED
+          ? locationDeniedMessage()
+          : 'Não consegui obter sua localização agora. A busca continua a partir do centro do mapa.',
+      );
+    };
+    navigator.geolocation.getCurrentPosition(
+      onPosition,
+      (geoError) => onError(geoError, false),
+      { timeout: 15000, maximumAge: 60000 },
     );
   }
 

@@ -66,6 +66,30 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
  * compartilhar). Estacionamento mostra preços e vagas; os demais tipos
  * mostram descrição, tags, faixa de preço e movimento agora.
  */
+/** iPhone/iPad (inclui iPadOS disfarçado de Mac com toque). */
+function isIOSDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+/** Navegador interno de app (WhatsApp/Instagram/Facebook): geolocalização costuma vir bloqueada. */
+function isInAppBrowser(): boolean {
+  return typeof navigator !== 'undefined'
+    && /WhatsApp|Instagram|FBAN|FBAV/i.test(navigator.userAgent);
+}
+
+/** Instrução honesta quando a localização é negada, no idioma do aparelho da pessoa. */
+function locationDeniedMessage(): string {
+  if (isInAppBrowser()) {
+    return 'O navegador dentro do app bloqueou a localização. Abra a Maré no Safari ou no Chrome e toque em "Como chegar" — ou use o "Abrir no Maps" para traçar a rota.';
+  }
+  if (isIOSDevice()) {
+    return 'A localização está bloqueada para a Maré neste iPhone. Toque em "aA" na barra do Safari > Ajustes do Site > Localização > Permitir (e confira Ajustes > Privacidade e Segurança > Serviços de Localização > Sites do Safari). Depois toque em "Como chegar" de novo — ou use o "Abrir no Maps" para traçar a rota.';
+  }
+  return 'Você não autorizou a localização. Sem problema: use o "Abrir no Maps" para traçar a rota.';
+}
+
 @Component({
   selector: 'app-parking-detail',
   imports: [RouterLink, PhotoCarousel, OpeningBadge, AmenityChips, RatingStars, ReviewsSection, FavoriteButton, PlaceTypeBadge, LiveStatusChip, PlaceTags, MenuSection, CameraSection, CouponSection, EventSection, ReservationSection, StudioBookingSection, VerifiedBadge, WeatherSection, RouteGuidanceCard],
@@ -414,9 +438,10 @@ export class ParkingDetail implements OnInit, OnDestroy {
       return;
     }
     this.trackClick('directionsClick');
-    // iOS exige gesto do usuário para liberar o sensor de orientação
-    // (bússola); o clique em "Como chegar" é esse gesto.
-    void this.requestOrientationPermission();
+    // Localização primeiro: pedir o sensor de orientação junto faz
+    // os dois pedidos competirem no iPhone e a localização pode ser
+    // negada. A bússola pede depois, com a posição já na mão; se o
+    // iOS recusar fora do gesto, o rumo do GPS em movimento assume.
     this.routeError.set(null);
     if (!navigator.geolocation) {
       this.routeState.set('error');
@@ -434,6 +459,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
           longitude: position.coords.longitude,
         };
         this.traffic.rememberPosition(from);
+        void this.requestOrientationPermission();
         this.fetchRoute(lot, from);
       },
       (error) => {
@@ -441,7 +467,7 @@ export class ParkingDetail implements OnInit, OnDestroy {
         this.routeState.set('error');
         this.routeError.set(
           error.code === error.PERMISSION_DENIED
-            ? 'Sem acesso à sua localização não dá para traçar a rota aqui. Libere a localização do site ou use o "Abrir no Maps".'
+            ? locationDeniedMessage()
             : 'Não consegui obter sua localização agora. Tente de novo ou use o "Abrir no Maps".',
         );
       },
