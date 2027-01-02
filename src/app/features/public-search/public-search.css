@@ -36,9 +36,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 42px;
+  min-height: 38px;
   max-width: 100%;
-  padding: 0.4rem 0.85rem;
+  padding: 0.34rem 0.78rem;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
@@ -75,7 +75,7 @@
 }
 .btn-clear-filters {
   margin-left: auto;
-  min-height: 42px;
+  min-height: 38px;
   white-space: normal;
   color: var(--danger);
 }
@@ -213,8 +213,8 @@
   justify-content: center;
   gap: 0.42rem;
   flex: 1 1 auto;
-  min-height: 42px;
-  padding: 0.4rem 0.9rem;
+  min-height: 38px;
+  padding: 0.34rem 0.82rem;
   border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
@@ -261,8 +261,8 @@
   justify-content: center;
   gap: 0.38rem;
   flex: 0 0 auto;
-  min-height: 40px;
-  padding: 0.35rem 0.85rem;
+  min-height: 36px;
+  padding: 0.3rem 0.78rem;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: var(--surface);
@@ -451,8 +451,8 @@
 }
 .hero-search .filter-search input {
   min-width: 0;
-  height: 46px;
-  min-height: 46px;
+  height: 42px;
+  min-height: 42px;
   font-size: 1rem;
   border-radius: 999px;
   padding-block: 0;
@@ -460,8 +460,8 @@
   box-shadow: var(--shadow);
 }
 .hero-search .btn-location {
-  height: 46px;
-  min-height: 46px;
+  height: 42px;
+  min-height: 42px;
   border-radius: 999px;
   align-self: stretch;
 }
@@ -522,8 +522,8 @@
     align-items: center;
     gap: 0.5rem;
     width: 100%;
-    min-height: 44px;
-    padding: 0.45rem 0.7rem;
+    min-height: 40px;
+    padding: 0.38rem 0.7rem;
     border: 0;
     border-radius: var(--radius);
     background: transparent;
