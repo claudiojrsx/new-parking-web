@@ -344,7 +344,24 @@
 @if (showTopbar()) {
   <footer class="app-footer">
     <span>Maré<span class="brand-dot">.</span> Veja como a cidade está agora.</span>
-    <span class="footer-motto" title="Bons pensamentos, boas palavras, boas ações">Humata, Hukhta, Hvarshta.</span>
+    <span class="footer-motto" title="Bons pensamentos, boas palavras, boas ações">
+      <svg class="footer-dharma" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <circle class="wheel-rim" cx="24" cy="24" r="20" />
+        <path class="wheel-arc" d="M24 4 A20 20 0 0 1 44 24" />
+        <g class="wheel-spokes">
+          <line x1="24" y1="24" x2="24" y2="9" />
+          <line x1="24" y1="24" x2="34.6" y2="13.4" />
+          <line x1="24" y1="24" x2="39" y2="24" />
+          <line x1="24" y1="24" x2="34.6" y2="34.6" />
+          <line x1="24" y1="24" x2="24" y2="39" />
+          <line x1="24" y1="24" x2="13.4" y2="34.6" />
+          <line x1="24" y1="24" x2="9" y2="24" />
+          <line x1="24" y1="24" x2="13.4" y2="13.4" />
+        </g>
+        <circle class="wheel-hub" cx="24" cy="24" r="4" />
+      </svg>
+      Humata, Hukhta, Hvarshta.
+    </span>
     <app-theme-toggle />
     <nav aria-label="Rodapé">
       <a routerLink="/planos">Planos</a>
