@@ -62,22 +62,23 @@ function loadGoogleScript(): Promise<void> {
     .google-divider::before, .google-divider::after {
       content: ''; flex: 1; height: 1px; background: var(--border);
     }
-    /* O iframe oficial desenha o botão inset num fundo branco: sobra uma
-       borda branca ao redor (e, na pílula personalizada, o logo G corta
-       à direita). O host é 6px mais estreito e 40px de altura, com
-       overflow hidden e fundo da cor do botão, recortando esse perímetro
-       branco sem cortar logo/texto (que têm respiro interno). */
+    /* No tema filled_black, o botão personalizado ("Continuar como…")
+       desenha o logo G num bloco branco à direita — feio no escuro.
+       Com o tema outline o botão inteiro é branco nos dois temas da
+       Maré: o segmento do logo se funde ao fundo, sem bloco nem borda
+       branca sobrando. Host branco com raio recorta só os cantos do
+       iframe; color-scheme light evita o navegador pintar o iframe de
+       branco opaco por cima do tema escuro. */
     .google-button-host {
       display: flex; justify-content: center; align-items: center;
-      width: min(394px, 100%); height: 40px; margin-inline: auto;
+      width: min(400px, 100%); height: 40px; margin-inline: auto;
       overflow: hidden; border-radius: 14px;
       background: #ffffff; border: 1px solid #dadce0;
-    }
-    :host-context(html[data-theme='dark']) .google-button-host {
-      background: #131314; border-color: rgba(255, 255, 255, 0.16);
+      color-scheme: light;
     }
     .google-button-host ::ng-deep iframe {
       display: block; flex: none; border: 0; background: transparent;
+      color-scheme: light;
     }
   `],
 })
@@ -93,13 +94,12 @@ export class GoogleSignIn implements AfterViewInit, OnDestroy {
   @ViewChild('buttonHost') private buttonHost?: ElementRef<HTMLElement>;
 
   constructor() {
-    // O iframe oficial tem fundo próprio: no escuro, o tema "outline"
-    // desenha uma caixa branca ao redor da pílula. Re-renderiza com o
-    // tema oficial correspondente sempre que a Maré troca de tema.
+    // Re-renderiza quando a Maré troca de tema, para o botão oficial
+    // acompanhar sem ficar com a pintura do tema anterior.
     effect(() => {
-      const resolved = this.theme.resolved();
+      this.theme.resolved();
       if (!this.ready()) return;
-      requestAnimationFrame(() => this.renderButton(resolved));
+      requestAnimationFrame(() => this.renderButton());
     });
   }
 
@@ -133,7 +133,7 @@ export class GoogleSignIn implements AfterViewInit, OnDestroy {
     this.resizeObserver?.disconnect();
   }
 
-  private renderButton(resolved: 'light' | 'dark'): void {
+  private renderButton(): void {
     const host = this.buttonHost?.nativeElement;
     if (!host || !window.google) return;
     // Re-renderiza se o host mudar de largura (rotação/resize): o GIS
@@ -142,7 +142,7 @@ export class GoogleSignIn implements AfterViewInit, OnDestroy {
     if (!this.resizeObserver && typeof ResizeObserver === 'function') {
       this.resizeObserver = new ResizeObserver(() => {
         if (Math.abs(host.clientWidth - this.lastWidth) >= 2) {
-          requestAnimationFrame(() => this.renderButton(this.theme.resolved()));
+          requestAnimationFrame(() => this.renderButton());
         }
       });
       this.resizeObserver.observe(host);
@@ -151,7 +151,10 @@ export class GoogleSignIn implements AfterViewInit, OnDestroy {
     host.replaceChildren();
     window.google.accounts.id.renderButton(host, {
       type: 'standard',
-      theme: resolved === 'dark' ? 'filled_black' : 'outline',
+      // Outline nos dois temas: no filled_black o botão personalizado
+      // põe o logo G num bloco branco à direita; no outline o fundo é
+      // branco inteiro e o logo se funde, sem área branca destacada.
+      theme: 'outline',
       size: 'large',
       text: this.text(),
       // Retangular (não pílula): na pílula personalizada o logo G fica
@@ -159,9 +162,8 @@ export class GoogleSignIn implements AfterViewInit, OnDestroy {
       shape: 'rectangular',
       logo_alignment: 'left',
       locale: 'pt-BR',
-      // +6px: o host recorta 3px de cada lado, onde fica o fundo
-      // branco do iframe ao redor do botão.
-      width: Math.min(400, Math.max(240, Math.floor((host.clientWidth || 320) + 6))),
+      // Largura exata do host, sem recorte lateral: nada corta o logo.
+      width: Math.min(400, Math.max(240, Math.floor(host.clientWidth || 320))),
     });
   }
 }
