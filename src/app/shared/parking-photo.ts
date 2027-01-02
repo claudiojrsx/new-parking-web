@@ -62,9 +62,7 @@ export function resolvePhotoUrl(photoUrl: string | null | undefined): string | n
       place-items: center;
       width: 100%;
       height: 100%;
-      background:
-        radial-gradient(120% 140% at 85% 0%, rgb(198 165 107 / 0.35), transparent 55%),
-        linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      background: var(--placeholder-bg);
     }
 
     .photo-placeholder-mark {
@@ -74,7 +72,7 @@ export function resolvePhotoUrl(photoUrl: string | null | undefined): string | n
       height: 44px;
       border-radius: 12px;
       border: 1px solid rgb(198 165 107 / 0.65);
-      color: var(--accent);
+      color: var(--placeholder-ink);
       font-size: 1.35rem;
       font-weight: 800;
       letter-spacing: -0.02em;

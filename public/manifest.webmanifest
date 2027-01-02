@@ -1,5 +1,5 @@
 {
-  "background_color": "#f4f5f6",
+  "background_color": "#f6efe2",
   "categories": [
     "travel",
     "utilities"
@@ -75,5 +75,5 @@
   "scope": "/",
   "short_name": "Maré",
   "start_url": "/",
-  "theme_color": "#13283a"
+  "theme_color": "#fffaf1"
 }

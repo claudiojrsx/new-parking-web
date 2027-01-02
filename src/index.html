@@ -5,7 +5,7 @@
   <title>Maré · Veja como a cidade está agora</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#13283a">
+  <meta name="theme-color" content="#fffaf1">
   <!-- PWA: instalável no celular (manifest + service worker no build de produção) -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="mobile-web-app-capable" content="yes">
@@ -41,7 +41,7 @@
   <!-- Tema antes da primeira pintura (sem piscar branco): automático
        segue o sistema; escolha manual fica em localStorage 'mare-theme'.
        O ThemeService mantém sincronizado depois que o app sobe. -->
-  <style>html{background:#f4f5f6}html[data-theme="dark"]{background:#0b1620}</style>
+  <style>html{background:#f6efe2}html[data-theme="dark"]{background:#0b1620}</style>
   <script>
     (function () {
       try {
@@ -51,7 +51,7 @@
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', dark ? '#0b1620' : '#13283a');
+        if (meta) meta.setAttribute('content', dark ? '#0b1620' : '#fffaf1');
       } catch (e) { /* sem localStorage: tema claro */ }
     })();
   </script>

@@ -99,7 +99,10 @@
   --success-ink-strong: #1e4d37;
   --skeleton: #f1e8d8;
   --skeleton-2: #e6dac4;
-  --toast-error-bg: #5c2027;
+  --toast-error-bg: #fbf0f1;
+  --toast-error-text: #82303a;
+  --toast-error-border: #ecd0d3;
+  --toast-error-icon: #a63d45;
   --map-attribution-bg: rgb(255 250 241 / 0.9);
   --type-neutral-bg: #efe7d8;
   --type-neutral-border: #d8c9ad;
@@ -124,6 +127,42 @@
   --type-steakhouse-bg: #f6e9e7;
   --type-steakhouse-border: #dfc0ba;
   --type-steakhouse-ink: #6e2434;
+  /* chrome do sistema (topo/menus): areia no claro, marinho no escuro */
+  --chrome-bg: rgb(255 250 241 / 0.97);
+  --chrome-menu-bg: #fffaf1;
+  --chrome-text: #13283a;
+  --chrome-text-2: #3b4852;
+  --chrome-muted: #596773;
+  --chrome-border: rgb(198 165 107 / 0.5);
+  --chrome-control-bg: #fbf3e4;
+  --chrome-control-border: #e0d1b5;
+  --chrome-control-hover-bg: #f3e9d7;
+  --chrome-menu-hover-bg: #f3e9d7;
+  --chrome-account-hover-bg: #f3e9d7;
+  --chrome-hover-border: #cdbb96;
+  --chrome-active-bg: rgb(198 165 107 / 0.22);
+  --chrome-active-border: rgb(198 165 107 / 0.65);
+  --chrome-active-text: #5a4520;
+  --chrome-divider: #eadfc9;
+  --chrome-danger: #a63d45;
+  --chrome-badge-ring: #fffaf1;
+  --chrome-avatar-ink: #7c5f2c;
+  --chrome-shadow: 0 4px 18px -4px rgb(83 64 35 / 0.12);
+  --toast-bg: #fffaf1;
+  --toast-text: #13283a;
+  --toast-border: rgb(198 165 107 / 0.55);
+  --toast-close-bg: #fbf3e4;
+  --toast-close-hover-bg: #f3e9d7;
+  --auth-showcase-bg: radial-gradient(560px 380px at 85% -10%, rgb(198 165 107 / 0.28), transparent 60%), linear-gradient(155deg, #fbf3e4, #f6efe2 60%, #eaf1f5);
+  --auth-showcase-text: #13283a;
+  --auth-showcase-muted: #3b4852;
+  --auth-showcase-accent: #7c5f2c;
+  --highlight-card-bg: linear-gradient(150deg, var(--accent-soft), var(--surface) 78%);
+  --highlight-card-border: var(--accent-border);
+  --highlight-card-text: #13283a;
+  --highlight-card-muted: #596773;
+  --placeholder-bg: radial-gradient(120% 140% at 85% 0%, rgb(198 165 107 / 0.35), transparent 55%), linear-gradient(135deg, var(--accent-soft) 0%, var(--primary-soft) 100%);
+  --placeholder-ink: #7c5f2c;
 }
 
 /* ============================================================
@@ -197,6 +236,9 @@
   --skeleton: #16293a;
   --skeleton-2: #1d3549;
   --toast-error-bg: #6e2730;
+  --toast-error-text: #fff;
+  --toast-error-border: rgb(236 208 211 / 0.5);
+  --toast-error-icon: #f0b7bd;
   --map-attribution-bg: rgb(16 31 45 / 0.88);
   --type-neutral-bg: #1a2c3d;
   --type-neutral-border: #2e4d68;
@@ -221,6 +263,41 @@
   --type-steakhouse-bg: #331a1e;
   --type-steakhouse-border: #5e323c;
   --type-steakhouse-ink: #f0c4c9;
+  --chrome-bg: rgb(19 40 58 / 0.97);
+  --chrome-menu-bg: #13283a;
+  --chrome-text: #fff;
+  --chrome-text-2: #d9e2e9;
+  --chrome-muted: #b9c7d2;
+  --chrome-border: rgb(198 165 107 / 0.45);
+  --chrome-control-bg: rgb(255 255 255 / 0.05);
+  --chrome-control-border: rgb(255 255 255 / 0.18);
+  --chrome-control-hover-bg: rgb(255 255 255 / 0.1);
+  --chrome-menu-hover-bg: rgb(255 255 255 / 0.08);
+  --chrome-account-hover-bg: rgb(255 255 255 / 0.13);
+  --chrome-hover-border: rgb(198 165 107 / 0.45);
+  --chrome-active-bg: rgb(198 165 107 / 0.16);
+  --chrome-active-border: rgb(198 165 107 / 0.55);
+  --chrome-active-text: #f3e7cf;
+  --chrome-divider: rgb(255 255 255 / 0.12);
+  --chrome-danger: #f0c9cc;
+  --chrome-badge-ring: #13283a;
+  --chrome-avatar-ink: #c6a56b;
+  --chrome-shadow: 0 4px 18px -4px rgb(19 40 58 / 0.18);
+  --toast-bg: #0e2233;
+  --toast-text: #fff;
+  --toast-border: rgb(198 165 107 / 0.45);
+  --toast-close-bg: rgb(255 255 255 / 0.1);
+  --toast-close-hover-bg: rgb(255 255 255 / 0.22);
+  --auth-showcase-bg: radial-gradient(560px 380px at 85% -10%, rgb(198 165 107 / 0.18), transparent 60%), linear-gradient(155deg, #13283a, #1d3f57 60%, #24506b);
+  --auth-showcase-text: #fff;
+  --auth-showcase-muted: #c9d6df;
+  --auth-showcase-accent: #c6a56b;
+  --highlight-card-bg: linear-gradient(150deg, var(--primary-dark), var(--primary));
+  --highlight-card-border: var(--heading);
+  --highlight-card-text: #fff;
+  --highlight-card-muted: rgb(255 255 255 / 0.78);
+  --placeholder-bg: radial-gradient(120% 140% at 85% 0%, rgb(198 165 107 / 0.35), transparent 55%), linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  --placeholder-ink: #c6a56b;
 }
 
 * {
@@ -845,9 +922,9 @@ input[type="number"] {
   max-width: 100%;
   padding: 0.7rem 0.7rem 0.7rem 1.05rem;
   border-radius: 999px;
-  background: var(--primary-dark);
-  border: 1px solid rgb(198 165 107 / 0.45);
-  color: #fff;
+  background: var(--toast-bg);
+  border: 1px solid var(--toast-border);
+  color: var(--toast-text);
   font-weight: 600;
   font-size: 0.92rem;
   line-height: 1.35;
@@ -857,7 +934,8 @@ input[type="number"] {
 
 .toast.is-error {
   background: var(--toast-error-bg);
-  border-color: rgb(236 208 211 / 0.5);
+  border-color: var(--toast-error-border);
+  color: var(--toast-error-text);
 }
 
 .toast.is-leaving {
@@ -870,7 +948,7 @@ input[type="number"] {
 }
 
 .toast.is-error svg {
-  color: #f0b7bd;
+  color: var(--toast-error-icon);
 }
 
 .toast-message {
@@ -888,8 +966,8 @@ input[type="number"] {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.1);
-  color: #fff;
+  background: var(--toast-close-bg);
+  color: var(--toast-text);
   cursor: pointer;
   transition:
     background-color var(--dur-fast) ease,
@@ -898,7 +976,7 @@ input[type="number"] {
 }
 
 .toast-close:hover {
-  background: rgb(255 255 255 / 0.22);
+  background: var(--toast-close-hover-bg);
 }
 
 .toast-close:active {
@@ -971,17 +1049,15 @@ input[type="number"] {
   justify-content: space-between;
   gap: 1.5rem;
   padding: 1.6rem 1.4rem 1.2rem;
-  color: #fff;
-  background:
-    radial-gradient(560px 380px at 85% -10%, rgb(198 165 107 / 0.18), transparent 60%),
-    linear-gradient(155deg, #13283a, #1d3f57 60%, #24506b);
+  color: var(--auth-showcase-text);
+  background: var(--auth-showcase-bg);
   border-bottom: 1px solid rgb(198 165 107 / 0.45);
 }
 
 .auth-showcase .brand {
   position: relative;
   z-index: 1;
-  color: #fff;
+  color: var(--auth-showcase-text);
 }
 
 .auth-hero {
@@ -992,7 +1068,7 @@ input[type="number"] {
 
 .auth-hero h2 {
   margin: 0 0 0.7rem;
-  color: #fff;
+  color: var(--auth-showcase-text);
   font-size: clamp(1.85rem, 3vw, 2.5rem);
   line-height: 1.1;
   font-weight: 700;
@@ -1001,12 +1077,12 @@ input[type="number"] {
 
 .auth-hero h2 em {
   font-style: normal;
-  color: var(--accent);
+  color: var(--auth-showcase-accent);
 }
 
 .auth-hero p {
   margin: 0;
-  color: #c9d6df;
+  color: var(--auth-showcase-muted);
   max-width: 42ch;
   font-size: 1rem;
 }
@@ -1018,6 +1094,12 @@ input[type="number"] {
   height: auto;
   display: none;
 }
+
+/* ilustração do login no claro: carros areia/petróleo suave */
+:root:not([data-theme="dark"]) .auth-bays [stroke="rgb(255 255 255 / 0.28)"] { stroke: rgb(36 80 107 / 0.28); }
+:root:not([data-theme="dark"]) .auth-bays rect[fill="#1d3f57"] { fill: #eaf1f5; }
+:root:not([data-theme="dark"]) .auth-bays rect[fill="#24506b"] { fill: #d7e3eb; }
+:root:not([data-theme="dark"]) .auth-bays rect[fill="#13283a"] { fill: #fffaf1; }
 
 .auth-panel {
   display: grid;

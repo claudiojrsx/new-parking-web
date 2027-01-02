@@ -78,29 +78,29 @@ import { ThemePreference, ThemeService } from '../core/theme.service';
       background: var(--primary-hover);
       color: #fff;
     }
-    /* dentro dos menus azul-marinho (conta e mobile), que são escuros
-       nos dois temas: rótulo e opções em tons claros, sem pílula branca */
+    /* dentro dos menus do topo (conta e mobile): acompanham o chrome
+       do tema — areia no claro, azul-marinho no escuro */
     :host-context(.account-menu-theme) .theme-toggle-label,
     :host-context(.topbar-menu-theme) .theme-toggle-label {
-      color: #d9e2e9;
+      color: var(--chrome-text-2);
     }
     :host-context(.account-menu-theme) .theme-toggle-options,
     :host-context(.topbar-menu-theme) .theme-toggle-options {
-      background: rgb(255 255 255 / 0.08);
-      border-color: rgb(255 255 255 / 0.22);
+      background: var(--chrome-control-bg);
+      border-color: var(--chrome-control-border);
     }
     :host-context(.account-menu-theme) .theme-toggle-option,
     :host-context(.topbar-menu-theme) .theme-toggle-option {
-      color: #c7d5df;
+      color: var(--chrome-muted);
     }
     :host-context(.account-menu-theme) .theme-toggle-option:hover,
     :host-context(.topbar-menu-theme) .theme-toggle-option:hover {
-      background: rgb(255 255 255 / 0.14);
-      color: #fff;
+      background: var(--chrome-control-hover-bg);
+      color: var(--chrome-text);
     }
     :host-context(.account-menu-theme) .theme-toggle-option.is-active,
     :host-context(.topbar-menu-theme) .theme-toggle-option.is-active {
-      background: #2e6488;
+      background: var(--primary);
       color: #fff;
     }
   `,

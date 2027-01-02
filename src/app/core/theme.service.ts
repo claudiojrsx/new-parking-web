@@ -6,7 +6,7 @@ export type ResolvedTheme = 'light' | 'dark';
 
 const STORAGE_KEY = 'mare-theme';
 const THEME_COLOR: Record<ResolvedTheme, string> = {
-  light: '#13283a',
+  light: '#fffaf1',
   dark: '#0b1620',
 };
 

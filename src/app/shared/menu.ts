@@ -83,10 +83,8 @@ export function normalizeMenuSearch(text: string): string {
     .thumb-img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .thumb-placeholder {
       display: grid; place-items: center; width: 100%; height: 100%;
-      color: var(--accent);
-      background:
-        radial-gradient(120% 140% at 85% 0%, rgb(198 165 107 / 0.35), transparent 55%),
-        linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: var(--placeholder-ink);
+      background: var(--placeholder-bg);
     }
   `,
 })

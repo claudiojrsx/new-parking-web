@@ -63,18 +63,18 @@
 }
 
 .metric-card.is-highlight {
-  background: linear-gradient(150deg, var(--primary-dark), var(--primary));
-  border-color: var(--heading);
-  color: #fff;
+  background: var(--highlight-card-bg);
+  border-color: var(--highlight-card-border);
+  color: var(--highlight-card-text);
 }
 
 .metric-card.is-highlight .metric-label,
 .metric-card.is-highlight .metric-hint {
-  color: rgb(255 255 255 / 0.78);
+  color: var(--highlight-card-muted);
 }
 
 .metric-card.is-highlight .metric-value {
-  color: #fff;
+  color: var(--highlight-card-text);
 }
 
 .metric-label {
