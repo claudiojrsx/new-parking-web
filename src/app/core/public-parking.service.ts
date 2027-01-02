@@ -15,6 +15,17 @@ export interface HeatmapPoint {
   updatedAt: string | null;
 }
 
+export interface LiveSummaryResponse {
+  generatedAt: string;
+  cityName: string | null;
+  totalPlaces: number;
+  openNow: number;
+  eventsToday: number;
+  liveMusicOpen: number;
+  couponPlaces: number;
+  busyNow: number;
+}
+
 export interface HeatmapResponse {
   generatedAt: string;
   maxAgeHours: number;
@@ -62,6 +73,16 @@ export class PublicParkingService {
   getByIds(ids: string[]): Observable<PublicParkingLotResponse[]> {
     const params = new HttpParams().set('ids', ids.join(','));
     return this.http.get<PublicParkingLotResponse[]>(`${this.baseUrl}/by-ids`, { params });
+  }
+
+  /** Faixa "Ao vivo na cidade": contagens reais agregadas do recorte. */
+  live(params: { city?: string; latitude?: number; longitude?: number }): Observable<LiveSummaryResponse> {
+    let httpParams = new HttpParams();
+    if (params.city) httpParams = httpParams.set('city', params.city);
+    else if (params.latitude !== undefined && params.longitude !== undefined) {
+      httpParams = httpParams.set('latitude', params.latitude).set('longitude', params.longitude);
+    }
+    return this.http.get<LiveSummaryResponse>(`${this.baseUrl}/live`, { params: httpParams });
   }
 
   /** Cidades com locais aprovados, para o seletor principal da busca. */

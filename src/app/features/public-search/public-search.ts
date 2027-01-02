@@ -15,7 +15,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
-import { HeatmapPoint, PublicParkingService } from '../../core/public-parking.service';
+import { HeatmapPoint, LiveSummaryResponse, PublicParkingService } from '../../core/public-parking.service';
 import { MetricsService } from '../../core/metrics.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { ReachableRange, TrafficService } from '../../core/traffic.service';
@@ -702,6 +702,16 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   /** Clima sutil no canto do hero (Open-Meteo, direto do front). */
   readonly heroWeather = signal<HeroWeather | null>(null);
   readonly weatherOpen = signal(false);
+  /** Faixa "Ao vivo na cidade": contagens reais do recorte atual. */
+  readonly liveSummary = signal<LiveSummaryResponse | null>(null);
+  private liveSubscription: Subscription | null = null;
+  private liveKey = '';
+  private liveTimer: ReturnType<typeof setInterval> | null = null;
+  readonly liveScopeLabel = computed(() => {
+    const summary = this.liveSummary();
+    if (summary?.cityName) return `Ao vivo em ${summary.cityName}`;
+    return this.userLocation() ? 'Ao vivo perto de você' : 'Ao vivo na cidade';
+  });
 
   readonly referenceLabel = computed(() => {
     const city = this.selectedCity();
@@ -923,6 +933,19 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
         if (this.map) this.renderMarkers();
       });
     });
+
+    // Faixa ao vivo acompanha cidade/localização (chave evita repetir
+    // a mesma chamada; sem recorte, Santos é a vitrine padrão).
+    effect(() => {
+      const slug = this.selectedCitySlug();
+      const location = this.userLocation();
+      const key = slug ?? (location
+        ? `geo:${location.latitude.toFixed(2)},${location.longitude.toFixed(2)}`
+        : 'santos');
+      if (key === this.liveKey) return;
+      this.liveKey = key;
+      untracked(() => this.loadLiveSummary());
+    });
   }
 
   ngAfterViewInit(): void {
@@ -953,6 +976,10 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.scrollActiveTabIntoView();
     if (this.searched()) this.load(true);
     this.autoLocate();
+    // Faixa ao vivo respira: retrato novo a cada 5 min com a aba aberta.
+    this.liveTimer = setInterval(() => {
+      if (!document.hidden) this.loadLiveSummary();
+    }, 5 * 60 * 1000);
   }
 
   ngOnDestroy(): void {
@@ -972,6 +999,8 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.trafficSubscription?.unsubscribe();
     this.reachSubscription?.unsubscribe();
     this.heatSubscription?.unsubscribe();
+    this.liveSubscription?.unsubscribe();
+    if (this.liveTimer) clearInterval(this.liveTimer);
     this.map?.remove();
     this.map = null;
   }
@@ -1265,6 +1294,50 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     this.sort.set((event.target as HTMLSelectElement).value);
     // Ordenar não recentraliza o mapa: só a lista muda de ordem.
     if (this.searched()) this.load(false);
+  }
+
+  private loadLiveSummary(): void {
+    const slug = this.selectedCitySlug();
+    const location = this.userLocation();
+    const params = slug
+      ? { city: slug }
+      : location
+        ? { latitude: location.latitude, longitude: location.longitude }
+        : { city: 'santos' };
+    this.liveSubscription?.unsubscribe();
+    this.liveSubscription = this.publicParking.live(params).subscribe({
+      next: (summary) => this.liveSummary.set(summary),
+      error: () => { /* faixa some gracioso; busca segue normal */ },
+    });
+  }
+
+  /** Toque na faixa ao vivo: filtro de verdade + resultados na vista. */
+  applyLiveShortcut(kind: 'openNow' | 'today' | 'coupon' | 'liveMusic'): void {
+    if (kind === 'liveMusic') {
+      this.onlyOpenNow.set(true);
+      if (!this.selectedAmenities().includes('liveMusic')) {
+        this.selectedAmenities.update((selected) => [...selected, 'liveMusic']);
+      }
+      this.revealPins();
+      this.pendingResultsScroll = true;
+      this.load(true);
+      return;
+    }
+    this.applyInviteShortcut(kind);
+  }
+
+  /** Chip de trânsito da faixa: liga a camada e desce até o mapa. */
+  showTrafficOnMap(): void {
+    if (!this.trafficOn()) this.toggleTraffic();
+    this.pendingResultsScroll = true;
+    this.scrollToResultsIfNeeded();
+  }
+
+  /** Chip de movimento da faixa: liga o mapa de calor e desce até o mapa. */
+  showHeatOnMap(): void {
+    if (!this.heatOn()) this.toggleHeat();
+    this.pendingResultsScroll = true;
+    this.scrollToResultsIfNeeded();
   }
 
   /** Atalhos do estado inicial: contam como busca e mostram resultados. */
