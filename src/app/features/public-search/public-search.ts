@@ -204,6 +204,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   private sentinelEl: HTMLElement | null = null;
   /** Âncora mapa+resultados: destino da rolagem suave pós-busca. */
   @ViewChild('resultsAnchor') private resultsAnchor?: ElementRef<HTMLElement>;
+  @ViewChild('liveItems') private liveItemsEl?: ElementRef<HTMLElement>;
 
   readonly results = signal<PublicParkingLotResponse[]>([]);
   readonly loading = signal(true);
@@ -713,6 +714,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   readonly weatherOpen = signal(false);
   /** Faixa "Ao vivo na cidade": contagens reais do recorte atual. */
   readonly liveSummary = signal<LiveSummaryResponse | null>(null);
+  /** Esmaecimento do Ao vivo só na ponta que ainda tem rolagem. */
+  readonly liveFadeLeft = signal(false);
+  readonly liveFadeRight = signal(false);
   private liveSubscription: Subscription | null = null;
   private liveKey = '';
   private liveTimer: ReturnType<typeof setInterval> | null = null;
@@ -721,6 +725,20 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     if (summary?.cityName) return `Ao vivo em ${summary.cityName}`;
     return this.userLocation() ? 'Ao vivo perto de você' : 'Ao vivo na cidade';
   });
+
+  /** Fade do Ao vivo acompanha a rolagem: some na ponta alcançada. */
+  updateLiveFade(): void {
+    const el = this.liveItemsEl?.nativeElement;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    this.liveFadeLeft.set(el.scrollLeft > 2);
+    this.liveFadeRight.set(max > 2 && el.scrollLeft < max - 2);
+  }
+
+  @HostListener('window:resize')
+  onWindowResizeLiveFade(): void {
+    this.updateLiveFade();
+  }
 
   readonly referenceLabel = computed(() => {
     const city = this.selectedCity();
@@ -958,6 +976,15 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
       if (key === this.liveKey) return;
       this.liveKey = key;
       untracked(() => this.loadLiveSummary());
+    });
+
+    // Chips do Ao vivo entram/saem (clima, trânsito, contagens):
+    // recalcula o fade depois que o DOM assenta.
+    effect(() => {
+      this.liveSummary();
+      this.heroWeather();
+      this.trafficAvailable();
+      requestAnimationFrame(() => this.updateLiveFade());
     });
   }
 
