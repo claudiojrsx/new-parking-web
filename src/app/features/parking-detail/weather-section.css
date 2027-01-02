@@ -100,7 +100,8 @@
 .weather-forecast-label { margin: 0; font-weight: 700; color: var(--heading); text-transform: capitalize; }
 .weather-forecast-label span { font-weight: 600; color: var(--muted); font-size: 0.82rem; }
 .weather-forecast-temp { margin: 0.2rem 0 0; font-size: 1.15rem; font-weight: 700; color: var(--primary-ink); font-variant-numeric: tabular-nums; }
-.weather-forecast-condition { margin: 0.15rem 0 0; font-size: 0.88rem; font-weight: 600; color: var(--text-2); }
+.weather-forecast-condition { display: flex; align-items: center; gap: 0.35rem; margin: 0.15rem 0 0; font-size: 0.88rem; font-weight: 600; color: var(--text-2); }
+.weather-forecast-condition svg { flex: none; }
 .weather-forecast-meta { margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--muted); }
 @media (max-width: 480px) {
   .weather-forecast { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }

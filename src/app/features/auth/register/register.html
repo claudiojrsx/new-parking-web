@@ -154,6 +154,8 @@
         </button>
       </form>
 
+      <app-google-sign-in text="signup_with" (credential)="googleCredential($event)" />
+
       <p class="auth-switch">Já tem conta? <a routerLink="/login" [queryParams]="returnUrl ? { returnUrl } : null">Entrar</a></p>
       <p class="auth-switch">Conta é opcional: sem ela você pesquisa, favorita e pega cupom igual. <a routerLink="/privacidade">Como cuidamos dos seus dados</a></p>
     </div>

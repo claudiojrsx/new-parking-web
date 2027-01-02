@@ -109,6 +109,8 @@
         </button>
       </form>
 
+      <app-google-sign-in (credential)="googleCredential($event)" />
+
       <p class="auth-forgot"><a routerLink="/esqueci-minha-senha">Esqueci minha senha</a></p>
 
       <p class="auth-switch">Ainda não tem conta? <a routerLink="/register" [queryParams]="returnUrl ? { returnUrl } : null">Cadastre-se</a></p>

@@ -23,7 +23,7 @@
           @if (temperature() !== null || condition() !== null) {
             <div class="weather-now">
               @if (condition(); as condition) {
-                <span class="weather-icon" aria-hidden="true">
+                <span class="weather-icon" [class]="'weather-icon weather-tone-' + condition.icon" aria-hidden="true">
                   @switch (condition.icon) {
                     @case ('sun') {
                       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -124,7 +124,23 @@
                 <p class="weather-forecast-temp">{{ day.temperatures }}</p>
               }
               @if (day.condition) {
-                <p class="weather-forecast-condition">{{ day.condition }}</p>
+                <p class="weather-forecast-condition">
+                  @if (day.icon) {
+                    <svg [class]="'weather-tone-' + day.icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      @switch (day.icon) {
+                        @case ('sun') { <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /> }
+                        @case ('rain') { <path d="M7 15h10.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 8.6 3.6 3.6 0 0 0 7 15Z" /><path d="M8 18l-1 2.5M12.5 18l-1 2.5M17 18l-1 2.5" /> }
+                        @case ('drizzle') { <path d="M7 14h10.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7.6 3.6 3.6 0 0 0 7 14Z" /><path d="M8.5 17.5h.01M12.5 19h.01M16.5 17.5h.01" stroke-width="2.6" /> }
+                        @case ('storm') { <path d="M7 14h10.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7.6 3.6 3.6 0 0 0 7 14Z" /><path d="M12.5 14.5 10 18h2.5L10.5 21.5" /> }
+                        @case ('cloud') { <path d="M7 18h10.5a4.5 4.5 0 0 0 .8-8.9A6 6 0 0 0 6.6 10 4 4 0 0 0 7 18Z" /> }
+                        @case ('fog') { <path d="M7 10h10.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 3.6 3.6 3.6 0 0 0 7 10Z" /><path d="M4 15h16M6 19h12" /> }
+                        @case ('partly') { <circle cx="8" cy="8" r="3" /><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1" /><path d="M10 20h8.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 9.4 14 3.2 3.2 0 0 0 10 20Z" /> }
+                        @default { <path d="M7 18h10.5a4.5 4.5 0 0 0 .8-8.9A6 6 0 0 0 6.6 10 4 4 0 0 0 7 18Z" /> }
+                      }
+                    </svg>
+                  }
+                  {{ day.condition }}
+                </p>
               }
               @if (day.rain || day.wind) {
                 <p class="weather-forecast-meta">

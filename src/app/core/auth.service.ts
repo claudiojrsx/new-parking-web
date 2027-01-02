@@ -5,6 +5,8 @@ import { environment } from '../../environments/environment';
 import {
   AuthResponse,
   ForgotPasswordRequest,
+  GoogleAuthConfig,
+  GoogleLoginRequest,
   LoginRequest,
   MessageResponse,
   RegisterRequest,
@@ -40,6 +42,18 @@ export class AuthService {
   register(request: RegisterRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.baseUrl}/register`, request)
+      .pipe(tap((response) => this.storeSession(response)));
+  }
+
+  /** Login com Google ligado no servidor? (Client ID público) */
+  googleConfig(): Observable<GoogleAuthConfig> {
+    return this.http.get<GoogleAuthConfig>(`${this.baseUrl}/google/config`);
+  }
+
+  /** Entra ou cria conta com o ID token do Google. */
+  googleLogin(request: GoogleLoginRequest): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.baseUrl}/google`, request)
       .pipe(tap((response) => this.storeSession(response)));
   }
 

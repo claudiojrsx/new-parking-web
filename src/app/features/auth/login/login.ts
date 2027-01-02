@@ -4,10 +4,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api-error';
 import { AccountSyncService } from '../../../core/account-sync.service';
 import { AuthService } from '../../../core/auth.service';
+import { GoogleSignIn } from '../../../shared/google-sign-in';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, GoogleSignIn],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -33,6 +34,21 @@ export class Login {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
+
+  googleCredential(idToken: string): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.auth.googleLogin({ idToken }).subscribe({
+      next: () =>
+        void this.accountSync
+          .destinationAfterAuth(this.returnUrl)
+          .then((destination) => this.router.navigateByUrl(destination)),
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(err, 'Não foi possível entrar com Google. Tente de novo.'));
+      },
+    });
+  }
 
   submit(): void {
     if (this.form.invalid) {

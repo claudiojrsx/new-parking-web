@@ -131,6 +131,7 @@ export class WeatherSection implements OnInit, OnDestroy {
         label,
         dateLabel: `${String(dayOfMonth).padStart(2, '0')}/${String(month).padStart(2, '0')}`,
         condition: weatherCondition(day.weatherCode, true)?.label ?? null,
+        icon: weatherCondition(day.weatherCode, true)?.icon ?? null,
         temperatures: min && max ? `${min}° – ${max}°` : max ? `máx ${max}°` : min ? `mín ${min}°` : null,
         rain: rain ? `Chuva ${rain}%` : null,
         wind: wind ? `Vento até ${wind} km/h` : null,

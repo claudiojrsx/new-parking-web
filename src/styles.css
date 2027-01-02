@@ -2217,3 +2217,15 @@ button,
 .live-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:640px){.live-strip{align-items:flex-start;flex-direction:column;gap:.5rem;padding:.7rem}.live-strip-items{max-width:100%}}
 @media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
+
+/* Cor do ícone do clima pela condição (hero, faixa Ao vivo e detalhe):
+   sol dourado, lua índigo, nublado ardósia, chuva azul, tempestade roxo. */
+.weather-tone-sun { color: #e8a020 !important; }
+.weather-tone-moon { color: #7c8cf8 !important; }
+.weather-tone-partly { color: #e0a32e !important; }
+.weather-tone-cloud { color: #8a97a5 !important; }
+.weather-tone-fog { color: #9aa7b1 !important; }
+.weather-tone-drizzle { color: #5aa7d6 !important; }
+.weather-tone-rain { color: #2f7fd0 !important; }
+.weather-tone-snow { color: #63b8c9 !important; }
+.weather-tone-storm { color: #8b6fd8 !important; }

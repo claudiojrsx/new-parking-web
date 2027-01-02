@@ -49,6 +49,17 @@ export interface RegisterRequest {
   ownerRequest?: OwnerRequestRequest;
 }
 
+export interface GoogleLoginRequest {
+  idToken: string;
+  accountType?: AccountType;
+  ownerRequest?: OwnerRequestRequest;
+}
+
+export interface GoogleAuthConfig {
+  enabled: boolean;
+  clientId: string | null;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
