@@ -2,6 +2,7 @@ import {
   Component,
   ElementRef,
   HostListener,
+  OnDestroy,
   computed,
   input,
   signal,
@@ -94,11 +95,14 @@ import { ParkingPhoto, resolvePhotoUrl } from './parking-photo';
 
     @if (lightboxIndex() !== null) {
       <div
+        #lightbox
         class="lightbox"
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="'Foto ampliada de ' + name()"
         (click)="onLightboxBackdrop($event)"
+        (touchstart)="onLightboxTouchStart($event)"
+        (touchend)="onLightboxTouchEnd($event)"
       >
         <img
           class="lightbox-img"
@@ -273,26 +277,41 @@ import { ParkingPhoto, resolvePhotoUrl } from './parking-photo';
     .lightbox {
       position: fixed;
       inset: 0;
-      z-index: 200;
+      width: 100dvw;
+      height: 100dvh;
+      box-sizing: border-box;
+      z-index: 2000;
       display: grid;
       place-items: center;
-      padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+        max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      overflow: hidden;
+      overscroll-behavior: contain;
+      touch-action: none;
       background: rgb(10 22 34 / 0.94);
     }
 
     .lightbox-img {
+      display: block;
+      width: auto;
+      height: auto;
       max-width: 100%;
       max-height: 100%;
+      min-width: 0;
+      min-height: 0;
       border-radius: 10px;
       object-fit: contain;
       user-select: none;
+      -webkit-user-drag: none;
       box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
     }
 
     .lightbox-btn {
       position: absolute;
-      width: 44px;
-      height: 44px;
+      z-index: 1;
+      width: 48px;
+      height: 48px;
+      touch-action: manipulation;
       display: grid;
       place-items: center;
       border: 1px solid rgb(255 255 255 / 0.3);
@@ -313,11 +332,11 @@ import { ParkingPhoto, resolvePhotoUrl } from './parking-photo';
 
     .lightbox-close {
       top: max(1rem, env(safe-area-inset-top));
-      right: 1rem;
+      right: max(1rem, env(safe-area-inset-right));
     }
 
-    .lightbox-prev { left: 1rem; top: 50%; transform: translateY(-50%); }
-    .lightbox-next { right: 1rem; top: 50%; transform: translateY(-50%); }
+    .lightbox-prev { left: max(1rem, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); }
+    .lightbox-next { right: max(1rem, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); }
 
     .lightbox-counter {
       position: absolute;
@@ -333,14 +352,18 @@ import { ParkingPhoto, resolvePhotoUrl } from './parking-photo';
     }
   `,
 })
-export class PhotoCarousel {
+export class PhotoCarousel implements OnDestroy {
   readonly photos = input<ParkingLotPhotoResponse[]>([]);
   /** Capa legada, usada se a galeria vier vazia. */
   readonly photoUrl = input<string | null>(null);
   readonly name = input('');
 
   private readonly track = viewChild<ElementRef<HTMLDivElement>>('track');
+  private readonly lightbox = viewChild<ElementRef<HTMLDivElement>>('lightbox');
   private readonly lightboxClose = viewChild<ElementRef<HTMLButtonElement>>('lightboxClose');
+  private lightboxPlaceholder: Comment | null = null;
+  private previousBodyOverflow: string | null = null;
+  private touchStartX: number | null = null;
 
   protected readonly index = signal(0);
   protected readonly lightboxIndex = signal<number | null>(null);
@@ -393,15 +416,65 @@ export class PhotoCarousel {
 
   protected openLightbox(index: number): void {
     this.lightboxIndex.set(index);
-    // Foco no fechar: Esc/setas funcionam de imediato e leitor de tela
-    // anuncia o diálogo.
-    requestAnimationFrame(() => this.lightboxClose()?.nativeElement.focus());
+    // O card do detalhe tem animação/overflow e pode virar o bloco
+    // contenedor do position:fixed, centralizando a foto na altura
+    // inteira da página (lá embaixo). Como no mapa expandido, o
+    // lightbox mora direto no body enquanto está aberto.
+    requestAnimationFrame(() => {
+      this.portalLightboxToBody();
+      // Foco no fechar: Esc/setas funcionam de imediato e leitor de
+      // tela anuncia o diálogo.
+      this.lightboxClose()?.nativeElement.focus();
+    });
   }
 
   protected closeLightbox(): void {
     const index = this.lightboxIndex();
+    this.restoreLightboxFromBody();
     this.lightboxIndex.set(null);
     if (index !== null) this.goTo(index); // carrossel acompanha onde parou
+  }
+
+  ngOnDestroy(): void {
+    this.restoreLightboxFromBody();
+  }
+
+  private portalLightboxToBody(): void {
+    const element = this.lightbox()?.nativeElement;
+    if (!element || this.lightboxPlaceholder) return;
+    this.lightboxPlaceholder = document.createComment('photo-lightbox');
+    element.parentNode?.insertBefore(this.lightboxPlaceholder, element);
+    document.body.appendChild(element);
+    this.previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+
+  private restoreLightboxFromBody(): void {
+    const element = this.lightbox()?.nativeElement;
+    if (element && this.lightboxPlaceholder) {
+      this.lightboxPlaceholder.parentNode?.insertBefore(element, this.lightboxPlaceholder);
+      this.lightboxPlaceholder.remove();
+      this.lightboxPlaceholder = null;
+    }
+    if (this.previousBodyOverflow !== null) {
+      document.body.style.overflow = this.previousBodyOverflow;
+      this.previousBodyOverflow = null;
+    }
+    this.touchStartX = null;
+  }
+
+  protected onLightboxTouchStart(event: TouchEvent): void {
+    this.touchStartX = event.changedTouches[0]?.clientX ?? null;
+  }
+
+  protected onLightboxTouchEnd(event: TouchEvent): void {
+    const startX = this.touchStartX;
+    this.touchStartX = null;
+    const endX = event.changedTouches[0]?.clientX;
+    if (startX === null || endX === undefined || this.lightboxIndex() === null) return;
+    const delta = endX - startX;
+    if (Math.abs(delta) < 48) return;
+    this.lightboxGoTo(this.lightboxIndex()! + (delta < 0 ? 1 : -1));
   }
 
   protected lightboxGoTo(index: number): void {
