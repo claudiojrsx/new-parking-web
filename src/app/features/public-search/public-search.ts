@@ -2431,9 +2431,9 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     return L.divIcon({
       className: 'parking-pin-wrap',
       html: `<span class="parking-pin ${meta.pinClass}${full ? ' is-full' : ''}${selected ? ' is-selected' : ''}"><span>${meta.pinLetter}</span></span>`,
-      iconSize: [36, 44],
-      iconAnchor: [18, 42],
-      popupAnchor: [0, -40],
+      iconSize: [44, 52],
+      iconAnchor: [22, 50],
+      popupAnchor: [0, -48],
     });
   }
 

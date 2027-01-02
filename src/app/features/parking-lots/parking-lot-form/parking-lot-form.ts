@@ -757,8 +757,8 @@ export class ParkingLotForm implements OnInit, OnDestroy {
         // HTML estático (só classes nossas e a letra do tipo) — nenhum
         // dado do usuário entra aqui.
         html: `<span class="parking-pin ${this.typeMeta().pinClass} is-picker"><span>${this.typeMeta().pinLetter}</span></span>`,
-        iconSize: [36, 44],
-        iconAnchor: [18, 42],
+        iconSize: [44, 52],
+        iconAnchor: [22, 50],
       }),
     }).addTo(this.map);
 

@@ -1172,10 +1172,12 @@ input[type="number"] {
 .parking-pin-wrap {
   background: transparent;
   border: none;
+  overflow: visible;
 }
 
 .parking-pin {
   position: relative;
+  margin: 5px auto 0;
   display: grid;
   place-items: center;
   width: 34px;
@@ -1265,10 +1267,12 @@ input[type="number"] {
 
 .parking-pin.is-selected {
   background: var(--primary-dark);
-  transform: rotate(-45deg) scale(1.16);
-  box-shadow:
-    0 0 0 3px var(--accent),
-    0 8px 18px -6px rgb(19 40 58 / 0.36);
+  /* Sem anel de box-shadow: na ponta da gota ele quebrava a borda.
+     Destaque = borda champanhe contínua + escala menor. */
+  border-color: var(--accent);
+  border-width: 3px;
+  transform: rotate(-45deg) scale(1.1);
+  box-shadow: 0 8px 18px -6px rgb(19 40 58 / 0.36);
 }
 
 .parking-pin.is-selected > span {
@@ -1278,9 +1282,9 @@ input[type="number"] {
 /* Pino do seletor de localização (cadastro/edição): petróleo, P branco, anel champanhe */
 .parking-pin.is-picker {
   background: var(--primary);
-  box-shadow:
-    0 0 0 3px var(--accent),
-    0 8px 18px -6px rgb(19 40 58 / 0.36);
+  border-color: var(--accent);
+  border-width: 3px;
+  box-shadow: 0 8px 18px -6px rgb(19 40 58 / 0.36);
   cursor: grab;
 }
 

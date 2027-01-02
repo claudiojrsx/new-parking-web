@@ -1050,8 +1050,8 @@ export class ParkingDetail implements OnInit, OnDestroy {
         // HTML estático (só classes nossas e a letra do tipo) — nenhum
         // dado do usuário entra aqui.
         html: `<span class="parking-pin ${placeTypeMeta(lot.type).pinClass} is-selected"><span>${placeTypeMeta(lot.type).pinLetter}</span></span>`,
-        iconSize: [36, 44],
-        iconAnchor: [18, 42],
+        iconSize: [44, 52],
+        iconAnchor: [22, 50],
       }),
     }).addTo(this.map);
 

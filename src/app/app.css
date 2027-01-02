@@ -98,8 +98,10 @@
 
 .btn-bell .bell-badge {
   position: absolute;
-  top: -5px;
-  right: -5px;
+  z-index: 2;
+  top: -6px;
+  right: -6px;
+  border: 2px solid #13283a;
   min-width: 18px;
   height: 18px;
   font-size: 0.72rem;
@@ -219,12 +221,36 @@
 
   .btn-favorites-mobile {
     position: relative;
+    overflow: visible;
+  }
+
+  .topbar-mobile-actions .btn-favorites-mobile svg,
+  .topbar-mobile-actions .btn-menu svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+
+  .topbar-mobile-actions .user-chip-compact {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+    padding: 4px;
+    display: grid;
+    place-items: center;
+  }
+
+  .topbar-mobile-actions .user-chip-compact .user-avatar {
+    width: 32px;
+    height: 32px;
   }
 
   .btn-favorites-mobile .favorites-badge {
     position: absolute;
-    top: -5px;
-    right: -5px;
+    z-index: 2;
+    top: -6px;
+    right: -6px;
+    border: 2px solid #13283a;
     min-width: 18px;
     height: 18px;
     font-size: 0.72rem;
@@ -263,8 +289,10 @@
 
     .topbar-actions .btn-favorites .favorites-badge {
       position: absolute;
-      top: -5px;
-      right: -5px;
+      z-index: 2;
+      top: -6px;
+      right: -6px;
+      border: 2px solid #13283a;
       min-width: 18px;
       height: 18px;
       font-size: 0.72rem;
@@ -310,12 +338,13 @@
     top: 100%;
     left: 0;
     right: 0;
-    padding: 0.6rem 1rem 0.9rem;
+    padding: 0.6rem 1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
     /* Fundo opaco: o texto da página não vaza atrás do menu. */
     background: #13283a;
-    border-bottom: 1px solid rgb(198 165 107 / 0.45);
     box-shadow: var(--shadow-float);
-    max-height: calc(100dvh - 4rem);
+    /* Até o fim da tela (abaixo da barra), rolando por dentro. */
+    height: calc(100dvh - 100%);
+    max-height: calc(100dvh - 3.5rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
