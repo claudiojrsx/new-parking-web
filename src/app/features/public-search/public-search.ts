@@ -208,6 +208,15 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   @ViewChild('resultsAnchor') private resultsAnchor?: ElementRef<HTMLElement>;
   @ViewChild('liveItems') private liveItemsEl?: ElementRef<HTMLElement>;
   @ViewChild('searchInput') private searchInputEl?: ElementRef<HTMLInputElement>;
+  @ViewChild('civilDialog') private civilDialogEl?: ElementRef<HTMLElement>;
+  /** Ao abrir o modal de alertas, o foco vai para o fechar. */
+  @ViewChild('civilClose')
+  set civilClose(ref: ElementRef<HTMLButtonElement> | undefined) {
+    if (ref && this.civilAlertsOpen()) {
+      queueMicrotask(() => ref.nativeElement.focus({ preventScroll: true }));
+    }
+  }
+  private civilTriggerEl: HTMLElement | null = null;
 
   readonly results = signal<PublicParkingLotResponse[]>([]);
   readonly loading = signal(true);
@@ -727,6 +736,44 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     () => this.civilAlerts().find((alert) => alert.severityLevel >= 2) ?? null,
   );
   readonly civilTopAlert = computed(() => this.civilAlerts()[0] ?? null);
+
+  openCivilAlerts(): void {
+    this.civilTriggerEl =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.civilAlertsOpen.set(true);
+  }
+
+  closeCivilAlerts(): void {
+    if (!this.civilAlertsOpen()) return;
+    this.civilAlertsOpen.set(false);
+    const trigger = this.civilTriggerEl;
+    this.civilTriggerEl = null;
+    if (trigger?.isConnected) {
+      queueMicrotask(() => trigger.focus({ preventScroll: true }));
+    }
+  }
+
+  /** Mantém o Tab dentro do modal enquanto ele estiver aberto. */
+  onCivilDialogKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') return;
+    const dialog = this.civilDialogEl?.nativeElement;
+    if (!dialog) return;
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
   /** Esmaecimento do Ao vivo só na ponta que ainda tem rolagem. */
   readonly liveFadeLeft = signal(false);
   readonly liveFadeRight = signal(false);
@@ -2826,7 +2873,11 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.mapExpanded()) this.setMapExpanded(false);
+    if (this.civilAlertsOpen()) {
+      this.closeCivilAlerts();
+    } else if (this.mapExpanded()) {
+      this.setMapExpanded(false);
+    }
   }
 
   /** Gira a seta do marcador para o rumo atual (ou esconde sem rumo). */

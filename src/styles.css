@@ -2475,8 +2475,24 @@ button,
 .civil-alert-head{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;justify-content:space-between}
 .civil-severity{font-size:.82rem;font-weight:800;border:1px solid currentColor;border-radius:999px;padding:.12rem .55rem;white-space:nowrap}
 .civil-disclaimer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--border);padding-top:.7rem}
-body.has-web-bottom-nav .civil-backdrop,body.has-native-bottom-nav .civil-backdrop{padding-bottom:var(--bottom-nav-reserve)}
-body.has-web-bottom-nav .civil-sheet,body.has-native-bottom-nav .civil-sheet{max-height:calc(100dvh - var(--bottom-nav-reserve))}
+/* Modal de alertas centralizado na área útil (pedido do Claudio em
+   02/01/2027): não é folha colada no fim da página. A reserva do menu
+   inferior entra só no respiro inferior, então o centro visual fica
+   acima da barra e nada é cortado atrás dela. */
+.civil-backdrop{--civil-bottom-reserve:0px;position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem 1rem calc(1rem + var(--civil-bottom-reserve));background:rgb(11 22 32 / .55);animation:civil-backdrop-in .18s ease-out}
+body.has-native-bottom-nav .civil-backdrop{--civil-bottom-reserve:calc(37px + 2.72rem + env(safe-area-inset-bottom,0px))}
+@media (max-width:900px){body.has-web-bottom-nav .civil-backdrop{--civil-bottom-reserve:var(--bottom-nav-height)}}
+.civil-sheet{display:flex;flex-direction:column;width:min(560px,100%);max-height:calc(100dvh - 2rem - var(--civil-bottom-reserve,0px));overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);color:var(--text);box-shadow:var(--shadow-hover);animation:civil-dialog-in .22s var(--ease-out)}
+.civil-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;padding:1.05rem 1.1rem .85rem;border-bottom:1px solid var(--border);background:var(--surface)}
+.civil-head h3{margin:0;color:var(--heading);overflow-wrap:anywhere}
+.civil-head p{margin:.2rem 0 0}
+.civil-close{flex:none;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--border-strong);border-radius:50%;background:var(--surface);color:var(--muted);font:inherit;font-size:1.25rem;line-height:1;cursor:pointer}
+.civil-close:hover{background:var(--surface-hover);color:var(--text)}
+.civil-close:focus-visible,.civil-body a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.civil-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem 1.1rem 1.15rem;scrollbar-gutter:stable}
+@keyframes civil-backdrop-in{from{opacity:0}}
+@keyframes civil-dialog-in{from{opacity:0;transform:translateY(8px) scale(.985)}}
+@media (prefers-reduced-motion:reduce){.civil-backdrop,.civil-sheet{animation:none}}
 
 
 /* Cor do ícone do clima pela condição (hero, faixa Ao vivo e detalhe):
