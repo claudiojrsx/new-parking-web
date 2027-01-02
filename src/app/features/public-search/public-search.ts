@@ -209,6 +209,19 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   @ViewChild('liveItems') private liveItemsEl?: ElementRef<HTMLElement>;
   @ViewChild('searchInput') private searchInputEl?: ElementRef<HTMLInputElement>;
   @ViewChild('civilDialog') private civilDialogEl?: ElementRef<HTMLElement>;
+  /**
+   * Portal do modal de alertas: ao abrir, o backdrop sai do fluxo da
+   * home (cards/rolagem) e vai para o topo da árvore, direto no body
+   * — centralizado na viewport, independente de ancestral com
+   * transform/animação. Ao fechar, o @if remove o nó de onde estiver.
+   */
+  @ViewChild('civilBackdrop')
+  set civilBackdrop(ref: ElementRef<HTMLElement> | undefined) {
+    if (ref && this.civilAlertsOpen()) {
+      document.body.appendChild(ref.nativeElement);
+      document.body.style.overflow = 'hidden';
+    }
+  }
   /** Ao abrir o modal de alertas, o foco vai para o fechar. */
   @ViewChild('civilClose')
   set civilClose(ref: ElementRef<HTMLButtonElement> | undefined) {
@@ -746,6 +759,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
   closeCivilAlerts(): void {
     if (!this.civilAlertsOpen()) return;
     this.civilAlertsOpen.set(false);
+    document.body.style.overflow = '';
     const trigger = this.civilTriggerEl;
     this.civilTriggerEl = null;
     if (trigger?.isConnected) {
@@ -1123,6 +1137,7 @@ export class PublicSearch implements AfterViewInit, OnDestroy {
     window.removeEventListener('offline', this.onlineHandler);
     this.stopCompass();
     if (this.mapExpanded()) this.setMapExpanded(false);
+    if (this.civilAlertsOpen()) document.body.style.overflow = '';
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
     if (this.revealTimer) clearTimeout(this.revealTimer);
     this.sentinelObserver?.disconnect();

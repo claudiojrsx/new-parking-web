@@ -2479,7 +2479,7 @@ button,
    02/01/2027): não é folha colada no fim da página. A reserva do menu
    inferior entra só no respiro inferior, então o centro visual fica
    acima da barra e nada é cortado atrás dela. */
-.civil-backdrop{--civil-bottom-reserve:0px;position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem 1rem calc(1rem + var(--civil-bottom-reserve));background:rgb(11 22 32 / .55);animation:civil-backdrop-in .18s ease-out}
+.civil-backdrop{--civil-bottom-reserve:0px;position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;padding:1rem 1rem calc(1rem + var(--civil-bottom-reserve));background:rgb(11 22 32 / .55);animation:civil-backdrop-in .18s ease-out}
 body.has-native-bottom-nav .civil-backdrop{--civil-bottom-reserve:calc(37px + 2.72rem + env(safe-area-inset-bottom,0px))}
 @media (max-width:900px){body.has-web-bottom-nav .civil-backdrop{--civil-bottom-reserve:var(--bottom-nav-height)}}
 .civil-sheet{display:flex;flex-direction:column;width:min(560px,100%);max-height:calc(100dvh - 2rem - var(--civil-bottom-reserve,0px));overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);color:var(--text);box-shadow:var(--shadow-hover);animation:civil-dialog-in .22s var(--ease-out)}

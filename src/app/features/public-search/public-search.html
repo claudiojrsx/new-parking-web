@@ -165,7 +165,7 @@
   }
 
   @if (civilAlertsOpen() && civilAlerts().length > 0) {
-    <div class="civil-backdrop" (click)="closeCivilAlerts()">
+    <div #civilBackdrop class="civil-backdrop" (click)="closeCivilAlerts()">
       <section #civilDialog class="civil-sheet" role="dialog" aria-modal="true"
         aria-labelledby="civil-alerts-title" aria-describedby="civil-alerts-sources"
         (click)="$event.stopPropagation()" (keydown)="onCivilDialogKeydown($event)">
