@@ -1,5 +1,5 @@
 import {
-  AfterViewInit, Component, ElementRef, ViewChild, effect, inject, input, output, signal,
+  AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, effect, inject, input, output, signal,
 } from '@angular/core';
 import { AuthService } from '../core/auth.service';
 import { ThemeService } from '../core/theme.service';
@@ -62,20 +62,31 @@ function loadGoogleScript(): Promise<void> {
     .google-divider::before, .google-divider::after {
       content: ''; flex: 1; height: 1px; background: var(--border);
     }
+    /* O iframe oficial desenha o botão inset num fundo branco: sobra uma
+       borda branca ao redor (e, na pílula personalizada, o logo G corta
+       à direita). O host é 6px mais estreito e 40px de altura, com
+       overflow hidden e fundo da cor do botão, recortando esse perímetro
+       branco sem cortar logo/texto (que têm respiro interno). */
     .google-button-host {
       display: flex; justify-content: center; align-items: center;
-      width: min(400px, 100%); min-height: 44px; margin-inline: auto;
-      overflow: hidden; border-radius: 999px; background: transparent;
+      width: min(394px, 100%); height: 40px; margin-inline: auto;
+      overflow: hidden; border-radius: 14px;
+      background: #ffffff; border: 1px solid #dadce0;
+    }
+    :host-context(html[data-theme='dark']) .google-button-host {
+      background: #131314; border-color: rgba(255, 255, 255, 0.16);
     }
     .google-button-host ::ng-deep iframe {
-      display: block; max-width: 100%; border: 0; background: transparent;
+      display: block; flex: none; border: 0; background: transparent;
     }
   `],
 })
-export class GoogleSignIn implements AfterViewInit {
+export class GoogleSignIn implements AfterViewInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly theme = inject(ThemeService);
   private readonly ready = signal(false);
+  private resizeObserver: ResizeObserver | null = null;
+  private lastWidth = 0;
   readonly text = input<'continue_with' | 'signup_with' | 'signin_with'>('continue_with');
   readonly credential = output<string>();
   readonly visible = signal(false);
@@ -118,19 +129,39 @@ export class GoogleSignIn implements AfterViewInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+  }
+
   private renderButton(resolved: 'light' | 'dark'): void {
     const host = this.buttonHost?.nativeElement;
     if (!host || !window.google) return;
+    // Re-renderiza se o host mudar de largura (rotação/resize): o GIS
+    // desenha em pixels fixos e, sem isso, o iframe fica mais largo
+    // que o host e o overflow corta o logo à direita.
+    if (!this.resizeObserver && typeof ResizeObserver === 'function') {
+      this.resizeObserver = new ResizeObserver(() => {
+        if (Math.abs(host.clientWidth - this.lastWidth) >= 2) {
+          requestAnimationFrame(() => this.renderButton(this.theme.resolved()));
+        }
+      });
+      this.resizeObserver.observe(host);
+    }
+    this.lastWidth = host.clientWidth;
     host.replaceChildren();
     window.google.accounts.id.renderButton(host, {
       type: 'standard',
       theme: resolved === 'dark' ? 'filled_black' : 'outline',
       size: 'large',
       text: this.text(),
-      shape: 'pill',
+      // Retangular (não pílula): na pílula personalizada o logo G fica
+      // na borda e corta; no retangular ele vem com respiro interno.
+      shape: 'rectangular',
       logo_alignment: 'left',
       locale: 'pt-BR',
-      width: Math.min(400, Math.max(240, Math.floor(host.clientWidth || 320))),
+      // +6px: o host recorta 3px de cada lado, onde fica o fundo
+      // branco do iframe ao redor do botão.
+      width: Math.min(400, Math.max(240, Math.floor((host.clientWidth || 320) + 6))),
     });
   }
 }
