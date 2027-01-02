@@ -448,6 +448,12 @@ export class AdminPanel implements OnInit {
   paymentProviderLabel(payment: AdminPaymentResponse): string {
     return payment.provider === 'mercadopago' ? 'Pix Mercado Pago' : 'Pix manual';
   }
+  /** Referência curta no card; a completa fica no title (hover/toque longo). */
+  paymentReferenceLabel(payment: AdminPaymentResponse): string | null {
+    const reference = payment.reference?.trim();
+    if (!reference) return null;
+    return reference.length > 24 ? `ref. …${reference.slice(-6)}` : reference;
+  }
   /**
    * Marcar pago na mão só faz sentido no registro manual: cobrança
    * do Mercado Pago confirma sozinha (webhook) e marcar na mão

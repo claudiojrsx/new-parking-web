@@ -325,7 +325,7 @@
           @for (payment of data.payments; track payment.id) {
             <article class="user-card"><div class="user-main">
               <p class="user-name">{{ payment.userName }} <span class="mini-badge" [class.is-owner-approved]="payment.status==='paid'" [class.is-owner-pending]="payment.status==='pending'" [class.is-owner-rejected]="payment.status==='overdue' || payment.status==='rejected' || payment.status==='refunded'">{{ paymentStatusLabel(payment.status) }}</span></p>
-              <p class="user-email">{{ paymentPlanName(payment) }} · {{ payment.amount | currency:'BRL' }} · {{ paymentProviderLabel(payment) }}@if (payment.placesCount && payment.placesCount > 1) { · {{ payment.placesCount }} locais } · {{ payment.months }} mês(es) · vencimento {{ payment.dueAtUtc | date:'dd/MM/yyyy' }}@if (payment.paidAtUtc) { · pago em {{ payment.paidAtUtc | date:'dd/MM/yyyy' }} }@if (payment.reference) { · {{ payment.reference }} }</p>
+              <p class="user-email">{{ paymentPlanName(payment) }} · {{ payment.amount | currency:'BRL' }} · {{ paymentProviderLabel(payment) }}@if (payment.placesCount && payment.placesCount > 1) { · {{ payment.placesCount }} locais } · {{ payment.months }} mês(es)@if (payment.paidAtUtc) { · pago em {{ payment.paidAtUtc | date:'dd/MM/yyyy' }} } @else { · cobrança vence {{ payment.dueAtUtc | date:'dd/MM/yyyy' }} }@if (paymentReferenceLabel(payment); as referenceLabel) { · <span [title]="payment.reference">{{ referenceLabel }}</span> }</p>
               @if (payment.notes) { <p class="muted small">{{ payment.notes }}</p> }
             </div>
             @if (canCancelPayment(payment)) {
